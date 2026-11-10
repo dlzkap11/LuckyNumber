@@ -14,15 +14,138 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TimeSlotData
   displayName: DAYTIME
   place: OFFICE
-  backgroundColor: {r: 0.82, g: 0.84, b: 0.8, a: 1}
+  backgroundColor: {r: 0.86, g: 0.88, b: 0.84, a: 1}
   background: {fileID: 0}
-  stations: []
-  jinxes:
-  - {fileID: 11400000, guid: b1ec40db95d7e5f4a8e8bdc388790ba2, type: 2}
-  - {fileID: 11400000, guid: 1bcf92b3eef75b4489d8f35763f19693, type: 2}
-  - {fileID: 11400000, guid: a3c66ba64c0abc843a86f4b7d763915f, type: 2}
-  - {fileID: 11400000, guid: 8716e632ee2201449a8625f4239ced96, type: 2}
-  spawnInterval: 5.5
+  stations:
+  - name: ELEVATOR
+    roomColor: {r: 0.82, g: 0.82, b: 0.86, a: 1}
+    action: 7
+    heroSpot: {x: -2.5, y: -2.3}
+    startSpot: {x: -11, y: -2.3}
+    exitSpot: {x: 0, y: 0}
+    duration: 18
+    spawnInterval: 4.5
+    jinxes:
+    - jinx: {fileID: 11400000, guid: b1ec40db95d7e5f4a8e8bdc388790ba2, type: 2}
+      position: {x: 3.2, y: -0.6}
+    - jinx: {fileID: 11400000, guid: 56392289ac5c54f4aaef3ebacfcc20e0, type: 2}
+      position: {x: 3.2, y: -0.6}
+    - jinx: {fileID: 11400000, guid: c56d9d38b5ee2384091e287708f087b3, type: 2}
+      position: {x: 3.2, y: -0.6}
+    props:
+    - label: ELEVATOR
+      position: {x: 4.7, y: -1.4}
+      size: {x: 6.4, y: 5.6}
+      color: {r: 0.62, g: 0.64, b: 0.68, a: 1}
+      sprite: {fileID: 0}
+    - label: 
+      position: {x: 4.7, y: 2.2}
+      size: {x: 2.6, y: 0.8}
+      color: {r: 0.2, g: 0.2, b: 0.25, a: 1}
+      sprite: {fileID: 0}
+    - label: PLANT
+      position: {x: -7.2, y: -3}
+      size: {x: 1.2, y: 2.4}
+      color: {r: 0.35, g: 0.6, b: 0.35, a: 1}
+      sprite: {fileID: 0}
+  - name: MY DESK
+    roomColor: {r: 0.86, g: 0.88, b: 0.84, a: 1}
+    action: 9
+    heroSpot: {x: -3, y: -2.3}
+    startSpot: {x: 0, y: 0}
+    exitSpot: {x: 0, y: 0}
+    duration: 21
+    spawnInterval: 4
+    jinxes:
+    - jinx: {fileID: 11400000, guid: a3c66ba64c0abc843a86f4b7d763915f, type: 2}
+      position: {x: 4.8, y: -2}
+    - jinx: {fileID: 11400000, guid: f1b195df9892a26459907766161a8658, type: 2}
+      position: {x: 1.3, y: -2}
+    - jinx: {fileID: 11400000, guid: b55a3f74b4b3dfd4fa6dc4bb0fd6dbe0, type: 2}
+      position: {x: 6.5, y: 2.2}
+    props:
+    - label: DESK
+      position: {x: 2.6, y: -3.5}
+      size: {x: 8, y: 1.4}
+      color: {r: 0.6, g: 0.42, b: 0.28, a: 1}
+      sprite: {fileID: 0}
+    - label: MONITOR
+      position: {x: 3, y: 0.2}
+      size: {x: 2.4, y: 1.8}
+      color: {r: 0.2, g: 0.22, b: 0.28, a: 1}
+      sprite: {fileID: 0}
+    - label: SHELF
+      position: {x: 6.5, y: 1.3}
+      size: {x: 3.2, y: 0.3}
+      color: {r: 0.6, g: 0.42, b: 0.28, a: 1}
+      sprite: {fileID: 0}
+    - label: WINDOW
+      position: {x: -5.5, y: 2}
+      size: {x: 3.4, y: 2.4}
+      color: {r: 0.72, g: 0.86, b: 1, a: 1}
+      sprite: {fileID: 0}
+  - name: BREAK ROOM
+    roomColor: {r: 0.95, g: 0.88, b: 0.8, a: 1}
+    action: 10
+    heroSpot: {x: -1.5, y: -2.3}
+    startSpot: {x: 0, y: 0}
+    exitSpot: {x: 0, y: 0}
+    duration: 21
+    spawnInterval: 4
+    jinxes:
+    - jinx: {fileID: 11400000, guid: 1bcf92b3eef75b4489d8f35763f19693, type: 2}
+      position: {x: 5, y: 0.2}
+    - jinx: {fileID: 11400000, guid: 26218c8697394e948b990de9c1925529, type: 2}
+      position: {x: -6.2, y: 1.6}
+    - jinx: {fileID: 11400000, guid: 8716e632ee2201449a8625f4239ced96, type: 2}
+      position: {x: 5, y: 0.2}
+    props:
+    - label: VENDING
+      position: {x: 5, y: -1}
+      size: {x: 3.2, y: 6.2}
+      color: {r: 0.75, g: 0.3, b: 0.35, a: 1}
+      sprite: {fileID: 0}
+    - label: COWORKER
+      position: {x: -6.2, y: -1.9}
+      size: {x: 1.8, y: 4.4}
+      color: {r: 0.55, g: 0.45, b: 0.6, a: 1}
+      sprite: {fileID: 0}
+    - label: SOFA
+      position: {x: -3.2, y: -3.6}
+      size: {x: 3, y: 1.2}
+      color: {r: 0.4, g: 0.5, b: 0.6, a: 1}
+      sprite: {fileID: 0}
+  - name: MEETING
+    roomColor: {r: 0.84, g: 0.86, b: 0.92, a: 1}
+    action: 11
+    heroSpot: {x: -1.4, y: -2.3}
+    startSpot: {x: 0, y: 0}
+    exitSpot: {x: 7.6, y: -2.3}
+    duration: 18
+    spawnInterval: 4
+    jinxes:
+    - jinx: {fileID: 11400000, guid: 2b676acb6863f964f843b2eff6d77198, type: 2}
+      position: {x: 3.6, y: -1.9}
+    - jinx: {fileID: 11400000, guid: a275b6c2a1dd3ee4a856cf199f32dde2, type: 2}
+      position: {x: -4.6, y: 1.4}
+    props:
+    - label: WHITEBOARD
+      position: {x: -4.6, y: 1.2}
+      size: {x: 4.6, y: 3}
+      color: {r: 0.97, g: 0.97, b: 0.97, a: 1}
+      sprite: {fileID: 0}
+    - label: TABLE
+      position: {x: 2.4, y: -3.5}
+      size: {x: 7.2, y: 1.4}
+      color: {r: 0.6, g: 0.42, b: 0.28, a: 1}
+      sprite: {fileID: 0}
+    - label: EXIT
+      position: {x: 7.6, y: -1.4}
+      size: {x: 2.4, y: 5.6}
+      color: {r: 0.5, g: 0.32, b: 0.2, a: 1}
+      sprite: {fileID: 0}
+  jinxes: []
+  spawnInterval: 4
   duration: 90
   maxConcurrent: 2
   monologue: Maybe I should buy a lottery ticket.

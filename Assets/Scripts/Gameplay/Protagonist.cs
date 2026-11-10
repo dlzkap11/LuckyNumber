@@ -242,6 +242,53 @@ public class Protagonist : MonoBehaviour
                     .SetLink(gameObject);
                 break;
 
+            case StationAction.Typing:
+                // Hands hammering a keyboard, with the odd "clack".
+                heldProp = Hold(new Vector2(1.1f, 0.22f), new Color(0.85f, 0.85f, 0.9f), new Vector3(1.0f, -0.2f));
+                var keys = heldProp.transform;
+                busy = DOTween.Sequence()
+                    .Append(keys.DOLocalMoveY(-0.12f, 0.06f))
+                    .Append(keys.DOLocalMoveY(-0.2f, 0.06f))
+                    .Append(keys.DOLocalMoveY(-0.12f, 0.06f))
+                    .Append(keys.DOLocalMoveY(-0.2f, 0.06f))
+                    .AppendCallback(() =>
+                    {
+                        if (Random.value < 0.35f)
+                            FloatingText.Spawn(transform.position + new Vector3(1.5f, 0.6f), "clack", new Color(0.4f, 0.4f, 0.5f), 0.26f);
+                    })
+                    .AppendInterval(0.15f)
+                    .SetLoops(-1)
+                    .SetLink(gameObject);
+                break;
+
+            case StationAction.SipCoffee:
+                // Bring the mug up for a sip now and then.
+                heldProp = Hold(new Vector2(0.5f, 0.55f), new Color(0.95f, 0.95f, 0.95f), new Vector3(1.1f, 0.2f));
+                var mug = heldProp.transform;
+                busy = DOTween.Sequence()
+                    .AppendInterval(1.0f)
+                    .Append(mug.DOLocalMove(new Vector3(0.7f, 1.2f), 0.25f).SetEase(Ease.OutQuad))
+                    .AppendCallback(() => face.text = "- o -")
+                    .AppendInterval(0.5f)
+                    .AppendCallback(() =>
+                    {
+                        face.text = "^ _ ^";
+                        FloatingText.Spawn(transform.position + new Vector3(1.0f, 2.4f), "ahh", new Color(0.45f, 0.3f, 0.15f), 0.28f);
+                    })
+                    .Append(mug.DOLocalMove(new Vector3(1.1f, 0.2f), 0.25f))
+                    .AppendCallback(() => face.text = Calm)
+                    .SetLoops(-1)
+                    .SetLink(gameObject);
+                break;
+
+            case StationAction.Presenting:
+                // Pointer stick tapping the whiteboard behind him (to his left).
+                face.transform.localPosition = FaceOffset - new Vector3(0.22f, 0);
+                heldProp = Hold(new Vector2(1.6f, 0.1f), new Color(0.3f, 0.25f, 0.2f), new Vector3(-1.4f, 0.9f));
+                busy = heldProp.transform.DOLocalRotate(new Vector3(0, 0, -18f), 0.35f).SetEase(Ease.InOutSine)
+                    .SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+                break;
+
             case StationAction.FixTie:
                 heldProp = Hold(new Vector2(0.3f, 0.9f), new Color(0.8f, 0.2f, 0.25f), new Vector3(0, 0.15f));
                 busy = heldProp.transform.DOLocalRotate(new Vector3(0, 0, 14f), 0.25f).SetEase(Ease.InOutSine)

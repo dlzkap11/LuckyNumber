@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a19659b151f9c034ea99ab36bb076f57, type: 3}
+  m_Name: Jinx_Elevator_7
+  m_EditorClassIdentifier: Assembly-CSharp::JinxData
+  displayName: 7th Floor
+  origin: Western
+  codexLine: Lucky seven - a good floor to work on.
+  interaction: 2
+  timeLimit: 4.5
+  isLucky: 1
+  sprite: {fileID: 0}
+  placeholderColor: {r: 0.4, g: 0.4, b: 0.45, a: 1}
+  label: 'FLOOR
+
+    7'
+  hint: DRAG the finger
+  lookDuration: 1.2
+  mashCount: 3
+  dragLabel: FINGER
+  dropLabel: 8
+  dropOnSelf: 0
+  dropAtProtagonist: 0
+  fallDistance: 0

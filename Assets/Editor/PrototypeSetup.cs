@@ -29,32 +29,13 @@ public static class PrototypeSetup
         var morning = BuildMorning();
         var commute = BuildCommute();
 
-        // ---- Daytime (office) ----
-        var floor13 = Jinx("Elevator_13", "13th Floor", "Western",
-            "Many buildings skip the 13th floor entirely.",
-            InteractionType.Drag, 4.5f, false, new Color(0.4f, 0.4f, 0.45f), "FLOOR\n13", "DRAG the finger");
-        floor13.dragLabel = "FINGER";
-        floor13.dropLabel = "14";
-        var vend666 = Jinx("Vending_666", "$6.66", "Western",
-            "666 is the Number of the Beast.",
-            InteractionType.Drag, 4.5f, false, new Color(0.55f, 0.2f, 0.35f), "$6.66", "DRAG a coin in");
-        vend666.dragLabel = "COIN";
-        vend666.dropOnSelf = true;
-        var knock = Jinx("KnockOnWood", "\"Going great today\"", "Western",
-            "Said something too optimistic? Knock on wood so you don't jinx it.",
-            InteractionType.Mash, 3.2f, false, new Color(0.5f, 0.32f, 0.18f), "KNOCK", "MASH the desk");
-        var vend777 = Jinx("Vending_777", "$7.77", "Western",
-            "Triple sevens - the jackpot number.",
-            InteractionType.Drag, 4.5f, true, new Color(0.55f, 0.2f, 0.35f), "$7.77", "DRAG a coin in");
-        vend777.dragLabel = "COIN";
-        vend777.dropOnSelf = true;
+        var daytime = BuildDaytime();
 
         var slots = new[]
         {
             morning,
             commute,
-            Slot("3_Daytime", "DAYTIME", "OFFICE", new Color(0.82f, 0.84f, 0.8f), 5.5f, 2,
-                "Maybe I should buy a lottery ticket.", floor13, vend666, knock, vend777),
+            daytime,
         };
 
         var savedSlots = CommitAssets();
@@ -304,6 +285,129 @@ public static class PrototypeSetup
 
         return Slot("2_Commute", "COMMUTE", "STREET", sky, 5f, 1,
             "Weird... today's going strangely well.", stations, new JinxData[0]);
+    }
+
+    /// <summary>
+    /// Office day, scripted room by room: elevator -> desk -> break room -> meeting room, then home.
+    /// The busiest part of the day: up to two jinxes at once (maxConcurrent 2), so the desk, break
+    /// room and meeting room each have at least two separate spots.
+    /// </summary>
+    static TimeSlotData BuildDaytime()
+    {
+        // Elevator: which button gets pressed.
+        var floor13 = Jinx("Elevator_13", "13th Floor", "Western",
+            "Many buildings skip the 13th floor entirely.",
+            InteractionType.Drag, 4.5f, false, new Color(0.4f, 0.4f, 0.45f), "FLOOR\n13", "DRAG the finger");
+        floor13.dragLabel = "FINGER";
+        floor13.dropLabel = "14";
+        var floor4 = Jinx("Elevator_4", "4th Floor", "East Asia",
+            "Many buildings in Korea, China and Japan label the 4th floor \"F\" instead.",
+            InteractionType.Drag, 4.5f, false, new Color(0.4f, 0.4f, 0.45f), "FLOOR\n4", "DRAG the finger");
+        floor4.dragLabel = "FINGER";
+        floor4.dropLabel = "5";
+        var floor7 = Jinx("Elevator_7", "7th Floor", "Western",
+            "Lucky seven - a good floor to work on.",
+            InteractionType.Drag, 4.5f, true, new Color(0.4f, 0.4f, 0.45f), "FLOOR\n7", "DRAG the finger");
+        floor7.dragLabel = "FINGER";
+        floor7.dropLabel = "8";
+
+        // Desk: tempting fate out loud, the wrong pen, a lucky cat on the shelf.
+        var knock = Jinx("KnockOnWood", "\"Going great today\"", "Western",
+            "Said something too optimistic? Knock on wood so you don't jinx it.",
+            InteractionType.Mash, 3.2f, false, new Color(0.5f, 0.32f, 0.18f), "KNOCK", "MASH the desk");
+        var redPen = Jinx("RedPen", "Name in Red Ink", "Korea",
+            "Writing a living person's name in red is unlucky in Korea - red ink was used for the dead.",
+            InteractionType.Click, 3.2f, false, new Color(0.75f, 0.15f, 0.15f), "RED\nPEN", "CLICK to swap pens");
+        var luckyCat = Jinx("LuckyCat", "Beckoning Cat", "Japan",
+            "The maneki-neko's waving paw beckons good fortune and customers.",
+            InteractionType.Click, 3.2f, true, new Color(0.95f, 0.85f, 0.4f), "LUCKY\nCAT", "CLICK to stop it");
+
+        // Break room: the vending machine price, a coworker's sneeze.
+        var vend666 = Jinx("Vending_666", "$6.66", "Western",
+            "666 is the Number of the Beast.",
+            InteractionType.Drag, 4.5f, false, new Color(0.55f, 0.2f, 0.35f), "$6.66", "DRAG a coin in");
+        vend666.dragLabel = "COIN";
+        vend666.dropOnSelf = true;
+        var vend777 = Jinx("Vending_777", "$7.77", "Western",
+            "Triple sevens - the jackpot number.",
+            InteractionType.Drag, 4.5f, true, new Color(0.55f, 0.2f, 0.35f), "$7.77", "DRAG a coin in");
+        vend777.dragLabel = "COIN";
+        vend777.dropOnSelf = true;
+        var sneeze = Jinx("Sneeze", "Unanswered Sneeze", "Western",
+            "\"Bless you!\" was once said to keep the soul from escaping with the sneeze.",
+            InteractionType.Click, 3f, false, new Color(0.55f, 0.6f, 0.75f), "ACHOO!", "CLICK to say\n\"bless you\"");
+
+        // Meeting room: thirteen at the table, the sales figure on the whiteboard.
+        var seats13 = Jinx("Seats_13", "Thirteen at a Table", "Western",
+            "Thirteen at the table recalls the Last Supper - the 13th guest is said to be doomed.",
+            InteractionType.Click, 3.4f, false, new Color(0.45f, 0.35f, 0.3f), "SEATS\n13", "CLICK to add a chair");
+        var sales888 = Jinx("Sales_888", "Sales of 888", "China",
+            "8 sounds like \"prosper\" in Chinese - 888 is triple fortune.",
+            InteractionType.Click, 3.4f, true, new Color(0.2f, 0.45f, 0.3f), "SALES\n888", "CLICK to erase");
+
+        var wall = new Color(0.86f, 0.88f, 0.84f);
+        var wood = new Color(0.6f, 0.42f, 0.28f);
+        var metal = new Color(0.62f, 0.64f, 0.68f);
+
+        var stations = new[]
+        {
+            new Station
+            {
+                name = "ELEVATOR", action = StationAction.WaitForBus, roomColor = new Color(0.82f, 0.82f, 0.86f),
+                startSpot = new Vector2(-11f, -2.3f), heroSpot = new Vector2(-2.5f, -2.3f),
+                duration = 18f, spawnInterval = 4.5f,
+                jinxes = new[] { At(floor13, 3.2f, -0.6f), At(floor4, 3.2f, -0.6f), At(floor7, 3.2f, -0.6f) },
+                props = new[]
+                {
+                    Prop("ELEVATOR", 4.7f, -1.4f, 6.4f, 5.6f, metal),
+                    Prop("", 4.7f, 2.2f, 2.6f, 0.8f, new Color(0.2f, 0.2f, 0.25f)),  // floor display
+                    Prop("PLANT", -7.2f, -3.0f, 1.2f, 2.4f, new Color(0.35f, 0.6f, 0.35f)),
+                },
+            },
+            new Station
+            {
+                name = "MY DESK", action = StationAction.Typing, roomColor = wall,
+                heroSpot = new Vector2(-3.0f, -2.3f),
+                duration = 21f, spawnInterval = 4f,
+                jinxes = new[] { At(knock, 4.8f, -2.0f), At(redPen, 1.3f, -2.0f), At(luckyCat, 6.5f, 2.2f) },
+                props = new[]
+                {
+                    Prop("DESK", 2.6f, -3.5f, 8f, 1.4f, wood),
+                    Prop("MONITOR", 3.0f, 0.2f, 2.4f, 1.8f, new Color(0.2f, 0.22f, 0.28f)),
+                    Prop("SHELF", 6.5f, 1.3f, 3.2f, 0.3f, wood),
+                    Prop("WINDOW", -5.5f, 2.0f, 3.4f, 2.4f, new Color(0.72f, 0.86f, 1f)),
+                },
+            },
+            new Station
+            {
+                name = "BREAK ROOM", action = StationAction.SipCoffee, roomColor = new Color(0.95f, 0.88f, 0.8f),
+                heroSpot = new Vector2(-1.5f, -2.3f),
+                duration = 21f, spawnInterval = 4f,
+                jinxes = new[] { At(vend666, 5.0f, 0.2f), At(sneeze, -6.2f, 1.6f), At(vend777, 5.0f, 0.2f) },
+                props = new[]
+                {
+                    Prop("VENDING", 5.0f, -1.0f, 3.2f, 6.2f, new Color(0.75f, 0.3f, 0.35f)),
+                    Prop("COWORKER", -6.2f, -1.9f, 1.8f, 4.4f, new Color(0.55f, 0.45f, 0.6f)),
+                    Prop("SOFA", -3.2f, -3.6f, 3.0f, 1.2f, new Color(0.4f, 0.5f, 0.6f)),
+                },
+            },
+            new Station
+            {
+                name = "MEETING", action = StationAction.Presenting, roomColor = new Color(0.84f, 0.86f, 0.92f),
+                heroSpot = new Vector2(-1.4f, -2.3f), exitSpot = new Vector2(7.6f, -2.3f),
+                duration = 18f, spawnInterval = 4f,
+                jinxes = new[] { At(seats13, 3.6f, -1.9f), At(sales888, -4.6f, 1.4f) },
+                props = new[]
+                {
+                    Prop("WHITEBOARD", -4.6f, 1.2f, 4.6f, 3.0f, new Color(0.97f, 0.97f, 0.97f)),
+                    Prop("TABLE", 2.4f, -3.5f, 7.2f, 1.4f, wood),
+                    Prop("EXIT", 7.6f, -1.4f, 2.4f, 5.6f, new Color(0.5f, 0.32f, 0.2f)),
+                },
+            },
+        };
+
+        return Slot("3_Daytime", "DAYTIME", "OFFICE", wall, 4f, 2,
+            "Maybe I should buy a lottery ticket.", stations, new JinxData[0]);
     }
 
     static StationJinx At(JinxData jinx, float x, float y) => new StationJinx { jinx = jinx, position = new Vector2(x, y) };

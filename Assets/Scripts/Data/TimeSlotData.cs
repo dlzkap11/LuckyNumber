@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>What the protagonist is busy with while standing at a station.</summary>
-public enum StationAction { None, WakeUp, BrushTeeth, EatBread, PutOnShoes, Whistle, CheckWatch, WaitForBus, FixTie }
+public enum StationAction { None, WakeUp, BrushTeeth, EatBread, PutOnShoes, Whistle, CheckWatch, WaitForBus, FixTie, Typing, SipCoffee, Presenting }
 
 /// <summary>A jinx that appears at a fixed spot in a station's room.</summary>
 [Serializable]
