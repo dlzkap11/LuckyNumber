@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using DG.Tweening;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>All UI, built in code: HUD, title, fairy's rest (shop) and the lottery ending.</summary>
@@ -8,12 +10,18 @@ public class GameUI : MonoBehaviour
 {
     static readonly Color Ink = new Color(0.12f, 0.12f, 0.18f);
     static readonly Color PanelColor = new Color(0.1f, 0.1f, 0.16f, 0.93f);
+    static readonly Color Gold = new Color(1f, 0.9f, 0.35f);
+    static readonly Color Mint = new Color(0.8f, 1f, 0.6f);
+    static readonly Color Danger = new Color(0.85f, 0.25f, 0.2f);
 
     RectTransform root;
     Text cloverText, luckText, slotText, messageText;
     Image luckFill;
     GameObject panel, hudGroup;
     Coroutine messageRoutine;
+    int shownClover;
+    Tween cloverCount, luckTween;
+    bool timerWarned;
 
     public void Build(Camera cam)
     {
@@ -32,50 +40,79 @@ public class GameUI : MonoBehaviour
         // HUD lives in its own group so it can be hidden while a full-screen panel is open.
         var hud = (RectTransform)new GameObject("Hud", typeof(RectTransform)).transform;
         hud.SetParent(root, false);
-        hud.anchorMin = Vector2.zero;
-        hud.anchorMax = Vector2.one;
-        hud.offsetMin = hud.offsetMax = Vector2.zero;
+        Stretch(hud);
         hudGroup = hud.gameObject;
-        root = hud;
 
-        cloverText = MakeText(root, "", 44, TextAnchor.UpperLeft, Ink);
+        cloverText = MakeText(hud, "", 44, TextAnchor.UpperLeft, Ink);
         Place(cloverText.rectTransform, new Vector2(0, 1), new Vector2(40, -30), new Vector2(500, 60));
 
-        slotText = MakeText(root, "", 40, TextAnchor.UpperCenter, Ink);
+        slotText = MakeText(hud, "", 40, TextAnchor.UpperCenter, Ink);
         Place(slotText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(900, 60));
 
-        luckText = MakeText(root, "", 44, TextAnchor.UpperRight, Ink);
+        luckText = MakeText(hud, "", 44, TextAnchor.UpperRight, Ink);
         Place(luckText.rectTransform, new Vector2(1, 1), new Vector2(-40, -30), new Vector2(500, 60));
 
-        var barBack = MakeImage(root, new Color(0, 0, 0, 0.3f));
+        var barBack = MakeImage(hud, new Color(0, 0, 0, 0.3f));
         Place(barBack.rectTransform, new Vector2(1, 1), new Vector2(-40, -95), new Vector2(360, 22));
-        luckFill = MakeImage(barBack.transform, new Color(0.3f, 0.8f, 0.35f));
+        luckFill = MakeImage(barBack.transform, new Color(0.95f, 0.75f, 0.2f));
         luckFill.rectTransform.anchorMin = Vector2.zero;
         luckFill.rectTransform.anchorMax = new Vector2(0.5f, 1);
         luckFill.rectTransform.offsetMin = luckFill.rectTransform.offsetMax = Vector2.zero;
 
-        messageText = MakeText(root, "", 52, TextAnchor.MiddleCenter, Ink);
+        messageText = MakeText(hud, "", 52, TextAnchor.MiddleCenter, Ink);
         Place(messageText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(1500, 80));
-
-        root = (RectTransform)transform;
     }
 
     // ---------- HUD ----------
 
-    public void SetClover(int value) => cloverText.text = $"CLOVER  {value}";
+    public void SetClover(int value)
+    {
+        if (value == shownClover && cloverText.text != "") return;
+        bool gained = value > shownClover;
+        cloverCount?.Kill();
+        cloverCount = DOTween.To(() => shownClover, v => { shownClover = v; cloverText.text = $"CLOVER  {v}"; }, value, 0.35f)
+            .SetLink(gameObject);
+        if (cloverText.text == "") cloverText.text = $"CLOVER  {value}";
+
+        var rt = cloverText.rectTransform;
+        rt.DOKill(true);
+        if (gained) rt.DOPunchScale(Vector3.one * 0.18f, 0.25f, 6, 0.6f).SetLink(gameObject);
+    }
 
     public void SetLuck(float percent)
     {
         luckText.text = $"LUCK  {percent:0}%";
-        luckFill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(percent / 100f), 1);
-        luckFill.color = percent >= 70 ? new Color(0.3f, 0.8f, 0.35f)
-            : percent >= 40 ? new Color(0.95f, 0.75f, 0.2f) : new Color(0.85f, 0.3f, 0.25f);
+        var target = Mathf.Clamp01(percent / 100f);
+        var color = percent >= 70 ? new Color(0.3f, 0.8f, 0.35f) : percent >= 40 ? new Color(0.95f, 0.75f, 0.2f) : Danger;
+
+        luckTween?.Kill();
+        var rt = luckFill.rectTransform;
+        luckTween = DOTween.Sequence()
+            .Append(DOTween.To(() => rt.anchorMax.x, x => rt.anchorMax = new Vector2(x, 1), target, 0.4f).SetEase(Ease.OutCubic))
+            .Join(luckFill.DOColor(color, 0.4f))
+            .SetLink(gameObject);
+        luckText.rectTransform.DOKill(true);
+        luckText.rectTransform.DOPunchScale(Vector3.one * 0.12f, 0.25f, 6, 0.6f).SetLink(gameObject);
     }
 
     public void SetSlot(string slotName, string place, float secondsLeft)
     {
         int s = Mathf.Max(0, Mathf.CeilToInt(secondsLeft));
         slotText.text = $"{slotName} - {place}   {s / 60}:{s % 60:00}";
+
+        // Last ten seconds: the timer turns red and throbs.
+        bool warn = s <= 10 && s > 0;
+        if (warn != timerWarned)
+        {
+            timerWarned = warn;
+            slotText.rectTransform.DOKill(true);
+            slotText.DOKill();
+            slotText.color = warn ? Danger : Ink;
+            if (warn)
+                slotText.rectTransform.DOScale(1.08f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetLink(gameObject);
+            else
+                slotText.rectTransform.localScale = Vector3.one;
+        }
     }
 
     public void ShowMessage(string text, float seconds)
@@ -86,8 +123,19 @@ public class GameUI : MonoBehaviour
 
     IEnumerator MessageRoutine(string text, float seconds)
     {
+        var rt = messageText.rectTransform;
+        rt.DOKill();
+        messageText.DOKill();
         messageText.text = text;
+        messageText.color = new Color(Ink.r, Ink.g, Ink.b, 0f);
+        rt.localScale = Vector3.one * 0.6f;
+        rt.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetLink(gameObject);
+        messageText.DOFade(1f, 0.2f).SetLink(gameObject);
+
         yield return new WaitForSeconds(seconds);
+
+        messageText.DOFade(0f, 0.25f).SetLink(gameObject);
+        yield return new WaitForSeconds(0.25f);
         messageText.text = "";
         messageRoutine = null;
     }
@@ -97,8 +145,13 @@ public class GameUI : MonoBehaviour
     public void ShowTitle(Action onStart)
     {
         var p = OpenPanel();
-        Place(MakeText(p, "JINX FAIRY", 120, TextAnchor.MiddleCenter, new Color(0.8f, 1f, 0.6f)).rectTransform,
-            new Vector2(0.5f, 0.5f), new Vector2(0, 300), new Vector2(1400, 160));
+        var title = MakeText(p, "JINX FAIRY", 120, TextAnchor.MiddleCenter, Mint);
+        Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 300), new Vector2(1400, 160));
+        title.rectTransform.DOScale(1.04f, 1.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(title.gameObject);
+        title.rectTransform.localRotation = Quaternion.Euler(0, 0, -2f);
+        title.rectTransform.DORotate(new Vector3(0, 0, 2f), 2.1f)
+            .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(title.gameObject);
+
         Place(MakeText(p, "Lucky Number jam prototype", 36, TextAnchor.MiddleCenter, Color.white).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, 200), new Vector2(1400, 50));
 
@@ -112,14 +165,17 @@ public class GameUI : MonoBehaviour
         Place(MakeText(p, how, 34, TextAnchor.MiddleCenter, Color.white).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(1600, 420));
 
-        Place((RectTransform)MakeButton(p, "START THE DAY", () => { ClosePanel(); onStart(); }).transform,
-            new Vector2(0.5f, 0.5f), new Vector2(0, -380), new Vector2(460, 100));
+        var start = MakeButton(p, "START THE DAY", () => { ClosePanel(); onStart(); });
+        Place((RectTransform)start.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -380), new Vector2(460, 100));
+        start.transform.DOScale(1.05f, 0.7f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
+
+        StaggerIn(p);
     }
 
     public void ShowShop(GameManager gm, Action onContinue)
     {
         var p = OpenPanel();
-        Place(MakeText(p, "FAIRY'S REST", 84, TextAnchor.MiddleCenter, new Color(0.8f, 1f, 0.6f)).rectTransform,
+        Place(MakeText(p, "FAIRY'S REST", 84, TextAnchor.MiddleCenter, Mint).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, 400), new Vector2(1400, 110));
         var wallet = MakeText(p, "", 44, TextAnchor.MiddleCenter, Color.white);
         Place(wallet.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 310), new Vector2(1400, 60));
@@ -140,7 +196,18 @@ public class GameUI : MonoBehaviour
         for (int i = 0; i < buttons.Length; i++)
         {
             var u = gm.Upgrades[i];
-            buttons[i] = MakeButton(p, "", () => { gm.TryBuy(u); refresh(); });
+            int index = i;
+            buttons[i] = MakeButton(p, "", () =>
+            {
+                if (!gm.TryBuy(u)) return;
+                refresh();
+                var rt = (RectTransform)buttons[index].transform;
+                rt.DOKill(true);
+                rt.DOPunchScale(Vector3.one * 0.12f, 0.3f, 6, 0.6f).SetLink(rt.gameObject);
+                buttons[index].image.DOColor(Gold, 0.1f).SetLoops(2, LoopType.Yoyo).SetLink(rt.gameObject);
+                wallet.rectTransform.DOKill(true);
+                wallet.rectTransform.DOPunchScale(Vector3.one * 0.2f, 0.25f, 6, 0.6f).SetLink(wallet.gameObject);
+            });
             Place((RectTransform)buttons[i].transform, new Vector2(0.5f, 0.5f),
                 new Vector2(0, 190 - i * 110), new Vector2(1100, 90));
         }
@@ -148,17 +215,25 @@ public class GameUI : MonoBehaviour
 
         Place((RectTransform)MakeButton(p, "CONTINUE", () => { ClosePanel(); onContinue(); }).transform,
             new Vector2(0.5f, 0.5f), new Vector2(0, -400), new Vector2(400, 100));
+
+        StaggerIn(p);
     }
 
-    public void ShowEnding(string numbers, string resultLine, string stats, string codex, Action onRestart)
+    public void ShowEnding(string numbers, string resultLine, string stats, string codex, string grade, Action onRestart)
     {
         var p = OpenPanel();
         Place(MakeText(p, "TONIGHT'S LOTTERY TICKET", 48, TextAnchor.MiddleCenter, Color.white).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, 470), new Vector2(1400, 70));
 
-        var digits = MakeText(p, "?   ?   ?", 150, TextAnchor.MiddleCenter, new Color(1f, 0.9f, 0.35f));
-        Place(digits.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 345), new Vector2(1400, 180));
-        var result = MakeText(p, "", 52, TextAnchor.MiddleCenter, new Color(0.8f, 1f, 0.6f));
+        // One Text per digit so each can roll and land on its own.
+        var digits = new Text[3];
+        for (int i = 0; i < 3; i++)
+        {
+            digits[i] = MakeText(p, "?", 150, TextAnchor.MiddleCenter, Gold);
+            Place(digits[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 180, 345), new Vector2(170, 180));
+        }
+
+        var result = MakeText(p, "", 52, TextAnchor.MiddleCenter, Mint);
         Place(result.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 220), new Vector2(1600, 70));
         var statsText = MakeText(p, "", 38, TextAnchor.MiddleCenter, Color.white);
         Place(statsText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(1600, 60));
@@ -170,22 +245,66 @@ public class GameUI : MonoBehaviour
         Place((RectTransform)restart.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -450), new Vector2(400, 90));
         restart.gameObject.SetActive(false);
 
+        StaggerIn(p);
         StartCoroutine(Reveal());
 
         IEnumerator Reveal()
         {
-            var shown = new[] { '?', '?', '?' };
+            yield return new WaitForSeconds(0.6f);
             for (int i = 0; i < 3; i++)
             {
-                yield return new WaitForSeconds(0.9f);
-                shown[i] = numbers[i];
-                digits.text = $"{shown[0]}   {shown[1]}   {shown[2]}";
+                // Spin through random digits, slowing down, then land.
+                float spin = 0.9f + i * 0.35f;
+                for (float t = 0f; t < spin; )
+                {
+                    digits[i].text = UnityEngine.Random.Range(0, 10).ToString();
+                    float step = Mathf.Lerp(0.04f, 0.16f, t / spin);
+                    t += step;
+                    yield return new WaitForSeconds(step);
+                }
+
+                digits[i].text = numbers[i].ToString();
+                var rt = digits[i].rectTransform;
+                rt.localScale = Vector3.one * 1.6f;
+                rt.DOScale(1f, 0.3f).SetEase(Ease.OutBounce).SetLink(rt.gameObject);
+                if (grade == "C") digits[i].DOColor(Danger, 0.2f).SetLink(rt.gameObject);
+                Juice.Success(Vector3.zero);
+                yield return new WaitForSeconds(0.25f);
             }
-            yield return new WaitForSeconds(0.6f);
+
+            yield return new WaitForSeconds(0.4f);
             result.text = resultLine;
+            Pop(result.rectTransform);
+
+            if (grade == "S")
+            {
+                Juice.Big();
+                foreach (var d in digits)
+                    d.DOColor(Mint, 0.15f).SetLoops(-1, LoopType.Yoyo).SetLink(d.gameObject);
+                for (int i = 0; i < 6; i++)
+                {
+                    Juice.Burst(new Vector3(UnityEngine.Random.Range(-7f, 7f), UnityEngine.Random.Range(-1f, 4f)),
+                        i % 2 == 0 ? Gold : Mint, 16, 2.2f, 0.3f, 200);
+                    yield return new WaitForSeconds(0.15f);
+                }
+            }
+            else if (grade == "C")
+            {
+                Juice.Big();
+            }
+
+            yield return new WaitForSeconds(0.3f);
             statsText.text = stats;
+            Pop(statsText.rectTransform);
+            yield return new WaitForSeconds(0.3f);
+
             codexText.text = "TODAY'S JINXES\n" + codex;
+            codexText.color = new Color(0.9f, 0.9f, 0.95f, 0f);
+            codexText.DOFade(1f, 0.6f).SetLink(codexText.gameObject);
+            yield return new WaitForSeconds(0.4f);
+
             restart.gameObject.SetActive(true);
+            Pop((RectTransform)restart.transform);
         }
     }
 
@@ -195,21 +314,54 @@ public class GameUI : MonoBehaviour
         hudGroup.SetActive(false);
         var img = MakeImage(root, PanelColor);
         img.raycastTarget = true; // swallow clicks so the world behind is not interactable
-        img.rectTransform.anchorMin = Vector2.zero;
-        img.rectTransform.anchorMax = Vector2.one;
-        img.rectTransform.offsetMin = img.rectTransform.offsetMax = Vector2.zero;
+        Stretch(img.rectTransform);
         panel = img.gameObject;
+
+        var group = panel.AddComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.DOFade(1f, 0.3f).SetLink(panel);
         return img.rectTransform;
     }
 
     void ClosePanel()
     {
-        if (panel) Destroy(panel);
+        if (panel)
+        {
+            DOTween.Kill(panel);
+            Destroy(panel);
+        }
         panel = null;
         hudGroup.SetActive(true);
     }
 
+    /// <summary>Children of a freshly opened panel drop in one after another.</summary>
+    static void StaggerIn(RectTransform panelRoot)
+    {
+        int i = 0;
+        foreach (RectTransform child in panelRoot)
+        {
+            if (!child.gameObject.activeSelf) continue;
+            var end = child.anchoredPosition;
+            child.anchoredPosition = end + new Vector2(0, 40);
+            child.DOAnchorPos(end, 0.4f).SetEase(Ease.OutBack).SetDelay(0.04f * i).SetLink(child.gameObject);
+            i++;
+        }
+    }
+
+    static void Pop(RectTransform rt)
+    {
+        rt.localScale = Vector3.one * 0.5f;
+        rt.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetLink(rt.gameObject);
+    }
+
     // ---------- Builders ----------
+
+    static void Stretch(RectTransform rt)
+    {
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = Vector2.one;
+        rt.offsetMin = rt.offsetMax = Vector2.zero;
+    }
 
     static void Place(RectTransform rt, Vector2 anchor, Vector2 position, Vector2 size)
     {
@@ -252,10 +404,35 @@ public class GameUI : MonoBehaviour
         var b = img.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
         b.onClick.AddListener(() => onClick());
+        img.gameObject.AddComponent<ButtonJuice>();
         var t = MakeText(img.transform, label, 34, TextAnchor.MiddleCenter, Ink);
-        t.rectTransform.anchorMin = Vector2.zero;
-        t.rectTransform.anchorMax = Vector2.one;
-        t.rectTransform.offsetMin = t.rectTransform.offsetMax = Vector2.zero;
+        Stretch(t.rectTransform);
         return b;
+    }
+}
+
+/// <summary>Hover grows the button, press squashes it.</summary>
+public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerDownHandler, IPointerUpHandler
+{
+    Button button;
+    Transform art;
+
+    void Awake() => button = GetComponent<Button>();
+
+    // The label is created after this component, so look it up on Start.
+    // Scaling the label only keeps the button's own scale tweens (idle pulse, purchase punch) independent.
+    void Start() => art = transform.childCount > 0 ? transform.GetChild(0) : transform;
+
+    bool Usable => button && button.interactable;
+
+    public void OnPointerEnter(PointerEventData e) { if (Usable) To(1.08f, 0.12f); }
+    public void OnPointerExit(PointerEventData e) => To(1f, 0.12f);
+    public void OnPointerDown(PointerEventData e) { if (Usable) To(0.92f, 0.06f); }
+    public void OnPointerUp(PointerEventData e) => To(1f, 0.12f);
+
+    void To(float scale, float time)
+    {
+        art.DOKill();
+        art.DOScale(scale, time).SetEase(Ease.OutQuad).SetLink(gameObject);
     }
 }

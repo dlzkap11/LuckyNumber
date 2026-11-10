@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -34,29 +35,52 @@ public class SparkleSpawner : MonoBehaviour
 public class Sparkle : MonoBehaviour, IPointerDownHandler
 {
     const float Life = 3.5f;
-    float age;
-    SpriteRenderer sr;
+    static readonly Color Gold = new Color(1f, 0.92f, 0.35f);
+
+    Transform art;
+    Sequence life;
+    bool collected;
 
     void Awake()
     {
-        sr = Placeholder.Dot(transform, "Body", 0.45f, new Color(1f, 0.92f, 0.35f), 30);
+        art = new GameObject("Art").transform;
+        art.SetParent(transform, false);
+        Placeholder.Dot(art, "Body", 0.45f, Gold, 30);
+        var glint = Placeholder.Box(art, "Glint", new Vector2(0.08f, 0.6f), new Color(1f, 1f, 0.85f, 0.9f), 31);
+        glint.transform.localRotation = Quaternion.Euler(0, 0, 45f);
         gameObject.AddComponent<CircleCollider2D>().radius = 0.32f;
-    }
 
-    void Update()
-    {
-        age += Time.deltaTime;
-        float pulse = 1f + 0.15f * Mathf.Sin(age * 9f);
-        transform.localScale = Vector3.one * pulse;
-        var c = sr.color;
-        c.a = Mathf.Clamp01((Life - age) * 2f);
-        sr.color = c;
-        if (age >= Life) Destroy(gameObject);
+        // Pop in, twinkle while alive, fade out at the end of its life.
+        art.localScale = Vector3.zero;
+        life = DOTween.Sequence()
+            .Append(art.DOScale(1f, 0.3f).SetEase(Ease.OutBack))
+            .Append(art.DOScale(1.18f, 0.25f).SetEase(Ease.InOutSine).SetLoops(Mathf.FloorToInt((Life - 0.9f) / 0.25f), LoopType.Yoyo))
+            .Append(art.DOScale(0f, 0.6f).SetEase(Ease.InBack))
+            .SetLink(gameObject)
+            .OnComplete(() => { if (!collected) Destroy(gameObject); });
+        art.DOLocalRotate(new Vector3(0, 0, 360f), 2.4f, RotateMode.FastBeyond360)
+            .SetEase(Ease.Linear).SetLoops(-1).SetLink(gameObject);
     }
 
     public void OnPointerDown(PointerEventData e)
     {
+        if (collected) return;
+        collected = true;
+        GetComponent<Collider2D>().enabled = false;
+        life.Kill();
+        art.localScale = Vector3.one;
+
         GameManager.I.CollectSparkle(transform.position);
-        Destroy(gameObject);
+        Juice.Burst(transform.position, Gold, 6, 0.6f, 0.12f);
+
+        // Fly to the clover counter in the top-left corner.
+        var cam = Camera.main;
+        Vector3 target = cam.ScreenToWorldPoint(new Vector3(Screen.width * 0.06f, Screen.height * 0.95f, 10f));
+        target.z = 0;
+        DOTween.Sequence()
+            .Append(transform.DOMove(target, 0.5f).SetEase(Ease.InCubic))
+            .Join(art.DOScale(0.4f, 0.5f).SetEase(Ease.InQuad))
+            .SetLink(gameObject)
+            .OnComplete(() => Destroy(gameObject));
     }
 }

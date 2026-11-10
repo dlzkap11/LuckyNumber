@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -64,6 +65,7 @@ public class GameManager : MonoBehaviour
     {
         I = this;
         cam = Camera.main;
+        Juice.Setup(cam);
 
         backdrop = Placeholder.Box(null, "Backdrop", new Vector2(19.2f, 10.8f), Color.white, -100);
         backdrop.enabled = false;
@@ -132,7 +134,8 @@ public class GameManager : MonoBehaviour
 
     void ApplyBackground(TimeSlotData slot)
     {
-        cam.backgroundColor = slot.backgroundColor;
+        cam.DOKill();
+        cam.DOColor(slot.backgroundColor, 0.8f).SetEase(Ease.InOutSine);
         backdrop.enabled = slot.background;
         if (slot.background)
         {
@@ -192,12 +195,15 @@ public class GameManager : MonoBehaviour
             {
                 FloatingText.Spawn(pos, "That was LUCKY...", new Color(0.9f, 0.5f, 0.1f));
                 hero.React(Protagonist.Calm, false);
+                Juice.Fail(block.transform.position);
             }
             else
             {
                 good++;
                 FloatingText.Spawn(pos, "Lucky sign!", new Color(0.2f, 0.7f, 0.25f));
                 hero.React(Protagonist.Happy, false);
+                Juice.Ring(block.transform.position, new Color(0.4f, 0.95f, 0.45f, 0.8f), 3f);
+                Juice.Burst(block.transform.position, new Color(0.4f, 0.95f, 0.45f), 12, 1.6f);
             }
         }
         else
@@ -215,13 +221,16 @@ public class GameManager : MonoBehaviour
                 blocked++;
                 Clover += cloverPerBlock;
                 FloatingText.Spawn(pos, $"BLOCKED! +{cloverPerBlock}", new Color(0.15f, 0.55f, 0.2f));
-                FadeOut.Spawn(block.transform.position, 1.2f, new Color(1f, 1f, 0.6f, 0.7f), 40, 0.35f, 1.2f);
+                Juice.Ring(block.transform.position, new Color(1f, 1f, 0.6f, 0.8f));
+                Juice.Burst(block.transform.position, new Color(1f, 0.9f, 0.35f));
+                Juice.Success(block.transform.position);
             }
             else
             {
                 missed++;
-                FloatingText.Spawn(pos, "JINXED!", new Color(0.8f, 0.15f, 0.15f));
+                FloatingText.Spawn(pos, "JINXED!", new Color(0.8f, 0.15f, 0.15f), 0.6f);
                 hero.React(Protagonist.Shocked, true);
+                Juice.Fail(block.transform.position);
             }
         }
         RefreshHud();
@@ -263,7 +272,11 @@ public class GameManager : MonoBehaviour
             codex.AppendLine($"{(j.isLucky ? "[LUCKY] " : "")}{j.displayName} ({j.origin}) - {j.codexLine}");
 
         string stats = $"Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
-        ui.ShowEnding(numbers, line, stats, codex.ToString(),
-            () => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex));
+        ui.ShowEnding(numbers, line, stats, codex.ToString(), grade,
+            () =>
+            {
+                DOTween.KillAll();
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            });
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
@@ -31,7 +32,12 @@ public class GazeLine : MonoBehaviour
         var color = Color.Lerp(new Color(1f, 1f, 1f, 0.9f), new Color(1f, 0.25f, 0.2f, 1f), t * t);
 
         while (dots.Count < count)
-            dots.Add(Placeholder.Dot(transform, "GazeDot", DotSize, color, 50));
+        {
+            var dot = Placeholder.Dot(transform, "GazeDot", DotSize, color, 50);
+            dot.transform.localScale = Vector3.zero;
+            dot.transform.DOScale(DotSize, 0.18f).SetEase(Ease.OutBack).SetLink(dot.gameObject);
+            dots.Add(dot);
+        }
 
         for (int i = 0; i < dots.Count; i++)
         {

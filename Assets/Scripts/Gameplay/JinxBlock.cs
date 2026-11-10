@@ -1,4 +1,5 @@
 using System;
+using DG.Tweening;
 using UnityEngine;
 
 /// <summary>
@@ -8,6 +9,7 @@ using UnityEngine;
 public abstract class JinxBlock : MonoBehaviour
 {
     public static readonly Vector2 BodySize = new Vector2(1.5f, 1.5f);
+    const float UrgentAt = 0.7f;
 
     public JinxData Data { get; private set; }
     public int AnchorIndex { get; set; }
@@ -24,12 +26,22 @@ public abstract class JinxBlock : MonoBehaviour
     protected TextMesh label;
     protected GazeLine gaze;
 
+    Transform visual;
+    Tween punchTween, urgentTween;
+
+    /// <summary>Parent for anything that should pop, bob and vanish with the object.</summary>
+    protected Transform Visual => visual;
+
     public void Init(JinxData data, float limit, Vector3 eyePosition, bool bigHand, bool highlightLucky)
     {
         Data = data;
         timeLimit = limit;
 
-        body = Placeholder.Box(transform, "Body", BodySize, data.placeholderColor, 10);
+        // All visuals live under one child so tweens never fight over the root (which the drag moves).
+        visual = new GameObject("Visual").transform;
+        visual.SetParent(transform, false);
+
+        body = Placeholder.Box(visual, "Body", BodySize, data.placeholderColor, 10);
         if (data.sprite)
         {
             body.sprite = data.sprite;
@@ -37,10 +49,13 @@ public abstract class JinxBlock : MonoBehaviour
             body.transform.localScale = Vector3.one;
         }
         if (highlightLucky && data.isLucky)
-            Placeholder.Box(transform, "LuckyOutline", BodySize + new Vector2(0.22f, 0.22f), new Color(0.3f, 0.9f, 0.35f), 9);
+        {
+            var outline = Placeholder.Box(visual, "LuckyOutline", BodySize + new Vector2(0.22f, 0.22f), new Color(0.3f, 0.9f, 0.35f), 9);
+            outline.DOFade(0.35f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+        }
 
-        label = Placeholder.Label(transform, data.label, 0.4f, Color.white, 11);
-        var hint = Placeholder.Label(transform, data.hint, 0.24f, new Color(0.15f, 0.15f, 0.2f), 11);
+        label = Placeholder.Label(visual, data.label, 0.4f, Color.white, 11);
+        var hint = Placeholder.Label(visual, data.hint, 0.24f, new Color(0.15f, 0.15f, 0.2f), 11);
         hint.transform.localPosition = new Vector3(0, -BodySize.y / 2 - 0.25f, 0);
 
         var col = gameObject.AddComponent<BoxCollider2D>();
@@ -48,6 +63,15 @@ public abstract class JinxBlock : MonoBehaviour
 
         gaze = new GameObject("GazeLine").AddComponent<GazeLine>();
         gaze.Init(eyePosition, transform);
+
+        // Pop in, then bob gently while waiting. (Infinite loops can't be nested in a Sequence.)
+        visual.localScale = Vector3.zero;
+        visual.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetLink(gameObject)
+            .OnComplete(() =>
+            {
+                if (!resolved)
+                    visual.DOLocalMoveY(0.08f, 0.7f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+            });
 
         OnInit();
     }
@@ -58,7 +82,14 @@ public abstract class JinxBlock : MonoBehaviour
     {
         if (resolved) return;
         elapsed += Time.deltaTime;
-        gaze.SetProgress(elapsed / timeLimit);
+        float t = elapsed / timeLimit;
+        gaze.SetProgress(t);
+
+        // The gaze is about to land: make the object nervous.
+        if (urgentTween == null && t >= UrgentAt)
+            urgentTween = body.transform.DOShakeRotation(0.5f, new Vector3(0, 0, 9f), 14, 90, false)
+                .SetLoops(-1).SetLink(gameObject);
+
         Tick();
         if (!resolved && elapsed >= timeLimit) OnGazeArrived();
     }
@@ -73,14 +104,42 @@ public abstract class JinxBlock : MonoBehaviour
         if (resolved) return;
         resolved = true;
         if (gaze) Destroy(gaze.gameObject);
+        foreach (var c in GetComponentsInChildren<Collider2D>()) c.enabled = false;
+
         (blocked ? OnSuccess : OnFail)?.Invoke(this);
         Resolved?.Invoke(this, blocked);
-        Destroy(gameObject, 0.25f);
+        OnResolved(blocked);
+        PlayExit(blocked);
+    }
+
+    protected virtual void OnResolved(bool blocked) { }
+
+    void PlayExit(bool blocked)
+    {
+        visual.DOKill();
+        body.transform.DOKill();
+        body.transform.localRotation = Quaternion.identity;
+
+        var seq = DOTween.Sequence().SetLink(gameObject);
+        if (blocked)
+        {
+            seq.Append(visual.DOPunchScale(Vector3.one * 0.35f, 0.18f, 8, 0.6f))
+               .Append(visual.DOScale(0f, 0.2f).SetEase(Ease.InBack))
+               .Join(visual.DOLocalRotate(new Vector3(0, 0, 180f), 0.2f, RotateMode.FastBeyond360));
+        }
+        else
+        {
+            seq.Append(body.DOColor(new Color(0.85f, 0.2f, 0.2f), 0.08f))
+               .Join(visual.DOShakePosition(0.35f, 0.25f, 30, 90, false, false))
+               .Append(visual.DOScale(0f, 0.2f).SetEase(Ease.InQuad));
+        }
+        seq.OnComplete(() => Destroy(gameObject));
     }
 
     protected void Punch()
     {
-        if (body) body.transform.localScale *= 0.9f;
+        punchTween?.Complete();
+        punchTween = visual.DOPunchScale(Vector3.one * 0.18f, 0.15f, 6, 0.5f).SetLink(gameObject);
     }
 
     protected virtual void OnDestroy()

@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -26,6 +27,13 @@ public class FairyCursor : MonoBehaviour
         Vector3 world = cam.ScreenToWorldPoint(pointer.position.ReadValue());
         world.z = 0;
         transform.position = world;
+
+        if (pointer.press.wasPressedThisFrame)
+        {
+            Juice.Ring(world, new Color(0.85f, 1f, 0.55f, 0.8f), 1.1f);
+            transform.DOKill(true);
+            transform.DOPunchScale(Vector3.one * 0.5f, 0.2f, 6, 0.5f);
+        }
 
         tailTimer -= Time.deltaTime;
         if (tailTimer <= 0f && (world - lastTail).sqrMagnitude > 0.0025f)

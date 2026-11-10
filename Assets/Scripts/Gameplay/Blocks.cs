@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -30,6 +31,7 @@ public class MashBlock : JinxBlock, IPointerDownHandler
         count++;
         Punch();
         Refresh();
+        FloatingText.Spawn(transform.position + new Vector3(Random.Range(-0.5f, 0.5f), 0.6f), "KNOCK!", new Color(0.45f, 0.28f, 0.12f), 0.3f);
         if (count >= Data.mashCount) Resolve(true);
     }
 
@@ -43,12 +45,14 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
     bool looking;
     float lookLeft;
     SpriteRenderer cover;
+    Vector3 coverScale;
 
     protected override void OnInit()
     {
-        cover = Placeholder.Box(transform, "Cover", BodySize * 1.08f, new Color(0.98f, 0.85f, 0.45f), 12);
+        cover = Placeholder.Box(Visual, "Cover", BodySize * 1.08f, new Color(0.98f, 0.85f, 0.45f), 12);
+        coverScale = cover.transform.localScale;
         var t = Placeholder.Label(cover.transform, "COVERED", 0.26f, new Color(0.3f, 0.2f, 0.05f), 13);
-        t.transform.localScale = new Vector3(1f / cover.transform.localScale.x, 1f / cover.transform.localScale.y, 1);
+        t.transform.localScale = new Vector3(1f / coverScale.x, 1f / coverScale.y, 1);
         cover.gameObject.SetActive(false);
     }
 
@@ -58,9 +62,21 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
 
     void SetHolding(bool value)
     {
-        if (resolved) return;
+        if (resolved || holding == value) return;
         holding = value;
-        cover.gameObject.SetActive(value);
+        cover.transform.DOKill();
+        if (value)
+        {
+            // The fairy's hand slams down over the object.
+            cover.gameObject.SetActive(true);
+            cover.transform.localScale = new Vector3(coverScale.x * 1.25f, 0f, 1f);
+            cover.transform.DOScale(coverScale, 0.12f).SetEase(Ease.OutBack).SetLink(gameObject);
+        }
+        else
+        {
+            cover.transform.DOScaleY(0f, 0.08f).SetLink(gameObject)
+                .OnComplete(() => cover.gameObject.SetActive(false));
+        }
     }
 
     protected override void OnGazeArrived()
@@ -103,7 +119,9 @@ public class DragBlock : JinxBlock
 
     readonly List<GameObject> extras = new List<GameObject>();
     Transform handle;
+    Transform zoneVisual;
     Vector3 dropPoint;
+    bool hovering;
 
     protected override void OnInit()
     {
@@ -113,12 +131,19 @@ public class DragBlock : JinxBlock
         {
             var go = new GameObject("DragHandle");
             go.transform.position = transform.position + Vector3.left * Offset;
-            Placeholder.Dot(go.transform, "Body", 0.85f, new Color(0.95f, 0.75f, 0.2f), 20);
-            Placeholder.Label(go.transform, Data.dragLabel, 0.2f, new Color(0.2f, 0.15f, 0.05f), 21);
+            var art = new GameObject("Art").transform;
+            art.SetParent(go.transform, false);
+            Placeholder.Dot(art, "Body", 0.85f, new Color(0.95f, 0.75f, 0.2f), 20);
+            Placeholder.Label(art, Data.dragLabel, 0.2f, new Color(0.2f, 0.15f, 0.05f), 21);
             go.AddComponent<CircleCollider2D>().radius = 0.5f;
             go.AddComponent<DragHandle>().Owner = this;
             extras.Add(go);
             handle = go.transform;
+
+            // "Grab me" pulse.
+            art.localScale = Vector3.zero;
+            art.DOScale(1f, 0.3f).SetEase(Ease.OutBack).SetLink(go)
+                .OnComplete(() => art.DOScale(1.12f, 0.45f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(go));
         }
         else
         {
@@ -135,8 +160,11 @@ public class DragBlock : JinxBlock
             dropPoint = transform.position + Vector3.right * Offset;
             var zone = new GameObject("DropZone");
             zone.transform.position = dropPoint;
-            Placeholder.Box(zone.transform, "Outline", new Vector2(1.1f, 1.1f), new Color(1f, 1f, 1f, 0.35f), 5);
-            Placeholder.Label(zone.transform, Data.dropLabel, 0.2f, new Color(0.15f, 0.15f, 0.2f), 6);
+            zoneVisual = new GameObject("Art").transform;
+            zoneVisual.SetParent(zone.transform, false);
+            var outline = Placeholder.Box(zoneVisual, "Outline", new Vector2(1.1f, 1.1f), new Color(1f, 1f, 1f, 0.35f), 5);
+            Placeholder.Label(zoneVisual, Data.dropLabel, 0.2f, new Color(0.15f, 0.15f, 0.2f), 6);
+            outline.DOFade(0.12f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(zone);
             extras.Add(zone);
         }
     }
@@ -146,7 +174,21 @@ public class DragBlock : JinxBlock
         if (resolved || !handle) return;
         world.z = 0;
         handle.position = world;
-        if (Vector2.Distance(world, dropPoint) <= DropRadius) Resolve(true);
+
+        float distance = Vector2.Distance(world, dropPoint);
+        bool near = distance <= DropRadius * 2f;
+        if (near != hovering && zoneVisual)
+        {
+            hovering = near;
+            zoneVisual.DOKill();
+            zoneVisual.DOScale(near ? 1.2f : 1f, 0.12f).SetLink(zoneVisual.gameObject);
+        }
+
+        if (distance <= DropRadius)
+        {
+            handle.position = dropPoint;
+            Resolve(true);
+        }
     }
 
     protected override void OnDestroy()
@@ -154,6 +196,17 @@ public class DragBlock : JinxBlock
         base.OnDestroy();
         foreach (var go in extras)
             if (go) Destroy(go);
+    }
+
+    protected override void OnResolved(bool blocked)
+    {
+        // Handle and drop zone shrink away together with the object instead of vanishing.
+        foreach (var go in extras)
+        {
+            if (!go) continue;
+            go.transform.DOKill();
+            go.transform.DOScale(0f, 0.2f).SetEase(Ease.InBack).SetLink(go);
+        }
     }
 }
 
