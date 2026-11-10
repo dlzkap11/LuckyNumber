@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60480bfdcd43beb469de45fc1bcf5fed, type: 3}
+  m_Name: Slot_3_Daytime
+  m_EditorClassIdentifier: Assembly-CSharp::TimeSlotData
+  displayName: DAYTIME
+  place: OFFICE
+  backgroundColor: {r: 0.82, g: 0.84, b: 0.8, a: 1}
+  background: {fileID: 0}
+  jinxes:
+  - {fileID: 11400000, guid: b1ec40db95d7e5f4a8e8bdc388790ba2, type: 2}
+  - {fileID: 11400000, guid: 1bcf92b3eef75b4489d8f35763f19693, type: 2}
+  - {fileID: 11400000, guid: a3c66ba64c0abc843a86f4b7d763915f, type: 2}
+  - {fileID: 11400000, guid: 8716e632ee2201449a8625f4239ced96, type: 2}
+  spawnInterval: 5.5
+  duration: 90
+  maxConcurrent: 2
+  monologue: Maybe I should buy a lottery ticket.

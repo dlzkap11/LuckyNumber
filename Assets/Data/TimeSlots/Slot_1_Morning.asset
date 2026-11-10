@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 60480bfdcd43beb469de45fc1bcf5fed, type: 3}
+  m_Name: Slot_1_Morning
+  m_EditorClassIdentifier: Assembly-CSharp::TimeSlotData
+  displayName: MORNING
+  place: HOME
+  backgroundColor: {r: 0.96, g: 0.88, b: 0.72, a: 1}
+  background: {fileID: 0}
+  jinxes:
+  - {fileID: 11400000, guid: 9c353fbc439d7fa45bd759a743e391ec, type: 2}
+  - {fileID: 11400000, guid: 7ed805da319049a40bd6285a66f7856d, type: 2}
+  - {fileID: 11400000, guid: 8c21cb910e149714c881b32ddc1bcd19, type: 2}
+  - {fileID: 11400000, guid: 3fe86c51ddbb4df488f3432a5eab5d1b, type: 2}
+  spawnInterval: 6
+  duration: 90
+  maxConcurrent: 1
+  monologue: Hm. Slept surprisingly well.

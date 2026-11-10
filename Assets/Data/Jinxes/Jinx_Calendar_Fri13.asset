@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a19659b151f9c034ea99ab36bb076f57, type: 3}
+  m_Name: Jinx_Calendar_Fri13
+  m_EditorClassIdentifier: Assembly-CSharp::JinxData
+  displayName: Friday the 13th
+  origin: Western
+  codexLine: The unluckiest date on the Western calendar.
+  interaction: 0
+  timeLimit: 3.2
+  isLucky: 0
+  sprite: {fileID: 0}
+  placeholderColor: {r: 0.6, g: 0.25, b: 0.25, a: 1}
+  label: 'FRI
+
+    13'
+  hint: CLICK to flip
+  lookDuration: 1.2
+  mashCount: 3
+  dragLabel: 
+  dropLabel: 
+  dropOnSelf: 0
+  fallDistance: 0

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a19659b151f9c034ea99ab36bb076f57, type: 3}
+  m_Name: Jinx_Coin_Heads
+  m_EditorClassIdentifier: Assembly-CSharp::JinxData
+  displayName: Heads-up Coin
+  origin: Western
+  codexLine: Find a penny, pick it up, all day long you'll have good luck.
+  interaction: 0
+  timeLimit: 3
+  isLucky: 1
+  sprite: {fileID: 0}
+  placeholderColor: {r: 0.55, g: 0.45, b: 0.15, a: 1}
+  label: 'COIN
+
+    heads'
+  hint: CLICK to flip
+  lookDuration: 1.2
+  mashCount: 3
+  dragLabel: 
+  dropLabel: 
+  dropOnSelf: 0
+  fallDistance: 0
