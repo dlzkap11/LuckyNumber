@@ -24,7 +24,8 @@ MonoBehaviour:
   hint: DRAG a coin in
   lookDuration: 1.2
   mashCount: 3
-  dragLabel: 
+  dragLabel: COIN
   dropLabel: 
-  dropOnSelf: 0
+  dropOnSelf: 1
+  dropAtProtagonist: 0
   fallDistance: 0

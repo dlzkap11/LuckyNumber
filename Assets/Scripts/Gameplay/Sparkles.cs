@@ -7,6 +7,7 @@ public class SparkleSpawner : MonoBehaviour
 {
     public float minInterval = 0.9f;
     public float maxInterval = 1.8f;
+    [Tooltip("Spawn area relative to the camera, so sparkles follow it from room to room.")]
     public Rect area = new Rect(-8.6f, -4.6f, 17.2f, 8.2f);
 
     float timer;
@@ -19,10 +20,11 @@ public class SparkleSpawner : MonoBehaviour
         if (timer > 0f) return;
         timer = Random.Range(minInterval, maxInterval);
 
+        var cam = Camera.main.transform.position;
         var go = new GameObject("Sparkle");
         go.transform.SetParent(transform, false);
         go.transform.position = new Vector3(
-            Random.Range(area.xMin, area.xMax), Random.Range(area.yMin, area.yMax), 0);
+            cam.x + Random.Range(area.xMin, area.xMax), cam.y + Random.Range(area.yMin, area.yMax), 0);
         go.AddComponent<Sparkle>();
     }
 

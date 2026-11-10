@@ -10,21 +10,24 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a19659b151f9c034ea99ab36bb076f57, type: 3}
-  m_Name: Jinx_Clock_444
+  m_Name: Jinx_Horseshoe_Down
   m_EditorClassIdentifier: Assembly-CSharp::JinxData
-  displayName: 4:44 Alarm Clock
-  origin: East Asia
-  codexLine: 4 sounds like the word for "death" in Korean, Chinese and Japanese.
-  interaction: 1
-  timeLimit: 3.5
+  displayName: Upside-down Horseshoe
+  origin: Western
+  codexLine: Hung points-down, a horseshoe lets all its luck run out.
+  interaction: 0
+  timeLimit: 3
   isLucky: 0
   sprite: {fileID: 0}
-  placeholderColor: {r: 0.25, g: 0.3, b: 0.5, a: 1}
-  label: 4:44
-  hint: HOLD to cover
+  placeholderColor: {r: 0.45, g: 0.4, b: 0.36, a: 1}
+  label: 'SHOE
+
+    n'
+  hint: CLICK to flip
   lookDuration: 1.2
   mashCount: 3
   dragLabel: 
   dropLabel: 
   dropOnSelf: 0
+  dropAtProtagonist: 0
   fallDistance: 0

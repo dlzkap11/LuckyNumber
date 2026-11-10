@@ -20,25 +20,13 @@ public static class PrototypeSetup
     [MenuItem("LuckyNumber/Rebuild Prototype Data and Scene")]
     public static void Build()
     {
+        pending.Clear();
         EnsureFolder("Assets/Data");
         EnsureFolder(JinxDir);
         EnsureFolder(SlotDir);
         EnsureFolder("Assets/Scenes");
 
-        // ---- Morning (home) ----
-        var clock444 = Jinx("Clock_444", "4:44 Alarm Clock", "East Asia",
-            "4 sounds like the word for \"death\" in Korean, Chinese and Japanese.",
-            InteractionType.Hold, 3.5f, false, new Color(0.25f, 0.3f, 0.5f), "4:44", "HOLD to cover");
-        var calendar = Jinx("Calendar_Fri13", "Friday the 13th", "Western",
-            "The unluckiest date on the Western calendar.",
-            InteractionType.Click, 3.2f, false, new Color(0.6f, 0.25f, 0.25f), "FRI\n13", "CLICK to flip");
-        var mirror = Jinx("Mirror", "Broken Mirror", "Western",
-            "Breaking a mirror brings seven years of bad luck.",
-            InteractionType.Click, 2.8f, false, new Color(0.35f, 0.55f, 0.65f), "MIRROR", "CLICK to catch");
-        mirror.fallDistance = 1.3f;
-        var clock1111 = Jinx("Clock_1111", "11:11", "Modern",
-            "Catching 11:11 on the clock - make a wish.",
-            InteractionType.Hold, 3.5f, true, new Color(0.25f, 0.3f, 0.5f), "11:11", "HOLD to cover");
+        var morning = BuildMorning();
 
         // ---- Commute (street) ----
         var cat = Jinx("BlackCat", "Black Cat", "Western",
@@ -79,20 +67,149 @@ public static class PrototypeSetup
 
         var slots = new[]
         {
-            Slot("1_Morning", "MORNING", "HOME", new Color(0.96f, 0.88f, 0.72f), 6f, 1,
-                "Hm. Slept surprisingly well.", clock444, calendar, mirror, clock1111),
+            morning,
             Slot("2_Commute", "COMMUTE", "STREET", new Color(0.72f, 0.86f, 0.93f), 5f, 1,
                 "Weird... today's going strangely well.", cat, ladder, tails, heads),
             Slot("3_Daytime", "DAYTIME", "OFFICE", new Color(0.82f, 0.84f, 0.8f), 5.5f, 2,
                 "Maybe I should buy a lottery ticket.", floor13, vend666, knock, vend777),
         };
 
+        var savedSlots = CommitAssets();
+        for (int i = 0; i < slots.Length; i++) slots[i] = savedSlots[slots[i]];
         AssetDatabase.SaveAssets();
         BuildScene(slots);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         Debug.Log("[PrototypeSetup] Data and scene rebuilt: " + ScenePath);
     }
+
+    /// <summary>
+    /// Morning at home, scripted room by room: wake up -> bathroom -> breakfast -> front door.
+    /// Each room only shows jinxes that fit what the protagonist is doing there.
+    /// Positions are relative to the room centre (screen is 19.2 x 10.8, floor at y = -4.2).
+    /// </summary>
+    static TimeSlotData BuildMorning()
+    {
+        // Bedroom: the phone on the nightstand, the calendar on the wall.
+        var phone644 = Jinx("Phone_644", "6:44 on the Phone", "East Asia",
+            "4 sounds like the word for \"death\" in Korean, Chinese and Japanese.",
+            InteractionType.Hold, 3.5f, false, new Color(0.18f, 0.2f, 0.28f), "6:44", "HOLD to cover");
+        var phone707 = Jinx("Phone_707", "7:07 on the Phone", "Western",
+            "Seven is the luckiest number in Western culture.",
+            InteractionType.Hold, 3.5f, true, new Color(0.18f, 0.2f, 0.28f), "7:07", "HOLD to cover");
+        var calendar = Jinx("Calendar_Fri13", "Friday the 13th", "Western",
+            "The unluckiest date on the Western calendar.",
+            InteractionType.Click, 3.2f, false, new Color(0.6f, 0.25f, 0.25f), "FRI\n13", "CLICK to flip");
+
+        // Bathroom: brushing teeth in front of the mirror, the wall clock keeps ticking.
+        var mirror = Jinx("Mirror", "Broken Mirror", "Western",
+            "Breaking a mirror brings seven years of bad luck.",
+            InteractionType.Click, 2.8f, false, new Color(0.35f, 0.55f, 0.65f), "MIRROR", "CLICK to catch");
+        mirror.fallDistance = 1.3f;
+        var clock744 = Jinx("Clock_744", "7:44 on the Clock", "East Asia",
+            "Two 4s at once - double the bad luck in East Asia.",
+            InteractionType.Hold, 3.5f, false, new Color(0.25f, 0.3f, 0.5f), "7:44", "HOLD to cover");
+        var clock711 = Jinx("Clock_711", "7:11 on the Clock", "Western",
+            "7 and 11 are the winning first rolls in dice games.",
+            InteractionType.Hold, 3.5f, true, new Color(0.25f, 0.3f, 0.5f), "7:11", "HOLD to cover");
+
+        // Kitchen: bread, salt, cutlery and coffee on the table.
+        var salt = Jinx("Salt", "Spilled Salt", "Western",
+            "Spilling salt is unlucky - toss a pinch over your left shoulder to blind the devil.",
+            InteractionType.Drag, 5f, false, new Color(0.5f, 0.55f, 0.68f), "SALT\nspilled", "DRAG a pinch over\nhis left shoulder");
+        salt.dragLabel = "PINCH";
+        salt.dropLabel = "LEFT\nSHOULDER";
+        salt.dropAtProtagonist = true;
+        var knives = Jinx("Knives", "Crossed Knives", "Western",
+            "Crossed knives on the table are said to bring a quarrel.",
+            InteractionType.Click, 3.2f, false, new Color(0.45f, 0.47f, 0.52f), "KNIVES\ncrossed", "CLICK to uncross");
+        var coffee = Jinx("Coffee", "Bubbles in Coffee", "Folk",
+            "Bubbles floating in your coffee mean money is on its way.",
+            InteractionType.Click, 3.2f, true, new Color(0.42f, 0.26f, 0.15f), "COFFEE\nbubbles", "CLICK to stir");
+
+        // Front door: the umbrella stand and the horseshoe above the door.
+        var umbrella = Jinx("Umbrella", "Umbrella Opened Indoors", "Western",
+            "Opening an umbrella indoors invites bad luck.",
+            InteractionType.Mash, 3.4f, false, new Color(0.7f, 0.2f, 0.3f), "UMBRELLA\nopening!", "MASH to keep shut");
+        umbrella.mashCount = 4;
+        var shoeDown = Jinx("Horseshoe_Down", "Upside-down Horseshoe", "Western",
+            "Hung points-down, a horseshoe lets all its luck run out.",
+            InteractionType.Click, 3f, false, new Color(0.45f, 0.4f, 0.36f), "SHOE\nn", "CLICK to flip");
+        var shoeUp = Jinx("Horseshoe_Up", "Upright Horseshoe", "Western",
+            "Hung points-up, a horseshoe holds your luck in.",
+            InteractionType.Click, 3f, true, new Color(0.45f, 0.4f, 0.36f), "SHOE\nU", "CLICK to flip");
+
+        var wood = new Color(0.6f, 0.42f, 0.28f);
+        var white = new Color(0.95f, 0.95f, 0.96f);
+        var glass = new Color(0.72f, 0.86f, 1f);
+
+        var stations = new[]
+        {
+            new Station
+            {
+                name = "WAKE UP", action = StationAction.WakeUp, roomColor = new Color(0.86f, 0.83f, 0.95f),
+                startSpot = new Vector2(-4.4f, -2.45f), heroSpot = new Vector2(-1.3f, -2.3f),
+                duration = 20f, spawnInterval = 5f,
+                jinxes = new[] { At(phone644, 1.6f, -1.75f), At(calendar, 5.8f, 1.2f), At(phone707, 1.6f, -1.75f) },
+                props = new[]
+                {
+                    Prop("WINDOW", -4.5f, 2.0f, 3.2f, 2.4f, glass),
+                    Prop("BED", -4.5f, -3.5f, 5.2f, 1.4f, new Color(0.45f, 0.55f, 0.82f)),
+                    Prop("", -6.5f, -2.6f, 1.3f, 0.5f, white),
+                    Prop("NIGHTSTAND", 1.6f, -3.4f, 1.8f, 1.6f, wood),
+                },
+            },
+            new Station
+            {
+                name = "BRUSH TEETH", action = StationAction.BrushTeeth, roomColor = new Color(0.8f, 0.92f, 0.95f),
+                heroSpot = new Vector2(1.0f, -2.3f),
+                duration = 18f, spawnInterval = 5f,
+                jinxes = new[] { At(mirror, 4.0f, 1.2f), At(clock744, -4.6f, 2.2f), At(clock711, -4.6f, 2.2f) },
+                props = new[]
+                {
+                    Prop("MIRROR", 4.0f, 1.2f, 2.6f, 3.0f, new Color(0.75f, 0.82f, 0.88f)),
+                    Prop("SINK", 4.0f, -3.3f, 3.0f, 1.8f, white),
+                    Prop("TOILET", -6.5f, -3.1f, 1.6f, 2.2f, white),
+                    Prop("TOWEL", -2.6f, 0.4f, 1.0f, 1.6f, new Color(0.95f, 0.62f, 0.62f)),
+                },
+            },
+            new Station
+            {
+                name = "BREAKFAST", action = StationAction.EatBread, roomColor = new Color(0.98f, 0.9f, 0.75f),
+                heroSpot = new Vector2(-3.0f, -2.3f),
+                duration = 20f, spawnInterval = 5f,
+                jinxes = new[] { At(salt, 2.4f, -1.9f), At(knives, 6.6f, -1.9f), At(coffee, 4.5f, -1.9f) },
+                props = new[]
+                {
+                    Prop("FRIDGE", -7.6f, -1.6f, 2.2f, 5.2f, new Color(0.86f, 0.89f, 0.92f)),
+                    Prop("WINDOW", 3.0f, 2.2f, 3.2f, 2.2f, glass),
+                    Prop("TABLE", 3.0f, -3.5f, 7.6f, 1.4f, wood),
+                },
+            },
+            new Station
+            {
+                name = "OFF TO WORK", action = StationAction.PutOnShoes, roomColor = new Color(0.9f, 0.85f, 0.78f),
+                heroSpot = new Vector2(0.6f, -2.3f), exitSpot = new Vector2(5.6f, -2.3f),
+                duration = 16f, spawnInterval = 5f,
+                jinxes = new[] { At(umbrella, -5.0f, -1.3f), At(shoeDown, 5.6f, 2.8f), At(shoeUp, 5.6f, 2.8f) },
+                props = new[]
+                {
+                    Prop("DOOR", 5.6f, -1.4f, 2.8f, 5.6f, new Color(0.5f, 0.32f, 0.2f)),
+                    Prop("", 4.6f, -1.4f, 0.3f, 0.3f, new Color(0.95f, 0.8f, 0.3f)),
+                    Prop("SHOES", -1.2f, -3.9f, 2.4f, 0.6f, new Color(0.35f, 0.3f, 0.3f)),
+                    Prop("STAND", -5.0f, -3.4f, 1.0f, 1.6f, new Color(0.55f, 0.5f, 0.45f)),
+                },
+            },
+        };
+
+        return Slot("1_Morning", "MORNING", "HOME", new Color(0.96f, 0.88f, 0.72f), 5f, 1,
+            "Hm. Slept surprisingly well.", stations, new JinxData[0]);
+    }
+
+    static StationJinx At(JinxData jinx, float x, float y) => new StationJinx { jinx = jinx, position = new Vector2(x, y) };
+
+    static PropBox Prop(string label, float x, float y, float w, float h, Color color) =>
+        new PropBox { label = label, position = new Vector2(x, y), size = new Vector2(w, h), color = color };
 
     static JinxData Jinx(string file, string name, string origin, string codex, InteractionType type,
         float timeLimit, bool lucky, Color color, string label, string hint)
@@ -107,12 +224,16 @@ public static class PrototypeSetup
         j.placeholderColor = color;
         j.label = label;
         j.hint = hint;
-        AssetDatabase.CreateAsset(j, $"{JinxDir}/Jinx_{file}.asset");
+        pending.Add((j, $"{JinxDir}/Jinx_{file}.asset"));
         return j;
     }
 
     static TimeSlotData Slot(string file, string name, string place, Color background, float interval,
         int concurrent, string monologue, params JinxData[] jinxes)
+        => Slot(file, name, place, background, interval, concurrent, monologue, null, jinxes);
+
+    static TimeSlotData Slot(string file, string name, string place, Color background, float interval,
+        int concurrent, string monologue, Station[] stations, JinxData[] jinxes)
     {
         var s = ScriptableObject.CreateInstance<TimeSlotData>();
         s.displayName = name;
@@ -122,9 +243,69 @@ public static class PrototypeSetup
         s.duration = 90f;
         s.maxConcurrent = concurrent;
         s.monologue = monologue;
+        s.stations = stations;
         s.jinxes = jinxes;
-        AssetDatabase.CreateAsset(s, $"{SlotDir}/Slot_{file}.asset");
+        pending.Add((s, $"{SlotDir}/Slot_{file}.asset"));
         return s;
+    }
+
+    /// <summary>Instances created this run, written to disk together by <see cref="CommitAssets"/>.</summary>
+    static readonly List<(ScriptableObject asset, string path)> pending = new List<(ScriptableObject, string)>();
+
+    /// <remarks>
+    /// Assets are written only after every field is set (fallDistance, dragLabel, stations ...).
+    /// An existing asset is updated in place (same GUID, so .meta files and references stay stable);
+    /// a new one is created. Jinxes go first and the time slots are re-pointed at the saved jinx
+    /// assets. Finally any generated asset that wasn't produced this run is deleted.
+    /// </remarks>
+    /// <returns>Each time slot instance mapped to the asset it was saved as.</returns>
+    static Dictionary<TimeSlotData, TimeSlotData> CommitAssets()
+    {
+        var savedSlots = new Dictionary<TimeSlotData, TimeSlotData>();
+        var keep = new HashSet<string>();
+        var saved = new Dictionary<JinxData, JinxData>();
+
+        foreach (var (asset, path) in pending)
+        {
+            if (asset is JinxData jinx) saved[jinx] = (JinxData)Save(asset, path);
+        }
+
+        JinxData Saved(JinxData j) => j != null && saved.TryGetValue(j, out var s) ? s : j;
+        foreach (var (asset, path) in pending)
+        {
+            if (!(asset is TimeSlotData slot)) continue;
+            if (slot.jinxes != null)
+                for (int i = 0; i < slot.jinxes.Length; i++) slot.jinxes[i] = Saved(slot.jinxes[i]);
+            if (slot.stations != null)
+                foreach (var station in slot.stations)
+                    if (station.jinxes != null)
+                        foreach (var entry in station.jinxes) entry.jinx = Saved(entry.jinx);
+            savedSlots[slot] = (TimeSlotData)Save(asset, path);
+        }
+
+        ScriptableObject Save(ScriptableObject asset, string path)
+        {
+            keep.Add(path);
+            var existing = AssetDatabase.LoadAssetAtPath<ScriptableObject>(path);
+            if (existing != null && existing.GetType() == asset.GetType())
+            {
+                EditorUtility.CopySerialized(asset, existing);
+                existing.name = System.IO.Path.GetFileNameWithoutExtension(path);
+                EditorUtility.SetDirty(existing);
+                return existing;
+            }
+            if (existing != null) AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        foreach (var guid in AssetDatabase.FindAssets("", new[] { JinxDir, SlotDir }))
+        {
+            var path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!keep.Contains(path) && !AssetDatabase.IsValidFolder(path)) AssetDatabase.DeleteAsset(path);
+        }
+        pending.Clear();
+        return savedSlots;
     }
 
     static void BuildScene(TimeSlotData[] slots)

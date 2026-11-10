@@ -29,4 +29,5 @@ MonoBehaviour:
   dragLabel: 
   dropLabel: 
   dropOnSelf: 0
+  dropAtProtagonist: 0
   fallDistance: 0

@@ -1,0 +1,51 @@
+using UnityEngine;
+
+/// <summary>
+/// Lays out a scripted time slot's stations as rooms side by side, one screen wide each.
+/// Room i is centred at <see cref="Origin"/>(i); the camera pans from room to room.
+/// </summary>
+public static class RoomBuilder
+{
+    public const float RoomWidth = 20f;
+    const float RoomHeight = 10.8f;
+
+    public static Vector3 Origin(int index) => new Vector3(index * RoomWidth, 0f, 0f);
+
+    public static Transform Build(TimeSlotData slot)
+    {
+        var root = new GameObject("Rooms").transform;
+        for (int i = 0; i < slot.stations.Length; i++)
+        {
+            var station = slot.stations[i];
+            var room = new GameObject("Room_" + station.name).transform;
+            room.SetParent(root, false);
+            room.position = Origin(i);
+
+            var wall = station.roomColor;
+            var trim = Color.Lerp(wall, Color.black, 0.25f);
+            Placeholder.Box(room, "Wall", new Vector2(RoomWidth, RoomHeight), wall, -100);
+            Placeholder.Box(room, "Floor", new Vector2(RoomWidth, 1.4f), trim, -99).transform.localPosition = new Vector3(0, -4.7f);
+            if (i < slot.stations.Length - 1)
+                Placeholder.Box(room, "Doorway", new Vector2(1.6f, 5.6f), Color.Lerp(wall, Color.black, 0.45f), -98)
+                    .transform.localPosition = new Vector3(RoomWidth / 2f - 0.8f, -1.2f);
+
+            if (station.props == null) continue;
+            foreach (var prop in station.props)
+            {
+                var sr = Placeholder.Box(room, prop.label, prop.size, prop.color, -50);
+                sr.transform.localPosition = prop.position;
+                if (prop.sprite)
+                {
+                    sr.sprite = prop.sprite;
+                    sr.color = Color.white;
+                    sr.transform.localScale = Vector3.one;
+                    continue;
+                }
+                if (string.IsNullOrEmpty(prop.label)) continue;
+                var label = Placeholder.Label(room, prop.label, 0.26f, Color.Lerp(prop.color, Color.black, 0.55f), -49);
+                label.transform.localPosition = prop.position;
+            }
+        }
+        return root;
+    }
+}

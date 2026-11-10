@@ -38,6 +38,8 @@ public class JinxData : ScriptableObject
     public string dropLabel;
     [Tooltip("The handle is dropped onto the jinx object itself (e.g. coin into vending machine).")]
     public bool dropOnSelf;
+    [Tooltip("The drop zone is on the protagonist's shoulder (e.g. salt over the left shoulder).")]
+    public bool dropAtProtagonist;
 
     [Header("Click")]
     [Tooltip("The object falls this far while the gaze approaches (e.g. falling mirror).")]

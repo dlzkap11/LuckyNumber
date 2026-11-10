@@ -10,21 +10,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a19659b151f9c034ea99ab36bb076f57, type: 3}
-  m_Name: Jinx_Clock_1111
+  m_Name: Jinx_Phone_707
   m_EditorClassIdentifier: Assembly-CSharp::JinxData
-  displayName: 11:11
-  origin: Modern
-  codexLine: Catching 11:11 on the clock - make a wish.
+  displayName: 7:07 on the Phone
+  origin: Western
+  codexLine: Seven is the luckiest number in Western culture.
   interaction: 1
   timeLimit: 3.5
   isLucky: 1
   sprite: {fileID: 0}
-  placeholderColor: {r: 0.25, g: 0.3, b: 0.5, a: 1}
-  label: 11:11
+  placeholderColor: {r: 0.18, g: 0.2, b: 0.28, a: 1}
+  label: 7:07
   hint: HOLD to cover
   lookDuration: 1.2
   mashCount: 3
   dragLabel: 
   dropLabel: 
   dropOnSelf: 0
+  dropAtProtagonist: 0
   fallDistance: 0

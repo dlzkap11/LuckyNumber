@@ -1,4 +1,52 @@
+using System;
 using UnityEngine;
+
+/// <summary>What the protagonist is busy with while standing at a station.</summary>
+public enum StationAction { None, WakeUp, BrushTeeth, EatBread, PutOnShoes }
+
+/// <summary>A jinx that appears at a fixed spot in a station's room.</summary>
+[Serializable]
+public class StationJinx
+{
+    public JinxData jinx;
+    [Tooltip("Position relative to the room centre.")]
+    public Vector2 position;
+}
+
+/// <summary>Background furniture of a room. Placeholder box until a sprite is assigned.</summary>
+[Serializable]
+public class PropBox
+{
+    public string label;
+    public Vector2 position;
+    public Vector2 size = Vector2.one;
+    public Color color = Color.gray;
+    public Sprite sprite;
+}
+
+/// <summary>
+/// One beat of a scripted time slot (e.g. bedroom -> bathroom -> kitchen -> front door).
+/// Each station is its own room, one screen wide; the protagonist walks between them.
+/// </summary>
+[Serializable]
+public class Station
+{
+    public string name;
+    public Color roomColor = new Color(0.9f, 0.86f, 0.78f);
+    public StationAction action;
+    [Tooltip("Where the protagonist stands while busy, relative to the room centre.")]
+    public Vector2 heroSpot = new Vector2(0f, -2.3f);
+    [Tooltip("WakeUp only: where the protagonist lies before getting up.")]
+    public Vector2 startSpot;
+    [Tooltip("Last station only: where the protagonist walks to leave (e.g. the front door). Zero = stay.")]
+    public Vector2 exitSpot;
+
+    public float duration = 20f;
+    public float spawnInterval = 5f;
+    [Tooltip("Spawned in this order first, then at random.")]
+    public StationJinx[] jinxes;
+    public PropBox[] props;
+}
 
 /// <summary>One part of the day (morning / commute / office ...).</summary>
 [CreateAssetMenu(menuName = "LuckyNumber/Time Slot Data", fileName = "Slot_")]
@@ -10,11 +58,19 @@ public class TimeSlotData : ScriptableObject
     [Tooltip("Optional background art. Placeholder colour is used when empty.")]
     public Sprite background;
 
+    [Header("Scripted mode (used when stations are set)")]
+    [Tooltip("The protagonist goes through these in order; each has its own jinxes.")]
+    public Station[] stations;
+
+    [Header("Free mode (used when there are no stations)")]
     [Tooltip("Jinxes and lucky signs that can appear. The first pass spawns them in this order.")]
     public JinxData[] jinxes;
     public float spawnInterval = 6f;
     public float duration = 90f;
-    public int maxConcurrent = 1;
 
+    [Header("Common")]
+    public int maxConcurrent = 1;
     [TextArea] public string monologue;
+
+    public bool IsScripted => stations != null && stations.Length > 0;
 }

@@ -26,7 +26,8 @@ MonoBehaviour:
   hint: DRAG the finger
   lookDuration: 1.2
   mashCount: 3
-  dragLabel: 
-  dropLabel: 
+  dragLabel: FINGER
+  dropLabel: 14
   dropOnSelf: 0
+  dropAtProtagonist: 0
   fallDistance: 0

@@ -16,12 +16,148 @@ MonoBehaviour:
   place: HOME
   backgroundColor: {r: 0.96, g: 0.88, b: 0.72, a: 1}
   background: {fileID: 0}
-  jinxes:
-  - {fileID: 11400000, guid: 9c353fbc439d7fa45bd759a743e391ec, type: 2}
-  - {fileID: 11400000, guid: 7ed805da319049a40bd6285a66f7856d, type: 2}
-  - {fileID: 11400000, guid: 8c21cb910e149714c881b32ddc1bcd19, type: 2}
-  - {fileID: 11400000, guid: 3fe86c51ddbb4df488f3432a5eab5d1b, type: 2}
-  spawnInterval: 6
+  stations:
+  - name: WAKE UP
+    roomColor: {r: 0.86, g: 0.83, b: 0.95, a: 1}
+    action: 1
+    heroSpot: {x: -1.3, y: -2.3}
+    startSpot: {x: -4.4, y: -2.45}
+    exitSpot: {x: 0, y: 0}
+    duration: 20
+    spawnInterval: 5
+    jinxes:
+    - jinx: {fileID: 11400000, guid: 14a16389692c10743b44f6b451989451, type: 2}
+      position: {x: 1.6, y: -1.75}
+    - jinx: {fileID: 11400000, guid: 7ed805da319049a40bd6285a66f7856d, type: 2}
+      position: {x: 5.8, y: 1.2}
+    - jinx: {fileID: 11400000, guid: c0d5e6b389dcd8d48be334414affe41a, type: 2}
+      position: {x: 1.6, y: -1.75}
+    props:
+    - label: WINDOW
+      position: {x: -4.5, y: 2}
+      size: {x: 3.2, y: 2.4}
+      color: {r: 0.72, g: 0.86, b: 1, a: 1}
+      sprite: {fileID: 0}
+    - label: BED
+      position: {x: -4.5, y: -3.5}
+      size: {x: 5.2, y: 1.4}
+      color: {r: 0.45, g: 0.55, b: 0.82, a: 1}
+      sprite: {fileID: 0}
+    - label: 
+      position: {x: -6.5, y: -2.6}
+      size: {x: 1.3, y: 0.5}
+      color: {r: 0.95, g: 0.95, b: 0.96, a: 1}
+      sprite: {fileID: 0}
+    - label: NIGHTSTAND
+      position: {x: 1.6, y: -3.4}
+      size: {x: 1.8, y: 1.6}
+      color: {r: 0.6, g: 0.42, b: 0.28, a: 1}
+      sprite: {fileID: 0}
+  - name: BRUSH TEETH
+    roomColor: {r: 0.8, g: 0.92, b: 0.95, a: 1}
+    action: 2
+    heroSpot: {x: 1, y: -2.3}
+    startSpot: {x: 0, y: 0}
+    exitSpot: {x: 0, y: 0}
+    duration: 18
+    spawnInterval: 5
+    jinxes:
+    - jinx: {fileID: 11400000, guid: 8c21cb910e149714c881b32ddc1bcd19, type: 2}
+      position: {x: 4, y: 1.2}
+    - jinx: {fileID: 11400000, guid: 8c6875a8280719f40a39227c25a14f24, type: 2}
+      position: {x: -4.6, y: 2.2}
+    - jinx: {fileID: 11400000, guid: fb7b6766d49ec914c99be749a59dde51, type: 2}
+      position: {x: -4.6, y: 2.2}
+    props:
+    - label: MIRROR
+      position: {x: 4, y: 1.2}
+      size: {x: 2.6, y: 3}
+      color: {r: 0.75, g: 0.82, b: 0.88, a: 1}
+      sprite: {fileID: 0}
+    - label: SINK
+      position: {x: 4, y: -3.3}
+      size: {x: 3, y: 1.8}
+      color: {r: 0.95, g: 0.95, b: 0.96, a: 1}
+      sprite: {fileID: 0}
+    - label: TOILET
+      position: {x: -6.5, y: -3.1}
+      size: {x: 1.6, y: 2.2}
+      color: {r: 0.95, g: 0.95, b: 0.96, a: 1}
+      sprite: {fileID: 0}
+    - label: TOWEL
+      position: {x: -2.6, y: 0.4}
+      size: {x: 1, y: 1.6}
+      color: {r: 0.95, g: 0.62, b: 0.62, a: 1}
+      sprite: {fileID: 0}
+  - name: BREAKFAST
+    roomColor: {r: 0.98, g: 0.9, b: 0.75, a: 1}
+    action: 3
+    heroSpot: {x: -3, y: -2.3}
+    startSpot: {x: 0, y: 0}
+    exitSpot: {x: 0, y: 0}
+    duration: 20
+    spawnInterval: 5
+    jinxes:
+    - jinx: {fileID: 11400000, guid: 2a478a67813a27a4b83be8ddf44601db, type: 2}
+      position: {x: 2.4, y: -1.9}
+    - jinx: {fileID: 11400000, guid: 34329a3078e5a7d47941d50ecb91837a, type: 2}
+      position: {x: 6.6, y: -1.9}
+    - jinx: {fileID: 11400000, guid: 729608b8676633440b21595d53eeef36, type: 2}
+      position: {x: 4.5, y: -1.9}
+    props:
+    - label: FRIDGE
+      position: {x: -7.6, y: -1.6}
+      size: {x: 2.2, y: 5.2}
+      color: {r: 0.86, g: 0.89, b: 0.92, a: 1}
+      sprite: {fileID: 0}
+    - label: WINDOW
+      position: {x: 3, y: 2.2}
+      size: {x: 3.2, y: 2.2}
+      color: {r: 0.72, g: 0.86, b: 1, a: 1}
+      sprite: {fileID: 0}
+    - label: TABLE
+      position: {x: 3, y: -3.5}
+      size: {x: 7.6, y: 1.4}
+      color: {r: 0.6, g: 0.42, b: 0.28, a: 1}
+      sprite: {fileID: 0}
+  - name: OFF TO WORK
+    roomColor: {r: 0.9, g: 0.85, b: 0.78, a: 1}
+    action: 4
+    heroSpot: {x: 0.6, y: -2.3}
+    startSpot: {x: 0, y: 0}
+    exitSpot: {x: 5.6, y: -2.3}
+    duration: 16
+    spawnInterval: 5
+    jinxes:
+    - jinx: {fileID: 11400000, guid: 6d0687ce24e43b84f87e777014ee1aaa, type: 2}
+      position: {x: -5, y: -1.3}
+    - jinx: {fileID: 11400000, guid: cfdaef732eee49c4e9426a111b1bc308, type: 2}
+      position: {x: 5.6, y: 2.8}
+    - jinx: {fileID: 11400000, guid: dc69bd236d02f27478d7f99244fa82fb, type: 2}
+      position: {x: 5.6, y: 2.8}
+    props:
+    - label: DOOR
+      position: {x: 5.6, y: -1.4}
+      size: {x: 2.8, y: 5.6}
+      color: {r: 0.5, g: 0.32, b: 0.2, a: 1}
+      sprite: {fileID: 0}
+    - label: 
+      position: {x: 4.6, y: -1.4}
+      size: {x: 0.3, y: 0.3}
+      color: {r: 0.95, g: 0.8, b: 0.3, a: 1}
+      sprite: {fileID: 0}
+    - label: SHOES
+      position: {x: -1.2, y: -3.9}
+      size: {x: 2.4, y: 0.6}
+      color: {r: 0.35, g: 0.3, b: 0.3, a: 1}
+      sprite: {fileID: 0}
+    - label: STAND
+      position: {x: -5, y: -3.4}
+      size: {x: 1, y: 1.6}
+      color: {r: 0.55, g: 0.5, b: 0.45, a: 1}
+      sprite: {fileID: 0}
+  jinxes: []
+  spawnInterval: 5
   duration: 90
   maxConcurrent: 1
   monologue: Hm. Slept surprisingly well.

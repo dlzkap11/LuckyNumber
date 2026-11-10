@@ -25,6 +25,8 @@ public abstract class JinxBlock : MonoBehaviour
     protected SpriteRenderer body;
     protected TextMesh label;
     protected GazeLine gaze;
+    /// <summary>The protagonist's shoulder, for drop zones on the protagonist (salt over the shoulder).</summary>
+    protected Vector3 shoulder;
 
     Transform visual;
     Tween punchTween, urgentTween;
@@ -32,10 +34,11 @@ public abstract class JinxBlock : MonoBehaviour
     /// <summary>Parent for anything that should pop, bob and vanish with the object.</summary>
     protected Transform Visual => visual;
 
-    public void Init(JinxData data, float limit, Vector3 eyePosition, bool bigHand, bool highlightLucky)
+    public void Init(JinxData data, float limit, Vector3 eyePosition, Vector3 protagonistShoulder, bool bigHand, bool highlightLucky)
     {
         Data = data;
         timeLimit = limit;
+        shoulder = protagonistShoulder;
 
         // All visuals live under one child so tweens never fight over the root (which the drag moves).
         visual = new GameObject("Visual").transform;

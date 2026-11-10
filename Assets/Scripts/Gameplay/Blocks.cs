@@ -157,7 +157,7 @@ public class DragBlock : JinxBlock
         }
         else
         {
-            dropPoint = transform.position + Vector3.right * Offset;
+            dropPoint = Data.dropAtProtagonist ? shoulder : transform.position + Vector3.right * Offset;
             var zone = new GameObject("DropZone");
             zone.transform.position = dropPoint;
             zoneVisual = new GameObject("Art").transform;

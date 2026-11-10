@@ -16,6 +16,7 @@ MonoBehaviour:
   place: STREET
   backgroundColor: {r: 0.72, g: 0.86, b: 0.93, a: 1}
   background: {fileID: 0}
+  stations: []
   jinxes:
   - {fileID: 11400000, guid: d17e2893eff649949b370bcde2667448, type: 2}
   - {fileID: 11400000, guid: d2cf08fb6a9891f47ac4c35632c8f51b, type: 2}

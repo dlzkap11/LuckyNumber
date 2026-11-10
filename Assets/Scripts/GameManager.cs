@@ -46,19 +46,29 @@ public class GameManager : MonoBehaviour
         new Vector3(-2.2f, -2.5f), new Vector3(2.4f, -2.5f), new Vector3(7.0f, -2.5f),
     };
 
+    static readonly Vector3 HeroHome = new Vector3(-7.2f, -2.3f, 0);
+    const float WalkSpeed = 6.5f;
+
     readonly List<JinxBlock> active = new List<JinxBlock>();
     readonly bool[] anchorUsed = new bool[Anchors.Length];
     readonly List<JinxData> encountered = new List<JinxData>();
 
     Camera cam;
+    Transform camRig;   // pans between rooms; the camera inside it only shakes
     Protagonist hero;
     GameUI ui;
     SparkleSpawner sparkles;
     SpriteRenderer backdrop;
+    Transform rooms;
 
     int good, total, blocked, missed;
     bool charmAvailable;
     bool shopOpen;
+
+    // Slot clock shown in the HUD. Runs in Update so walking and waiting count too.
+    bool clockRunning;
+    float clockLeft;
+    string clockSlot, clockPlace;
 
     /// <summary>Luck index in percent. Starts at 50% and converges on the share of correct calls.</summary>
     public float Luck => (good + 2f) / (total + 4f) * 100f;
@@ -69,12 +79,15 @@ public class GameManager : MonoBehaviour
     {
         I = this;
         cam = Camera.main;
+        camRig = new GameObject("CameraRig").transform;
+        camRig.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
+        cam.transform.SetParent(camRig, true);
         Juice.Setup(cam);
 
         backdrop = Placeholder.Box(null, "Backdrop", new Vector2(19.2f, 10.8f), Color.white, -100);
         backdrop.enabled = false;
 
-        hero = Protagonist.Create(new Vector3(-7.2f, -2.3f, 0));
+        hero = Protagonist.Create(HeroHome);
         ui = new GameObject("GameUI").AddComponent<GameUI>();
         ui.Build(cam, cloverSprite);
         sparkles = new GameObject("Sparkles").AddComponent<SparkleSpawner>();
@@ -104,36 +117,147 @@ public class GameManager : MonoBehaviour
         ShowEnding();
     }
 
+    void Update()
+    {
+        if (!clockRunning) return;
+        clockLeft -= Time.deltaTime;
+        ui.SetSlot(clockSlot, clockPlace, clockLeft);
+    }
+
+    void StartClock(TimeSlotData slot, string place, float seconds)
+    {
+        clockSlot = slot.displayName;
+        clockPlace = place;
+        clockLeft = seconds;
+        clockRunning = true;
+    }
+
     IEnumerator RunSlot(TimeSlotData slot)
     {
         ApplyBackground(slot);
         charmAvailable = Owns("charm");
-        ui.ShowMessage($"{slot.displayName} - {slot.place}", 2f);
         sparkles.enabled = true;
 
-        float left = slot.duration;
-        float spawnTimer = 2.5f;
-        int spawned = 0;
-
-        while (left > 0f)
-        {
-            left -= Time.deltaTime;
-            ui.SetSlot(slot.displayName, slot.place, left);
-
-            spawnTimer -= Time.deltaTime;
-            if (spawnTimer <= 0f)
-            {
-                spawnTimer = slot.spawnInterval * Random.Range(0.85f, 1.15f);
-                while (active.Count < slot.maxConcurrent && Spawn(slot, spawned)) spawned++;
-            }
-            yield return null;
-        }
+        if (slot.IsScripted) yield return RunStations(slot);
+        else yield return RunFree(slot);
 
         yield return new WaitUntil(() => active.Count == 0);
+        clockRunning = false;
         sparkles.enabled = false;
         sparkles.Clear();
         ui.ShowMessage($"\"{slot.monologue}\"", 3f);
         yield return new WaitForSeconds(3f);
+        ResetStage();
+    }
+
+    /// <summary>Free mode: jinxes from the slot's list appear at random spots on one screen.</summary>
+    IEnumerator RunFree(TimeSlotData slot)
+    {
+        ui.ShowMessage($"{slot.displayName} - {slot.place}", 2f);
+        StartClock(slot, slot.place, slot.duration);
+
+        float spawnTimer = 2.5f;
+        int spawned = 0;
+        while (clockLeft > 0f)
+        {
+            spawnTimer -= Time.deltaTime;
+            if (spawnTimer <= 0f)
+            {
+                spawnTimer = slot.spawnInterval * Random.Range(0.85f, 1.15f);
+                while (active.Count < slot.maxConcurrent && SpawnFree(slot, spawned)) spawned++;
+            }
+            yield return null;
+        }
+    }
+
+    /// <summary>
+    /// Scripted mode: the protagonist goes through the stations in order (e.g. bed -> bathroom -> kitchen -> door).
+    /// Each station is a room with its own jinxes; the camera follows as the protagonist walks between them.
+    /// </summary>
+    IEnumerator RunStations(TimeSlotData slot)
+    {
+        var stations = slot.stations;
+        rooms = RoomBuilder.Build(slot);
+
+        // Clock = time at every station + the walks between them. Each station ends at a fixed point on
+        // that clock (not after a fixed duration), so a room that runs long (waking up, a jinx still
+        // playing out) makes the next rooms shorter instead of making the whole morning longer.
+        float planned = 0f;
+        var deadlines = new float[stations.Length];
+        for (int i = 0; i < stations.Length; i++)
+        {
+            if (i > 0) planned += RoomBuilder.RoomWidth / WalkSpeed;
+            if (stations[i].action == StationAction.WakeUp) planned += 2f; // getting out of bed
+            planned += stations[i].duration;
+            deadlines[i] = planned;
+        }
+
+        var first = stations[0];
+        camRig.position = new Vector3(RoomBuilder.Origin(0).x, 0f, 0f);
+        if (first.action == StationAction.WakeUp) hero.LieDown(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
+        else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
+
+        ui.ShowMessage($"{slot.displayName} - {slot.place}", 2f);
+        yield return new WaitForSeconds(1.2f);
+        StartClock(slot, first.name, planned);
+
+        for (int i = 0; i < stations.Length; i++)
+        {
+            var station = stations[i];
+            var origin = RoomBuilder.Origin(i);
+            var spot = origin + (Vector3)station.heroSpot;
+            clockPlace = station.name;
+
+            if (i > 0)
+            {
+                // Walk into the next room; the camera pans along.
+                float time = Mathf.Abs(spot.x - hero.transform.position.x) / WalkSpeed;
+                var walk = hero.WalkTo(spot, WalkSpeed);
+                camRig.DOMoveX(origin.x, time).SetEase(Ease.InOutSine);
+                yield return walk.WaitForCompletion();
+            }
+
+            ui.ShowMessage(station.name, 1.5f);
+            if (station.action == StationAction.WakeUp)
+                yield return hero.WakeUp(spot).WaitForCompletion();
+            hero.SetBusy(station.action);
+
+            float spawnTimer = 1.2f;
+            int spawned = 0;
+            // Every room shows at least one of its jinxes, even if earlier rooms ate its time.
+            while (planned - clockLeft < deadlines[i] || spawned == 0)
+            {
+                spawnTimer -= Time.deltaTime;
+                if (spawnTimer <= 0f)
+                {
+                    spawnTimer = station.spawnInterval * Random.Range(0.85f, 1.15f);
+                    while (active.Count < slot.maxConcurrent && SpawnStation(station, origin, spawned)) spawned++;
+                }
+                yield return null;
+            }
+
+            // Let the last jinx of the room play out before moving on.
+            yield return new WaitUntil(() => active.Count == 0);
+            yield return new WaitForSeconds(0.4f);
+        }
+
+        var last = stations[stations.Length - 1];
+        if (last.exitSpot != Vector2.zero)
+        {
+            hero.StopBusy();
+            var door = RoomBuilder.Origin(stations.Length - 1) + (Vector3)last.exitSpot;
+            yield return hero.ExitThrough(door, WalkSpeed * 0.7f).WaitForCompletion();
+        }
+    }
+
+    /// <summary>Back to the single-screen layout for the next slot.</summary>
+    void ResetStage()
+    {
+        if (rooms) Destroy(rooms.gameObject);
+        rooms = null;
+        camRig.DOKill();
+        camRig.position = Vector3.zero;
+        hero.ResetPose(HeroHome);
     }
 
     void ApplyBackground(TimeSlotData slot)
@@ -148,7 +272,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    bool Spawn(TimeSlotData slot, int index)
+    bool SpawnFree(TimeSlotData slot, int index)
     {
         if (slot.jinxes == null || slot.jinxes.Length == 0) return false;
 
@@ -164,8 +288,36 @@ public class GameManager : MonoBehaviour
         if (free.Count == 0) return false;
         int anchor = free[Random.Range(0, free.Count)];
 
+        anchorUsed[anchor] = true;
+        SpawnAt(data, Anchors[anchor], anchor);
+        return true;
+    }
+
+    /// <summary>A jinx that belongs to this room, at its own spot (e.g. the phone on the nightstand).</summary>
+    bool SpawnStation(Station station, Vector3 origin, int index)
+    {
+        var entries = station.jinxes;
+        if (entries == null || entries.Length == 0) return false;
+
+        StationJinx entry = index < entries.Length ? entries[index] : null;
+        for (int tries = 0; tries < 10 && (entry == null || active.Exists(a => a.Data == entry.jinx)); tries++)
+            entry = entries[Random.Range(0, entries.Length)];
+        if (entry == null || entry.jinx == null || active.Exists(a => a.Data == entry.jinx)) return false;
+
+        // Two entries can share a spot (6:44 and 7:07 both show up on the phone); never stack them.
+        var pos = origin + (Vector3)entry.position;
+        if (active.Exists(a => (a.transform.position - pos).sqrMagnitude < 0.5f)) return false;
+
+        SpawnAt(entry.jinx, pos, -1);
+        hero.LookAt(pos);
+        return true;
+    }
+
+    /// <param name="anchor">Free-mode anchor index to release when resolved, or -1.</param>
+    void SpawnAt(JinxData data, Vector3 position, int anchor)
+    {
         var go = new GameObject($"Jinx_{data.displayName}");
-        go.transform.position = Anchors[anchor];
+        go.transform.position = position;
         JinxBlock block;
         switch (data.interaction)
         {
@@ -177,19 +329,17 @@ public class GameManager : MonoBehaviour
 
         float limit = data.timeLimit + (Owns("wings") ? swiftWingsBonus : 0f);
         block.AnchorIndex = anchor;
-        block.Init(data, limit, hero.Eye, Owns("bighand"), Owns("eye"));
+        block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), Owns("eye"));
         block.Resolved += OnResolved;
 
-        anchorUsed[anchor] = true;
         active.Add(block);
         if (!encountered.Contains(data)) encountered.Add(data);
-        return true;
     }
 
     void OnResolved(JinxBlock block, bool blockedByPlayer)
     {
         active.Remove(block);
-        anchorUsed[block.AnchorIndex] = false;
+        if (block.AnchorIndex >= 0) anchorUsed[block.AnchorIndex] = false;
         Vector3 pos = block.transform.position + Vector3.up * 0.9f;
         total++;
 

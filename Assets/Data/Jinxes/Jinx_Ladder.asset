@@ -25,6 +25,9 @@ MonoBehaviour:
   lookDuration: 1.2
   mashCount: 3
   dragLabel: 
-  dropLabel: 
+  dropLabel: 'MOVE
+
+    HERE'
   dropOnSelf: 0
+  dropAtProtagonist: 0
   fallDistance: 0

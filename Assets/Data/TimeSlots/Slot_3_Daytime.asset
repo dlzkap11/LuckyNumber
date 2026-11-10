@@ -16,6 +16,7 @@ MonoBehaviour:
   place: OFFICE
   backgroundColor: {r: 0.82, g: 0.84, b: 0.8, a: 1}
   background: {fileID: 0}
+  stations: []
   jinxes:
   - {fileID: 11400000, guid: b1ec40db95d7e5f4a8e8bdc388790ba2, type: 2}
   - {fileID: 11400000, guid: 1bcf92b3eef75b4489d8f35763f19693, type: 2}
