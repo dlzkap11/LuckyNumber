@@ -84,6 +84,38 @@ public class Juice : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Icons (e.g. clovers) spring out of <paramref name="from"/> and fly to <paramref name="to"/> one after another.
+    /// <paramref name="onArrive"/> runs once per icon as it lands.
+    /// </summary>
+    public static void FlyIcons(Sprite sprite, Vector3 from, Vector3 to, int count, float size, System.Action onArrive)
+    {
+        if (!sprite) return;
+        from.z = to.z = 0f;
+        for (int i = 0; i < count; i++)
+        {
+            var go = new GameObject("FlyingIcon");
+            go.transform.position = from;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = 300; // above the HUD canvas
+            float scale = size / Mathf.Max(sprite.bounds.size.x, 0.01f);
+            go.transform.localScale = Vector3.zero;
+
+            var hop = from + (Vector3)(Random.insideUnitCircle.normalized * Random.Range(0.6f, 1.1f));
+            DOTween.Sequence()
+                .SetDelay(i * 0.08f)
+                .Append(go.transform.DOScale(scale * 1.2f, 0.18f).SetEase(Ease.OutBack))
+                .Join(go.transform.DOMove(hop, 0.25f).SetEase(Ease.OutQuad))
+                .Join(go.transform.DORotate(new Vector3(0, 0, Random.Range(-30f, 30f)), 0.25f))
+                .Append(go.transform.DOMove(to, 0.45f).SetEase(Ease.InCubic))
+                .Join(go.transform.DOScale(scale * 0.7f, 0.45f).SetEase(Ease.InQuad))
+                .Join(go.transform.DORotate(Vector3.zero, 0.45f))
+                .SetLink(go)
+                .OnComplete(() => { onArrive?.Invoke(); Destroy(go); });
+        }
+    }
+
     /// <summary>Expanding ring flash (used for blocks and lucky signs).</summary>
     public static void Ring(Vector3 at, Color color, float size = 2.2f)
     {

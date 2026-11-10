@@ -16,14 +16,14 @@ public class GameUI : MonoBehaviour
 
     RectTransform root;
     Text cloverText, luckText, slotText, messageText;
-    Image luckFill;
+    Image luckFill, cloverIcon;
     GameObject panel, hudGroup;
     Coroutine messageRoutine;
     int shownClover;
     Tween cloverCount, luckTween;
     bool timerWarned;
 
-    public void Build(Camera cam)
+    public void Build(Camera cam, Sprite cloverSprite)
     {
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
@@ -45,6 +45,19 @@ public class GameUI : MonoBehaviour
 
         cloverText = MakeText(hud, "", 44, TextAnchor.UpperLeft, Ink);
         Place(cloverText.rectTransform, new Vector2(0, 1), new Vector2(40, -30), new Vector2(500, 60));
+        if (cloverSprite)
+        {
+            // Clover icon + number instead of the word "CLOVER".
+            cloverIcon = MakeImage(hud, Color.white);
+            cloverIcon.sprite = cloverSprite;
+            cloverIcon.preserveAspect = true;
+            var icon = cloverIcon.rectTransform;
+            icon.anchorMin = icon.anchorMax = new Vector2(0, 1);
+            icon.pivot = new Vector2(0.5f, 0.5f); // centred, so the landing bump scales around the middle
+            icon.anchoredPosition = new Vector2(66, -54);
+            icon.sizeDelta = new Vector2(72, 72);
+            Place(cloverText.rectTransform, new Vector2(0, 1), new Vector2(112, -30), new Vector2(400, 60));
+        }
 
         slotText = MakeText(hud, "", 40, TextAnchor.UpperCenter, Ink);
         Place(slotText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(900, 60));
@@ -70,13 +83,36 @@ public class GameUI : MonoBehaviour
         if (value == shownClover && cloverText.text != "") return;
         bool gained = value > shownClover;
         cloverCount?.Kill();
-        cloverCount = DOTween.To(() => shownClover, v => { shownClover = v; cloverText.text = $"CLOVER  {v}"; }, value, 0.35f)
+        cloverCount = DOTween.To(() => shownClover, v => { shownClover = v; cloverText.text = CloverLabel(v); }, value, 0.35f)
             .SetLink(gameObject);
-        if (cloverText.text == "") cloverText.text = $"CLOVER  {value}";
+        if (cloverText.text == "") cloverText.text = CloverLabel(value);
 
         var rt = cloverText.rectTransform;
         rt.DOKill(true);
         if (gained) rt.DOPunchScale(Vector3.one * 0.18f, 0.25f, 6, 0.6f).SetLink(gameObject);
+    }
+
+    string CloverLabel(int value) => cloverIcon ? value.ToString() : $"CLOVER  {value}";
+
+    /// <summary>World position of the clover counter, where flying clovers land.</summary>
+    public Vector3 CloverIconPosition
+    {
+        get
+        {
+            var rt = cloverIcon ? cloverIcon.rectTransform : cloverText.rectTransform;
+            var p = rt.position;
+            p.z = 0f;
+            return p;
+        }
+    }
+
+    /// <summary>Small bump when a flying clover lands on the counter.</summary>
+    public void BumpCloverIcon()
+    {
+        if (!cloverIcon) return;
+        var rt = cloverIcon.rectTransform;
+        rt.DOKill(true);
+        rt.DOPunchScale(Vector3.one * 0.3f, 0.2f, 6, 0.6f).SetLink(gameObject);
     }
 
     public void SetLuck(float percent)

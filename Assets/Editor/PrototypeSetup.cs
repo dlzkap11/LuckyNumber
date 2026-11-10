@@ -15,6 +15,7 @@ public static class PrototypeSetup
     const string JinxDir = "Assets/Data/Jinxes";
     const string SlotDir = "Assets/Data/TimeSlots";
     const string ScenePath = "Assets/Scenes/Main.unity";
+    const string CloverArtPath = "Assets/Art/Aseprite/Clover.aseprite";
 
     [MenuItem("LuckyNumber/Rebuild Prototype Data and Scene")]
     public static void Build()
@@ -150,9 +151,18 @@ public static class PrototypeSetup
 
         var gm = new GameObject("GameManager").AddComponent<GameManager>();
         gm.slots = slots;
+        gm.cloverSprite = LoadSprite(CloverArtPath);
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+    }
+
+    /// <summary>First sprite generated from an asset (the Aseprite importer names it after the frame).</summary>
+    static Sprite LoadSprite(string path)
+    {
+        foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(path))
+            if (asset is Sprite sprite) return sprite;
+        return null;
     }
 
     static void EnsureFolder(string path)

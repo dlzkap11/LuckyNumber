@@ -70,15 +70,21 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
         life.Kill();
         art.localScale = Vector3.one;
 
-        GameManager.I.CollectSparkle(transform.position);
+        var gm = GameManager.I;
+        gm.CollectSparkle(transform.position);
         Juice.Burst(transform.position, Gold, 6, 0.6f, 0.12f);
 
-        // Fly to the clover counter in the top-left corner.
-        var cam = Camera.main;
-        Vector3 target = cam.ScreenToWorldPoint(new Vector3(Screen.width * 0.06f, Screen.height * 0.95f, 10f));
-        target.z = 0;
+        if (gm.cloverSprite)
+        {
+            // The sparkle bursts into a clover that flies to the counter.
+            gm.FlyClovers(transform.position, 1);
+            art.DOScale(0f, 0.12f).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
+            return;
+        }
+
+        // No clover art assigned: the sparkle itself flies to the counter.
         DOTween.Sequence()
-            .Append(transform.DOMove(target, 0.5f).SetEase(Ease.InCubic))
+            .Append(transform.DOMove(gm.CloverTarget, 0.5f).SetEase(Ease.InCubic))
             .Join(art.DOScale(0.4f, 0.5f).SetEase(Ease.InQuad))
             .SetLink(gameObject)
             .OnComplete(() => Destroy(gameObject));

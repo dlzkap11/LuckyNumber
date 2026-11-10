@@ -19,6 +19,10 @@ public class GameManager : MonoBehaviour
     [Header("Day")]
     public TimeSlotData[] slots;
 
+    [Header("Art")]
+    [Tooltip("Clover icon (Assets/Art/Aseprite/Clover.aseprite). Optional: placeholders are used when empty.")]
+    public Sprite cloverSprite;
+
     [Header("Tuning")]
     public int cloverPerSparkle = 1;
     public int cloverPerBlock = 3;
@@ -72,7 +76,7 @@ public class GameManager : MonoBehaviour
 
         hero = Protagonist.Create(new Vector3(-7.2f, -2.3f, 0));
         ui = new GameObject("GameUI").AddComponent<GameUI>();
-        ui.Build(cam);
+        ui.Build(cam, cloverSprite);
         sparkles = new GameObject("Sparkles").AddComponent<SparkleSpawner>();
         sparkles.enabled = false;
         new GameObject("FairyCursor").AddComponent<FairyCursor>();
@@ -221,6 +225,7 @@ public class GameManager : MonoBehaviour
                 blocked++;
                 Clover += cloverPerBlock;
                 FloatingText.Spawn(pos, $"BLOCKED! +{cloverPerBlock}", new Color(0.15f, 0.55f, 0.2f));
+                FlyClovers(block.transform.position, cloverPerBlock);
                 Juice.Ring(block.transform.position, new Color(1f, 1f, 0.6f, 0.8f));
                 Juice.Burst(block.transform.position, new Color(1f, 0.9f, 0.35f));
                 Juice.Success(block.transform.position);
@@ -234,6 +239,15 @@ public class GameManager : MonoBehaviour
             }
         }
         RefreshHud();
+    }
+
+    /// <summary>World position of the HUD clover counter (flying clovers land here).</summary>
+    public Vector3 CloverTarget => ui.CloverIconPosition;
+
+    /// <summary>Clover icons fly from <paramref name="from"/> into the HUD counter, which bumps as each lands.</summary>
+    public void FlyClovers(Vector3 from, int count)
+    {
+        Juice.FlyIcons(cloverSprite, from, CloverTarget, count, 0.55f, ui.BumpCloverIcon);
     }
 
     public void CollectSparkle(Vector3 pos)
