@@ -27,23 +27,7 @@ public static class PrototypeSetup
         EnsureFolder("Assets/Scenes");
 
         var morning = BuildMorning();
-
-        // ---- Commute (street) ----
-        var cat = Jinx("BlackCat", "Black Cat", "Western",
-            "Linked to witches in medieval Europe. (In parts of the UK it's actually lucky!)",
-            InteractionType.Drag, 4.5f, false, new Color(0.12f, 0.12f, 0.15f), "BLACK\nCAT", "DRAG the yarn away");
-        cat.dragLabel = "YARN";
-        cat.dropLabel = "LURE\nHERE";
-        var ladder = Jinx("Ladder", "Walking Under a Ladder", "Western",
-            "A leaning ladder forms a triangle - breaking it was said to tempt fate.",
-            InteractionType.Drag, 4.5f, false, new Color(0.6f, 0.4f, 0.2f), "LADDER", "DRAG it aside");
-        ladder.dropLabel = "MOVE\nHERE";
-        var tails = Jinx("Coin_Tails", "Tails-up Coin", "Western",
-            "Only pick up a penny if it's heads up.",
-            InteractionType.Click, 3f, false, new Color(0.55f, 0.45f, 0.15f), "COIN\ntails", "CLICK to flip");
-        var heads = Jinx("Coin_Heads", "Heads-up Coin", "Western",
-            "Find a penny, pick it up, all day long you'll have good luck.",
-            InteractionType.Click, 3f, true, new Color(0.55f, 0.45f, 0.15f), "COIN\nheads", "CLICK to flip");
+        var commute = BuildCommute();
 
         // ---- Daytime (office) ----
         var floor13 = Jinx("Elevator_13", "13th Floor", "Western",
@@ -68,8 +52,7 @@ public static class PrototypeSetup
         var slots = new[]
         {
             morning,
-            Slot("2_Commute", "COMMUTE", "STREET", new Color(0.72f, 0.86f, 0.93f), 5f, 1,
-                "Weird... today's going strangely well.", cat, ladder, tails, heads),
+            commute,
             Slot("3_Daytime", "DAYTIME", "OFFICE", new Color(0.82f, 0.84f, 0.8f), 5.5f, 2,
                 "Maybe I should buy a lottery ticket.", floor13, vend666, knock, vend777),
         };
@@ -204,6 +187,123 @@ public static class PrototypeSetup
 
         return Slot("1_Morning", "MORNING", "HOME", new Color(0.96f, 0.88f, 0.72f), 5f, 1,
             "Hm. Slept surprisingly well.", stations, new JinxData[0]);
+    }
+
+    /// <summary>
+    /// Commute, scripted spot by spot: alley -> construction sidewalk -> bus stop -> office entrance.
+    /// The protagonist walks in from the left, as if he just stepped out of the house.
+    /// </summary>
+    static TimeSlotData BuildCommute()
+    {
+        // Alley: a cat on the path, magpies on the power line.
+        var cat = Jinx("BlackCat", "Black Cat", "Western",
+            "Linked to witches in medieval Europe. (In parts of the UK it's actually lucky!)",
+            InteractionType.Drag, 4.5f, false, new Color(0.12f, 0.12f, 0.15f), "BLACK\nCAT", "DRAG the yarn away");
+        cat.dragLabel = "YARN";
+        cat.dropLabel = "LURE\nHERE";
+        var magpie = Jinx("Magpie_One", "A Single Magpie", "UK",
+            "From the rhyme: \"One for sorrow, two for joy.\"",
+            InteractionType.Click, 3f, false, new Color(0.2f, 0.25f, 0.35f), "MAGPIE\nx1", "CLICK to call a friend");
+        var magpies = Jinx("Magpie_Two", "Two Magpies", "UK",
+            "\"...two for joy.\" A pair of magpies is a good sign.",
+            InteractionType.Click, 3f, true, new Color(0.2f, 0.25f, 0.35f), "MAGPIE\nx2", "CLICK to call a friend");
+
+        // Construction sidewalk: a ladder over the path, a coin on the ground.
+        var ladder = Jinx("Ladder", "Walking Under a Ladder", "Western",
+            "A leaning ladder forms a triangle - breaking it was said to tempt fate.",
+            InteractionType.Drag, 4.5f, false, new Color(0.6f, 0.4f, 0.2f), "LADDER", "DRAG it aside");
+        ladder.dropLabel = "MOVE\nHERE";
+        var tails = Jinx("Coin_Tails", "Tails-up Coin", "Western",
+            "Only pick up a penny if it's heads up.",
+            InteractionType.Click, 3f, false, new Color(0.55f, 0.45f, 0.15f), "COIN\ntails", "CLICK to flip");
+        var heads = Jinx("Coin_Heads", "Heads-up Coin", "Western",
+            "Find a penny, pick it up, all day long you'll have good luck.",
+            InteractionType.Click, 3f, true, new Color(0.55f, 0.45f, 0.15f), "COIN\nheads", "CLICK to flip");
+
+        // Bus stop: the number on the arriving bus.
+        var bus44 = Jinx("Bus_44", "Bus No. 44", "East Asia",
+            "Double 4s - a number many in Korea, China and Japan would rather skip.",
+            InteractionType.Hold, 3.5f, false, new Color(0.2f, 0.5f, 0.35f), "BUS\n44", "HOLD to cover");
+        var bus77 = Jinx("Bus_77", "Bus No. 77", "Western",
+            "Double sevens - a lucky ride.",
+            InteractionType.Hold, 3.5f, true, new Color(0.2f, 0.5f, 0.35f), "BUS\n77", "HOLD to cover");
+
+        // Office entrance: a crack in the pavement, a clover in the planter.
+        var crack = Jinx("Crack", "Stepping on a Crack", "Western",
+            "\"Step on a crack, break your mother's back.\"",
+            InteractionType.Drag, 4.5f, false, new Color(0.38f, 0.36f, 0.34f), "CRACK", "DRAG the mat over it");
+        crack.dragLabel = "MAT";
+        crack.dropOnSelf = true;
+        var clover = Jinx("FourLeafClover", "Four-leaf Clover", "Irish",
+            "Only about 1 in 5,000 clovers has four leaves - finding one is pure luck.",
+            InteractionType.Click, 3.2f, true, new Color(0.3f, 0.6f, 0.3f), "", "CLICK to pick");
+        clover.sprite = LoadSprite(CloverArtPath);
+
+        var sky = new Color(0.72f, 0.86f, 0.95f);
+        var brick = new Color(0.7f, 0.45f, 0.38f);
+        var concrete = new Color(0.72f, 0.72f, 0.74f);
+
+        var stations = new[]
+        {
+            new Station
+            {
+                name = "ALLEY", action = StationAction.Whistle, roomColor = sky,
+                startSpot = new Vector2(-11f, -2.3f), heroSpot = new Vector2(-3.5f, -2.3f),
+                duration = 19f, spawnInterval = 5f,
+                jinxes = new[] { At(cat, 2.5f, -3.3f), At(magpie, 4.5f, 2.4f), At(magpies, 4.5f, 2.4f) },
+                props = new[]
+                {
+                    Prop("", 0f, 1.55f, 20f, 0.08f, new Color(0.2f, 0.2f, 0.2f)),  // power line
+                    Prop("POLE", 7.5f, -0.5f, 0.4f, 7.4f, new Color(0.45f, 0.38f, 0.3f)),
+                    Prop("BRICK WALL", -6.5f, -1.4f, 5f, 5.6f, brick),
+                    Prop("TRASH", 0.2f, -3.5f, 1.2f, 1.4f, new Color(0.35f, 0.45f, 0.4f)),
+                },
+            },
+            new Station
+            {
+                name = "SIDEWALK", action = StationAction.CheckWatch, roomColor = sky,
+                heroSpot = new Vector2(-3.5f, -2.3f),
+                duration = 18f, spawnInterval = 5f,
+                jinxes = new[] { At(ladder, 1.0f, -1.4f), At(tails, 4.5f, -3.5f), At(heads, 4.5f, -3.5f) },
+                props = new[]
+                {
+                    Prop("SCAFFOLD", 2.5f, 0.5f, 9f, 7f, new Color(0.85f, 0.75f, 0.45f)),
+                    Prop("CONE", -7.0f, -3.6f, 0.8f, 1.2f, new Color(0.95f, 0.5f, 0.2f)),
+                    Prop("CONE", 7.5f, -3.6f, 0.8f, 1.2f, new Color(0.95f, 0.5f, 0.2f)),
+                },
+            },
+            new Station
+            {
+                name = "BUS STOP", action = StationAction.WaitForBus, roomColor = sky,
+                heroSpot = new Vector2(-2.5f, -2.3f),
+                duration = 19f, spawnInterval = 5f,
+                jinxes = new[] { At(bus44, 4.8f, 0.2f), At(magpie, -6.5f, 2.4f), At(bus77, 4.8f, 0.2f) },
+                props = new[]
+                {
+                    Prop("BUS", 5.2f, -1.0f, 8.4f, 5.4f, new Color(0.3f, 0.65f, 0.45f)),
+                    Prop("BUS STOP", -5.0f, -0.2f, 0.3f, 8f, new Color(0.3f, 0.3f, 0.35f)),
+                    Prop("BENCH", -5.5f, -3.7f, 3f, 0.6f, new Color(0.55f, 0.4f, 0.3f)),
+                    Prop("", 0f, 1.55f, 20f, 0.08f, new Color(0.2f, 0.2f, 0.2f)),  // power line
+                },
+            },
+            new Station
+            {
+                name = "OFFICE", action = StationAction.FixTie, roomColor = new Color(0.78f, 0.82f, 0.88f),
+                heroSpot = new Vector2(-2.8f, -2.3f), exitSpot = new Vector2(5.5f, -2.3f),
+                duration = 16f, spawnInterval = 5f,
+                jinxes = new[] { At(crack, 1.8f, -3.5f), At(clover, -6.8f, -2.2f) },
+                props = new[]
+                {
+                    Prop("", 4.5f, 0.6f, 9f, 9.6f, concrete),  // building
+                    Prop("OFFICE", 5.5f, 2.6f, 3.4f, 0.9f, new Color(0.85f, 0.85f, 0.88f)),  // sign above the door
+                    Prop("DOOR", 5.5f, -1.4f, 3f, 5.6f, new Color(0.6f, 0.8f, 0.9f)),
+                    Prop("PLANTER", -6.8f, -3.6f, 2.4f, 1.2f, new Color(0.5f, 0.35f, 0.25f)),
+                },
+            },
+        };
+
+        return Slot("2_Commute", "COMMUTE", "STREET", sky, 5f, 1,
+            "Weird... today's going strangely well.", stations, new JinxData[0]);
     }
 
     static StationJinx At(JinxData jinx, float x, float y) => new StationJinx { jinx = jinx, position = new Vector2(x, y) };

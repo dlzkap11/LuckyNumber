@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>What the protagonist is busy with while standing at a station.</summary>
-public enum StationAction { None, WakeUp, BrushTeeth, EatBread, PutOnShoes }
+public enum StationAction { None, WakeUp, BrushTeeth, EatBread, PutOnShoes, Whistle, CheckWatch, WaitForBus, FixTie }
 
 /// <summary>A jinx that appears at a fixed spot in a station's room.</summary>
 [Serializable]
@@ -36,7 +36,8 @@ public class Station
     public StationAction action;
     [Tooltip("Where the protagonist stands while busy, relative to the room centre.")]
     public Vector2 heroSpot = new Vector2(0f, -2.3f);
-    [Tooltip("WakeUp only: where the protagonist lies before getting up.")]
+    [Tooltip("First station only. WakeUp: where the protagonist lies before getting up. " +
+             "Otherwise: where he walks in from (e.g. off-screen left). Zero = start at heroSpot.")]
     public Vector2 startSpot;
     [Tooltip("Last station only: where the protagonist walks to leave (e.g. the front door). Zero = stay.")]
     public Vector2 exitSpot;

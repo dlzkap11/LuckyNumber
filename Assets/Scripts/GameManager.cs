@@ -188,6 +188,8 @@ public class GameManager : MonoBehaviour
         {
             if (i > 0) planned += RoomBuilder.RoomWidth / WalkSpeed;
             if (stations[i].action == StationAction.WakeUp) planned += 2f; // getting out of bed
+            else if (i == 0 && WalksIn(stations[0]))
+                planned += Mathf.Abs(stations[0].heroSpot.x - stations[0].startSpot.x) / WalkSpeed;
             planned += stations[i].duration;
             deadlines[i] = planned;
         }
@@ -195,6 +197,7 @@ public class GameManager : MonoBehaviour
         var first = stations[0];
         camRig.position = new Vector3(RoomBuilder.Origin(0).x, 0f, 0f);
         if (first.action == StationAction.WakeUp) hero.LieDown(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
+        else if (WalksIn(first)) hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
         else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
 
         ui.ShowMessage($"{slot.displayName} - {slot.place}", 2f);
@@ -215,6 +218,11 @@ public class GameManager : MonoBehaviour
                 var walk = hero.WalkTo(spot, WalkSpeed);
                 camRig.DOMoveX(origin.x, time).SetEase(Ease.InOutSine);
                 yield return walk.WaitForCompletion();
+            }
+            else if (WalksIn(station))
+            {
+                // First room: stroll in from off-screen (e.g. stepping out of the house).
+                yield return hero.WalkTo(spot, WalkSpeed).WaitForCompletion();
             }
 
             ui.ShowMessage(station.name, 1.5f);
@@ -249,6 +257,9 @@ public class GameManager : MonoBehaviour
             yield return hero.ExitThrough(door, WalkSpeed * 0.7f).WaitForCompletion();
         }
     }
+
+    static bool WalksIn(Station station) =>
+        station.action != StationAction.WakeUp && station.startSpot != Vector2.zero;
 
     /// <summary>Back to the single-screen layout for the next slot.</summary>
     void ResetStage()

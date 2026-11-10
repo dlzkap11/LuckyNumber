@@ -47,9 +47,12 @@ public abstract class JinxBlock : MonoBehaviour
         body = Placeholder.Box(visual, "Body", BodySize, data.placeholderColor, 10);
         if (data.sprite)
         {
+            // Fit the art into the same box the placeholder uses.
             body.sprite = data.sprite;
             body.color = Color.white;
-            body.transform.localScale = Vector3.one;
+            var size = data.sprite.bounds.size;
+            float fit = Mathf.Min(BodySize.x / size.x, BodySize.y / size.y) * 0.9f;
+            body.transform.localScale = new Vector3(fit, fit, 1f);
         }
         if (highlightLucky && data.isLucky)
         {

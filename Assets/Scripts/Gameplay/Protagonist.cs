@@ -202,6 +202,51 @@ public class Protagonist : MonoBehaviour
                 busy = rig.DOLocalRotate(new Vector3(0, 0, -12f), 0.45f).SetEase(Ease.InOutSine)
                     .SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
                 break;
+
+            case StationAction.Whistle:
+                // Carefree sway with a little tune.
+                face.text = "- 3 -";
+                busy = DOTween.Sequence()
+                    .Append(rig.DOLocalRotate(new Vector3(0, 0, 4f), 0.5f).SetEase(Ease.InOutSine))
+                    .AppendCallback(() =>
+                        FloatingText.Spawn(transform.position + new Vector3(Random.Range(0.6f, 1.4f), 2.5f), "~ la ~",
+                            new Color(0.3f, 0.35f, 0.6f), 0.3f))
+                    .Append(rig.DOLocalRotate(new Vector3(0, 0, -4f), 0.5f).SetEase(Ease.InOutSine))
+                    .SetLoops(-1)
+                    .SetLink(gameObject);
+                break;
+
+            case StationAction.CheckWatch:
+                // Raise the wrist, glance at the watch, lower it again.
+                heldProp = Hold(new Vector2(0.45f, 0.35f), new Color(0.9f, 0.8f, 0.3f), new Vector3(1.0f, -0.5f));
+                var watch = heldProp.transform;
+                busy = DOTween.Sequence()
+                    .AppendInterval(0.8f)
+                    .Append(watch.DOLocalMove(new Vector3(0.95f, 1.0f), 0.2f).SetEase(Ease.OutQuad))
+                    .AppendCallback(() => face.text = "o _ o")
+                    .AppendInterval(0.6f)
+                    .Append(watch.DOLocalMove(new Vector3(1.0f, -0.5f), 0.2f))
+                    .AppendCallback(() => face.text = Calm)
+                    .SetLoops(-1)
+                    .SetLink(gameObject);
+                break;
+
+            case StationAction.WaitForBus:
+                // Impatient foot tapping, glancing down the road.
+                face.transform.localPosition = FaceOffset + new Vector3(0.22f, 0);
+                busy = DOTween.Sequence()
+                    .Append(rig.DOLocalMoveY(0.12f, 0.08f))
+                    .Append(rig.DOLocalMoveY(0f, 0.08f))
+                    .AppendInterval(0.25f)
+                    .SetLoops(-1)
+                    .SetLink(gameObject);
+                break;
+
+            case StationAction.FixTie:
+                heldProp = Hold(new Vector2(0.3f, 0.9f), new Color(0.8f, 0.2f, 0.25f), new Vector3(0, 0.15f));
+                busy = heldProp.transform.DOLocalRotate(new Vector3(0, 0, 14f), 0.25f).SetEase(Ease.InOutSine)
+                    .SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+                break;
         }
     }
 
@@ -215,6 +260,9 @@ public class Protagonist : MonoBehaviour
         rig.localRotation = Quaternion.identity;
         rig.localScale = Vector3.one;
         rig.DOScaleY(1.025f, 1.6f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+        rig.localPosition = Vector3.zero;
+        face.text = Calm;
+        face.transform.localPosition = FaceOffset;
     }
 
     SpriteRenderer Hold(Vector2 size, Color color, Vector3 localPos)
