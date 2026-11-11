@@ -5,8 +5,7 @@
 --   UI_Icon_Luck                            a gold horseshoe next to the luck meter
 --   UI_BarFill                              the luck meter fill (greys, tinted by code; 9-slice)
 --   UI_Up_BigHand / _Wings / _Eye / _Charm  Fairy's Rest upgrade icons
---   UI_Ticket                               lottery ticket paper behind the drawn numbers (tiled 9-slice)
---   UI_Ball                                 a dark lottery ball behind each digit
+--   UI_Ticket                               the lottery ticket on the ending (numbers and stamp drawn by code)
 --   UI_Stamp                                the red grade stamp on the ticket
 --   UI_Title_Hero / UI_Title_Fairy          the two characters on the title card (composited from their parts)
 --
@@ -131,31 +130,50 @@ local function upCharm()
 end
 
 -- ---------------------------------------------------------------- ending
--- Ticket paper, tiled: borders 8 px, the dashed edge repeats every 4 px so tiling keeps it even.
+-- The lottery ticket, one 128 x 48 illustration shown at 6 canvas units per pixel. Layout (image px),
+-- mirrored in GameUI.ShowEnding:
+--   stub with a clover crest and a barcode, a perforation at x 24
+--   green header band (centre 75.5, 7) for the "TONIGHT'S LUCKY NUMBERS" text
+--   three number cells centred at x 40.5 / 64.5 / 88.5, y 28 (digits are drawn by code)
+--   a dashed stamp circle centred at (113, 28) where the grade stamp lands
 local function ticket()
-  local img = Image(32, 32, ColorMode.RGB)
-  img:clear(CLEAR)
-  local paper, paperD, edge, dash = C"fff4d8", C"f0dfb6", C"c9a86a", C"e0485a"
-  for y = 0, 31 do for x = 0, 31 do img:drawPixel(x, y, paper) end end
-  for x = 0, 31 do img:drawPixel(x, 0, edge); img:drawPixel(x, 31, edge); img:drawPixel(x, 30, paperD) end
-  for y = 0, 31 do img:drawPixel(0, y, edge); img:drawPixel(31, y, edge) end
-  for i = 0, 31 do
-    if i % 4 < 2 then
-      if i >= 4 and i <= 27 then img:drawPixel(i, 4, dash); img:drawPixel(i, 27, dash) end
-      if i >= 4 and i <= 27 then img:drawPixel(4, i, dash); img:drawPixel(27, i, dash) end
-    end
+  local c = canvas(126, 46)
+  local paper, paperD, paperL = C"fff4d8", C"efdcae", C"fffbee"
+  local band, bandD, gold, red = C"3f9a5e", C"2f7a48", GOLD, C"e0485a"
+  -- paper with soft corners and a faint clover watermark
+  c:rect(0, 0, 126, 46, paper); c:round(0, 0, 126, 46)
+  c:hl(1, 124, 45, paperD); c:vl(125, 1, 44, paperD); c:hl(1, 124, 0, paperL)
+  for y = 16, 42, 9 do for x = 30 + (y % 2) * 5, 98, 10 do c:px(x, y, mix(paper, LEAF, 0.12)) end end
+  -- perforation between the stub and the ticket, with half-moon notches
+  for y = 2, 43, 3 do c:px(23, y, paperD) end
+  c:ell(23.5, -0.5, 2, 2, CLEAR); c:ell(23.5, 46.5, 2, 2, CLEAR)
+  -- stub: a clover crest in a gold ring, and a barcode
+  c:ell(11, 13, 7, 7, gold); c:ell(11, 13, 5.8, 5.8, paperL)
+  for _, d in ipairs({ { 8, 10 }, { 11, 10 }, { 8, 13 }, { 11, 13 } }) do c:rect(d[1], d[2], 2, 2, LEAF) end
+  c:px(10, 12, LEAF_D); c:px(12, 15, LEAF_D); c:px(13, 16, LEAF_D)
+  local bars = { 1, 2, 1, 1, 3, 1, 2, 1, 1, 2 }
+  local x = 3
+  for i, w in ipairs(bars) do
+    if i % 2 == 1 then c:rect(x, 26, w, 14, P.scr) end
+    x = x + w
   end
-  for _, p in ipairs({ { 0, 0 }, { 31, 0 }, { 0, 31 }, { 31, 31 } }) do img:drawPixel(p[1], p[2], CLEAR) end
-  return img
-end
-
-local function ball()
-  local c = canvas(26, 26)
-  c:ell(13, 13, 12.5, 12.5, C"2a2440")
-  c:ell(13, 13, 12.5, 12.5, GOLD, function(x, y) return (x - 13) ^ 2 + (y - 13) ^ 2 > 10.8 ^ 2 end)
-  c:ell(13, 13, 10.5, 10.5, C"3a3358", function(x, y) return x + y < 22 end)
-  c:ell(8, 7, 2.5, 1.6, C"6a6290")
-  c:selout(C"1a1626")
+  -- header band with a gold edge
+  c:rect(26, 2, 98, 9, band); c:hl(26, 123, 2, mix(band, P.w_l, 0.3)); c:hl(26, 123, 10, bandD)
+  c:hl(26, 123, 11, gold)
+  -- three number cells
+  for _, x0 in ipairs({ 29, 53, 77 }) do
+    c:rect(x0, 15, 22, 25, gold)
+    c:rect(x0 + 1, 16, 20, 23, C"ffffff")
+    c:hl(x0 + 1, x0 + 20, 16, C"e8e2d0"); c:vl(x0 + 1, 16, 38, C"e8e2d0")
+    c:hl(x0, x0 + 21, 40, paperD)
+  end
+  -- dashed circle where the grade stamp lands
+  c:shape(function(px, py)
+    local d = math.sqrt((px - 112.5) ^ 2 + (py - 27.5) ^ 2)
+    local a = math.atan(py - 27.5, px - 112.5)
+    return d <= 10.5 and d >= 9.5 and math.floor((a + math.pi) / (math.pi / 10)) % 2 == 0
+  end, mix(red, paper, 0.45))
+  c:selout(C"6a4614")
   return c.img
 end
 
@@ -218,7 +236,6 @@ add("UI_Up_Wings", upWings())
 add("UI_Up_Eye", upEye())
 add("UI_Up_Charm", upCharm())
 add("UI_Ticket", ticket())
-add("UI_Ball", ball())
 add("UI_Stamp", stamp())
 add("UI_Title_Hero", titleHero())
 add("UI_Title_Fairy", titleFairy())

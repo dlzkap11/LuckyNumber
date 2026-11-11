@@ -37,9 +37,9 @@ public class UiArt : ScriptableObject
     public Sprite upWings;
     public Sprite upEye;
     public Sprite upCharm;
-    [Tooltip("Lottery ticket paper (tiled 9-slice), the ball behind each number, the grade stamp.")]
+    [Tooltip("The lottery ticket on the ending (128 x 48; GameUI.ShowEnding places the numbers and stamp on it) " +
+             "and the red grade stamp.")]
     public Sprite ticket;
-    public Sprite ball;
     public Sprite stamp;
     [Tooltip("The two characters on the title card.")]
     public Sprite titleHero;

@@ -26,6 +26,13 @@ public class GameUI : MonoBehaviour
     // Small HUD icons are drawn at 4 canvas units per art pixel (an exact 4 screen px at 1080p).
     const float IconPixel = 4f;
     const float SlotIconShift = 32f;   // (left 104 - right 40) / 2
+    const float ShopFaceLift = -3f;    // icon slot offset from the frame centre, lined up with the label text
+
+    // Lottery ticket on the ending: 6 canvas units per ticket pixel, cells at ticket x 40.5 / 64.5 / 88.5.
+    const float TicketY = 330f;
+    const float TicketPixel = 6f;
+    static readonly float[] TicketCells = { -141f, 3f, 147f };
+    static readonly Color JackpotInk = new Color(0.15f, 0.6f, 0.3f);
     CanvasGroup messageGroup;
     GameObject panel, hudGroup;
     Coroutine messageRoutine;
@@ -307,13 +314,14 @@ public class GameUI : MonoBehaviour
             .SetDelay(phase).SetLink(img.gameObject);
     }
 
-    /// <summary>A red grade stamp slams onto the right end of the lottery ticket.</summary>
+    /// <summary>A red grade stamp slams into the dashed circle at the right end of the lottery ticket.</summary>
     void StampGrade(RectTransform panelRoot, string grade)
     {
         var stamp = MakeImage(panelRoot, Color.white);
         stamp.sprite = Art.stamp;
-        Place(stamp.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(420, 330), Art.stamp.rect.size * 6f);
-        var letter = MakeText(stamp.transform, grade, 120, TextAnchor.MiddleCenter, new Color(0.85f, 0.2f, 0.25f));
+        // Lands in the dashed circle at the ticket's right end (ticket px 113, 28).
+        Place(stamp.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(294, TicketY - 24), Art.stamp.rect.size * 4f);
+        var letter = MakeText(stamp.transform, grade, 78, TextAnchor.MiddleCenter, new Color(0.85f, 0.2f, 0.25f));
         Stretch(letter.rectTransform);
         var rt = stamp.rectTransform;
         rt.localScale = Vector3.one * 2.4f;
@@ -365,12 +373,14 @@ public class GameUI : MonoBehaviour
             var upgradeIcon = Art ? Art.UpgradeIcon(u.id) : null;
             if (upgradeIcon)
             {
-                // Upgrade icon on the left of its button; the label moves right of it.
-                var icon = MakeImage(buttons[i].transform, Color.white);
-                icon.sprite = upgradeIcon;
-                Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(24, -2), new Vector2(20 * IconPixel, 20 * IconPixel));
+                // A dark icon slot at the button's left, level with the label text; the label moves right of it.
                 var label = buttons[i].GetComponentInChildren<Text>().rectTransform;
-                label.offsetMin = new Vector2(112, label.offsetMin.y);
+                var slot = MakeFrame(buttons[i].transform, Art.chip, new Color(0.24f, 0.22f, 0.32f));
+                Place(slot.rectTransform, new Vector2(0, 0.5f), new Vector2(14, ShopFaceLift), new Vector2(64, 64));
+                var icon = MakeImage(slot.transform, Color.white);
+                icon.sprite = upgradeIcon;
+                Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, upgradeIcon.rect.size * 3f);
+                label.offsetMin = new Vector2(96, label.offsetMin.y);
             }
         }
         refresh();
@@ -384,46 +394,50 @@ public class GameUI : MonoBehaviour
     public void ShowEnding(string numbers, string resultLine, string stats, string codex, string grade, Action onRestart)
     {
         var p = OpenPanel(new Vector2(1840, 1040), 5);
-        Place(MakeText(p, "TONIGHT'S LOTTERY TICKET", 48, TextAnchor.MiddleCenter, Color.white).rectTransform,
-            new Vector2(0.5f, 0.5f), new Vector2(0, 470), new Vector2(1400, 70));
 
-        // The numbers are drawn on a lottery ticket, each in its own dark ball.
-        if (Art && Art.ticket)
+        // With the ticket art the numbers are written into its three cells and the text below moves down;
+        // without it, the old floating gold digits. Ticket positions mirror Tools/Aseprite/ui_art.lua.
+        bool ticket = Art && Art.ticket;
+        float lowerShift = ticket ? -75f : 0f;
+        var digitInk = ticket ? Ink : Gold;
+        if (ticket)
         {
-            var paper = MakeFrame(p, Art.ticket, Color.white);
-            paper.type = Image.Type.Tiled;   // the dashed edge repeats instead of stretching
-            Place(paper.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 350), new Vector2(760, 180));
+            var paper = MakeImage(p, Color.white);
+            paper.sprite = Art.ticket;
+            Place(paper.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, TicketY), Art.ticket.rect.size * TicketPixel);
+            var band = MakeText(p, "TONIGHT'S LUCKY NUMBERS", 39, TextAnchor.MiddleCenter, Color.white);
+            Place(band.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(69, TicketY + 102), new Vector2(580, 54));
+        }
+        else
+        {
+            Place(MakeText(p, "TONIGHT'S LOTTERY TICKET", 48, TextAnchor.MiddleCenter, Color.white).rectTransform,
+                new Vector2(0.5f, 0.5f), new Vector2(0, 470), new Vector2(1400, 70));
         }
 
         // One Text per digit so each can roll and land on its own.
         var digits = new Text[3];
         for (int i = 0; i < 3; i++)
         {
-            if (Art && Art.ball)
-            {
-                var ballImg = MakeImage(p, Color.white);
-                ballImg.sprite = Art.ball;
-                Place(ballImg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 180, 345), Art.ball.rect.size * 6f);
-            }
-            digits[i] = MakeText(p, "?", 150, TextAnchor.MiddleCenter, Gold);
-            AddShadow(digits[i]);
-            Place(digits[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 180, 345), new Vector2(170, 180));
+            digits[i] = MakeText(p, "?", ticket ? 117 : 150, TextAnchor.MiddleCenter, digitInk);
+            if (!ticket) AddShadow(digits[i]);
+            var at = ticket ? new Vector2(TicketCells[i], TicketY - 24) : new Vector2((i - 1) * 180, 345);
+            Place(digits[i].rectTransform, new Vector2(0.5f, 0.5f), at, ticket ? new Vector2(120, 150) : new Vector2(170, 180));
         }
 
         var result = MakeText(p, "", 52, TextAnchor.MiddleCenter, Mint);
-        Place(result.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 220), new Vector2(1600, 70));
+        Place(result.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 220 + lowerShift), new Vector2(1600, 70));
         var statsText = MakeText(p, "", 38, TextAnchor.MiddleCenter, Color.white);
-        Place(statsText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(1600, 60));
+        Place(statsText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 150 + lowerShift), new Vector2(1600, 60));
 
         var codexColor = new Color(0.9f, 0.9f, 0.95f);
         var codexTitle = MakeText(p, "", 26, TextAnchor.UpperLeft, Gold);
-        Place(codexTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850, 90), new Vector2(1700, 40));
+        Place(codexTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850, 90 + lowerShift), new Vector2(1700, 40));
         // A full day can list 30+ jinxes: two columns that shrink to fit inside the card.
         var codexColumns = new Text[2];
         for (int i = 0; i < 2; i++)
         {
             var column = MakeText(p, "", 26, TextAnchor.UpperLeft, codexColor);
-            Place(column.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850 + i * 870, 45), new Vector2(830, 430));
+            Place(column.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850 + i * 870, 45 + lowerShift), new Vector2(830, 430 + lowerShift));
             column.rectTransform.pivot = new Vector2(0, 1);
             column.resizeTextForBestFit = true;
             column.resizeTextMaxSize = column.fontSize;
@@ -469,7 +483,7 @@ public class GameUI : MonoBehaviour
             yield return new WaitForSeconds(0.4f);
             result.text = resultLine;
             Pop(result.rectTransform);
-            if (Art && Art.stamp) StampGrade(p, grade);
+            if (ticket && Art.stamp) StampGrade(p, grade);
 
             switch (grade)
             {
@@ -483,7 +497,7 @@ public class GameUI : MonoBehaviour
             {
                 Juice.Big();
                 foreach (var d in digits)
-                    d.DOColor(Mint, 0.15f).SetLoops(-1, LoopType.Yoyo).SetLink(d.gameObject);
+                    d.DOColor(ticket ? JackpotInk : Mint, 0.15f).SetLoops(-1, LoopType.Yoyo).SetLink(d.gameObject);
                 for (int i = 0; i < 6; i++)
                 {
                     Juice.Burst(new Vector3(UnityEngine.Random.Range(-7f, 7f), UnityEngine.Random.Range(-1f, 4f)),

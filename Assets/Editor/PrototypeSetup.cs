@@ -779,7 +779,6 @@ public static class PrototypeSetup
         art.upEye = Ui("UI_Up_Eye");
         art.upCharm = Ui("UI_Up_Charm");
         art.ticket = Ui("UI_Ticket");
-        art.ball = Ui("UI_Ball");
         art.stamp = Ui("UI_Stamp");
         art.titleHero = Ui("UI_Title_Hero");
         art.titleFairy = Ui("UI_Title_Fairy");
