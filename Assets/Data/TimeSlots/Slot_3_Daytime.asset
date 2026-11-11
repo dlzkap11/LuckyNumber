@@ -19,6 +19,7 @@ MonoBehaviour:
   stations:
   - name: ELEVATOR
     roomColor: {r: 0.82, g: 0.82, b: 0.86, a: 1}
+    background: {fileID: 0}
     action: 7
     heroSpot: {x: -2.5, y: -2.3}
     startSpot: {x: -11, y: -2.3}
@@ -50,6 +51,7 @@ MonoBehaviour:
       sprite: {fileID: 0}
   - name: MY DESK
     roomColor: {r: 0.86, g: 0.88, b: 0.84, a: 1}
+    background: {fileID: 0}
     action: 9
     heroSpot: {x: -3, y: -2.3}
     startSpot: {x: 0, y: 0}
@@ -86,6 +88,7 @@ MonoBehaviour:
       sprite: {fileID: 0}
   - name: BREAK ROOM
     roomColor: {r: 0.95, g: 0.88, b: 0.8, a: 1}
+    background: {fileID: 0}
     action: 10
     heroSpot: {x: -1.5, y: -2.3}
     startSpot: {x: 0, y: 0}
@@ -117,6 +120,7 @@ MonoBehaviour:
       sprite: {fileID: 0}
   - name: MEETING
     roomColor: {r: 0.84, g: 0.86, b: 0.92, a: 1}
+    background: {fileID: 0}
     action: 11
     heroSpot: {x: -1.4, y: -2.3}
     startSpot: {x: 0, y: 0}

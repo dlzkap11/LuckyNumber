@@ -33,6 +33,8 @@ public class Station
 {
     public string name;
     public Color roomColor = new Color(0.9f, 0.86f, 0.78f);
+    [Tooltip("Optional room art (320 x 174 px at 16 PPU). Replaces the wall, floor and doorway placeholders.")]
+    public Sprite background;
     public StationAction action;
     [Tooltip("Where the protagonist stands while busy, relative to the room centre.")]
     public Vector2 heroSpot = new Vector2(0f, -2.3f);

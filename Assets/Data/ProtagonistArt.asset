@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 11850473c9e57844f8b275d572307df5, type: 3}
+  m_Name: ProtagonistArt
+  m_EditorClassIdentifier: Assembly-CSharp::ProtagonistArt
+  body: {fileID: -3873798931130052639, guid: d61800f7a4135ce0dd614df81db15c65, type: 3}
+  armLeft: {fileID: 3581365104264178285, guid: 5c9fdce17625853f439a87d8dcc61b66, type: 3}
+  armRight: {fileID: -4849349718251186749, guid: 9584c9b1457e865188631d4101059c2c, type: 3}
+  calm: {fileID: 3961889700457422475, guid: 6bae42da6c3da6ca71a2154770e48ad8, type: 3}
+  shocked: {fileID: 6270102838635727913, guid: e08aa48687d81335e4f8822ac753b499, type: 3}
+  happy: {fileID: -872671702048018009, guid: 2b442f740ddaa811c626bee2a676b9d1, type: 3}
+  asleep: {fileID: 1794859706618285433, guid: cd16a1f26557b885181568c5a9533952, type: 3}
+  chewing: {fileID: 8748782977698754988, guid: 1278d2526620cb315e43345266700fde, type: 3}
+  alert: {fileID: -2585849346103077185, guid: be4a30724b353f785208e166dca0f3b5, type: 3}
+  content: {fileID: -2799505951920872809, guid: 9f05ff9fd67b25ae4c3f5eb92f718806, type: 3}
+  whistle: {fileID: -8664111699714033372, guid: 0b1199158d8edbbba766a8c9ec00e341, type: 3}
+  toothbrush: {fileID: 8864166118402981144, guid: 58a491693a193bfb621dbf64f36bdddd, type: 3}
+  bread: {fileID: 8350037968665554832, guid: 6785248a4ff0e4ca40c5e94a6987d3f9, type: 3}
+  watch: {fileID: 2752068641740626513, guid: bff3e98358b88ba657748a8cf68f754b, type: 3}
+  keyboard: {fileID: -5323797811466191000, guid: 605626aec0d96f936c8525c514c79a0e, type: 3}
+  mug: {fileID: 1502349488048199450, guid: 3f116212da9910fc72875b6a9e8d0312, type: 3}
+  pointer: {fileID: 4197567516125331663, guid: 8ac41a000a6d3a0b95c8cf747ce624c0, type: 3}
+  tie: {fileID: -4164507997748492447, guid: a26f819b2d6dd830c2714f4d1d85dbbb, type: 3}

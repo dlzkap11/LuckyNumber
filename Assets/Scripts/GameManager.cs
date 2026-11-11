@@ -22,6 +22,8 @@ public class GameManager : MonoBehaviour
     [Header("Art")]
     [Tooltip("Clover icon (Assets/Art/Aseprite/Clover.aseprite). Optional: placeholders are used when empty.")]
     public Sprite cloverSprite;
+    [Tooltip("Protagonist sprites (Assets/Data/ProtagonistArt.asset). Optional: placeholders are used when empty.")]
+    public ProtagonistArt heroArt;
 
     [Header("Tuning")]
     public int cloverPerSparkle = 1;
@@ -87,7 +89,7 @@ public class GameManager : MonoBehaviour
         backdrop = Placeholder.Box(null, "Backdrop", new Vector2(19.2f, 10.8f), Color.white, -100);
         backdrop.enabled = false;
 
-        hero = Protagonist.Create(HeroHome);
+        hero = Protagonist.Create(HeroHome, heroArt);
         ui = new GameObject("GameUI").AddComponent<GameUI>();
         ui.Build(cam, cloverSprite);
         sparkles = new GameObject("Sparkles").AddComponent<SparkleSpawner>();

@@ -19,6 +19,7 @@ MonoBehaviour:
   stations:
   - name: ALLEY
     roomColor: {r: 0.72, g: 0.86, b: 0.95, a: 1}
+    background: {fileID: 0}
     action: 5
     heroSpot: {x: -3.5, y: -2.3}
     startSpot: {x: -11, y: -2.3}
@@ -55,6 +56,7 @@ MonoBehaviour:
       sprite: {fileID: 0}
   - name: SIDEWALK
     roomColor: {r: 0.72, g: 0.86, b: 0.95, a: 1}
+    background: {fileID: 0}
     action: 6
     heroSpot: {x: -3.5, y: -2.3}
     startSpot: {x: 0, y: 0}
@@ -86,6 +88,7 @@ MonoBehaviour:
       sprite: {fileID: 0}
   - name: BUS STOP
     roomColor: {r: 0.72, g: 0.86, b: 0.95, a: 1}
+    background: {fileID: 0}
     action: 7
     heroSpot: {x: -2.5, y: -2.3}
     startSpot: {x: 0, y: 0}
@@ -122,6 +125,7 @@ MonoBehaviour:
       sprite: {fileID: 0}
   - name: OFFICE
     roomColor: {r: 0.78, g: 0.82, b: 0.88, a: 1}
+    background: {fileID: 0}
     action: 8
     heroSpot: {x: -2.8, y: -2.3}
     startSpot: {x: 0, y: 0}

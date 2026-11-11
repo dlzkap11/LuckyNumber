@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3.2
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 3013132251880676880, guid: 6c67f96a40d9c5492cb57a3c532e562a, type: 3}
   placeholderColor: {r: 0.6, g: 0.25, b: 0.25, a: 1}
-  label: 'FRI
-
-    13'
+  label: 
   hint: CLICK to flip
   lookDuration: 1.2
   mashCount: 3

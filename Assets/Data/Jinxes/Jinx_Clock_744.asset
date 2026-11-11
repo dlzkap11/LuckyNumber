@@ -18,9 +18,9 @@ MonoBehaviour:
   interaction: 1
   timeLimit: 3.5
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 1461657720645669013, guid: b356cb8eb1aadced284f0ff151d225b6, type: 3}
   placeholderColor: {r: 0.25, g: 0.3, b: 0.5, a: 1}
-  label: 7:44
+  label: 
   hint: HOLD to cover
   lookDuration: 1.2
   mashCount: 3

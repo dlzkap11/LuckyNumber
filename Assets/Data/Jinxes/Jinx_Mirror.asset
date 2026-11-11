@@ -18,9 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 2.8
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: -7718864358524732694, guid: 2de02d8b0e05e31fbda56ae8e33953e9, type: 3}
   placeholderColor: {r: 0.35, g: 0.55, b: 0.65, a: 1}
-  label: MIRROR
+  label: 
   hint: CLICK to catch
   lookDuration: 1.2
   mashCount: 3

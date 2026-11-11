@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3.2
   isLucky: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: -7740654100564675403, guid: 96b6849737cba9586ef77887b5ec00f8, type: 3}
   placeholderColor: {r: 0.42, g: 0.26, b: 0.15, a: 1}
-  label: 'COFFEE
-
-    bubbles'
+  label: 
   hint: CLICK to stir
   lookDuration: 1.2
   mashCount: 3

@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 2
   timeLimit: 5
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: -7855992879243060229, guid: 237c5c468ad788185baf28072c8e0b70, type: 3}
   placeholderColor: {r: 0.5, g: 0.55, b: 0.68, a: 1}
-  label: 'SALT
-
-    spilled'
+  label: 
   hint: 'DRAG a pinch over
 
     his left shoulder'

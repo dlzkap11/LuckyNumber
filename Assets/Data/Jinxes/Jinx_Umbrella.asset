@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 3
   timeLimit: 3.4
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 2538824201621297279, guid: 3b4462874b069a912286b9a4bf6bc772, type: 3}
   placeholderColor: {r: 0.7, g: 0.2, b: 0.3, a: 1}
-  label: 'UMBRELLA
-
-    opening!'
+  label: 
   hint: MASH to keep shut
   lookDuration: 1.2
   mashCount: 4

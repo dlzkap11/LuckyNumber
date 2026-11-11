@@ -47,11 +47,12 @@ public abstract class JinxBlock : MonoBehaviour
         body = Placeholder.Box(visual, "Body", BodySize, data.placeholderColor, 10);
         if (data.sprite)
         {
-            // Fit the art into the same box the placeholder uses.
+            // Pixel art is shown at its native size (crisp pixels, same density as the rooms);
+            // only art bigger than the placeholder box is shrunk to fit.
             body.sprite = data.sprite;
             body.color = Color.white;
             var size = data.sprite.bounds.size;
-            float fit = Mathf.Min(BodySize.x / size.x, BodySize.y / size.y) * 0.9f;
+            float fit = Mathf.Min(1f, Mathf.Min(BodySize.x / size.x, BodySize.y / size.y));
             body.transform.localScale = new Vector3(fit, fit, 1f);
         }
         if (highlightLucky && data.isLucky)

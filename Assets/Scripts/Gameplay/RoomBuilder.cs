@@ -21,13 +21,24 @@ public static class RoomBuilder
             room.SetParent(root, false);
             room.position = Origin(i);
 
-            var wall = station.roomColor;
-            var trim = Color.Lerp(wall, Color.black, 0.25f);
-            Placeholder.Box(room, "Wall", new Vector2(RoomWidth, RoomHeight), wall, -100);
-            Placeholder.Box(room, "Floor", new Vector2(RoomWidth, 1.4f), trim, -99).transform.localPosition = new Vector3(0, -4.7f);
-            if (i < slot.stations.Length - 1)
-                Placeholder.Box(room, "Doorway", new Vector2(1.6f, 5.6f), Color.Lerp(wall, Color.black, 0.45f), -98)
-                    .transform.localPosition = new Vector3(RoomWidth / 2f - 0.8f, -1.2f);
+            if (station.background)
+            {
+                // The art already contains the wall, floor and doorway.
+                var bg = new GameObject("Background").AddComponent<SpriteRenderer>();
+                bg.transform.SetParent(room, false);
+                bg.sprite = station.background;
+                bg.sortingOrder = -100;
+            }
+            else
+            {
+                var wall = station.roomColor;
+                var trim = Color.Lerp(wall, Color.black, 0.25f);
+                Placeholder.Box(room, "Wall", new Vector2(RoomWidth, RoomHeight), wall, -100);
+                Placeholder.Box(room, "Floor", new Vector2(RoomWidth, 1.4f), trim, -99).transform.localPosition = new Vector3(0, -4.7f);
+                if (i < slot.stations.Length - 1)
+                    Placeholder.Box(room, "Doorway", new Vector2(1.6f, 5.6f), Color.Lerp(wall, Color.black, 0.45f), -98)
+                        .transform.localPosition = new Vector3(RoomWidth / 2f - 0.8f, -1.2f);
+            }
 
             if (station.props == null) continue;
             foreach (var prop in station.props)

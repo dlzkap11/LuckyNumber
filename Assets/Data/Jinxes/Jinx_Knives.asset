@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3.2
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 6339413660967803655, guid: 73fcf52b5f5d3858eb79430141da0591, type: 3}
   placeholderColor: {r: 0.45, g: 0.47, b: 0.52, a: 1}
-  label: 'KNIVES
-
-    crossed'
+  label: 
   hint: CLICK to uncross
   lookDuration: 1.2
   mashCount: 3
