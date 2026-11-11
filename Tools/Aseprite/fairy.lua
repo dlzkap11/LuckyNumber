@@ -191,10 +191,13 @@ DESIGNS.F = function(up)
 end
 
 local function glow()
+  -- Faint light, added on top of whatever is behind (FairyGlow.mat): a checkered fringe, a soft ring and a
+  -- brighter core under the orb. Kept dim so it lifts dark panels instead of covering them.
   local c = canvas(W, 24, 0)
-  c:ell(OX, OY, 12.5, 11.5, C("d8ff9e", 45))
-  c:ell(OX, OY, 9.5, 9, C("e2ffb0", 70))
-  c:ell(OX, OY, 7, 7, C("eeffcc", 105))
+  local light = "f2ffd8"
+  c:ell(OX, OY, 11.5, 10.5, C(light, 60), function(x, y) return (math.floor(x) + math.floor(y)) % 2 == 0 end)
+  c:ell(OX, OY, 8.5, 8, C(light, 38))
+  c:ell(OX, OY, 6, 6, C(light, 80))
   return c
 end
 

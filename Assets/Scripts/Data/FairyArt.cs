@@ -12,6 +12,9 @@ public class FairyArt : ScriptableObject
     public Sprite wingsUp;
     public Sprite wingsDown;
     public Sprite glow;
+    [Tooltip("Additive material for the halo, so it lights up dark UI panels instead of greying them. " +
+             "Without it the halo uses the default sprite material.")]
+    public Material glowMaterial;
 
     [Header("Faces, drawn over the body")]
     public Sprite calm;

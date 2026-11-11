@@ -35,6 +35,9 @@ public class GameUI : MonoBehaviour
     static readonly Color JackpotInk = new Color(0.15f, 0.6f, 0.3f);
     CanvasGroup messageGroup;
     GameObject panel, hudGroup;
+
+    /// <summary>True while a menu card (title, shop, ending) covers the screen; the fairy dims its halo then.</summary>
+    public static bool MenuOpen { get; private set; }
     Coroutine messageRoutine;
     int shownClover;
     Tween cloverCount, luckTween;
@@ -546,6 +549,7 @@ public class GameUI : MonoBehaviour
         img.raycastTarget = true; // swallow clicks so the world behind is not interactable
         Stretch(img.rectTransform);
         panel = img.gameObject;
+        MenuOpen = true;
 
         if (framed)
         {
@@ -567,8 +571,11 @@ public class GameUI : MonoBehaviour
             Destroy(panel);
         }
         panel = null;
+        MenuOpen = false;
         hudGroup.SetActive(true);
     }
+
+    void OnDestroy() => MenuOpen = false;
 
     /// <summary>Children of a freshly opened panel drop in one after another.</summary>
     static void StaggerIn(RectTransform panelRoot)

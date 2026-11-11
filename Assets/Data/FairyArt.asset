@@ -15,6 +15,7 @@ MonoBehaviour:
   wingsUp: {fileID: 2180552506495457817, guid: e612cee7960e71dbc610b801d777efea, type: 3}
   wingsDown: {fileID: 8907404306038723418, guid: 21496816ae783ecc48aba56d835a8335, type: 3}
   glow: {fileID: -1753779893786826917, guid: 925edd7963d8b73055d2574b813f2f75, type: 3}
+  glowMaterial: {fileID: 2100000, guid: d834ed2471965da45800c5b0c2a5b838, type: 2}
   calm: {fileID: -1289173182894041222, guid: 564540c81891a017dc9919190ac329ec, type: 3}
   happy: {fileID: -6268257002381626999, guid: 1409f332d5407961d9ea1a2868ae72bc, type: 3}
   sad: {fileID: -7708014310942452731, guid: 4e028a3d9eafcaafb2c61901bdc9a670, type: 3}

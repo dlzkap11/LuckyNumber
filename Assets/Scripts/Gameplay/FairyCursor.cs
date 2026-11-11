@@ -22,6 +22,8 @@ public class FairyCursor : MonoBehaviour
     SpriteRenderer body, face, glow;
     float flapTimer;
     bool wingsUp;
+    Color glowTint = Color.white; // mood tint of the halo
+    float glowFade = 1f;          // drops to 0 over menu cards, where added light only greys the dark panel
     Tween moodReset, moodTween;
 
     public static FairyCursor Create(FairyArt art)
@@ -47,6 +49,7 @@ public class FairyCursor : MonoBehaviour
         }
 
         glow = Part("Glow", art.glow, 1000);
+        if (art.glowMaterial) glow.sharedMaterial = art.glowMaterial;
         body = Part("Body", art.wingsUp, 1001);
         face = Part("Face", art.calm, 1002);
         wingsUp = true;
@@ -71,7 +74,7 @@ public class FairyCursor : MonoBehaviour
         moodTween?.Complete();
         visual.localPosition = Vector3.zero;
         body.color = Color.white;
-        glow.color = Color.white;
+        glowTint = Color.white;
 
         switch (mood)
         {
@@ -81,7 +84,7 @@ public class FairyCursor : MonoBehaviour
             case FairyMood.Sad:
                 // The light dims and droops a little.
                 body.color = SadTint;
-                glow.color = new Color(SadTint.r, SadTint.g, SadTint.b, 0.4f);
+                glowTint = new Color(SadTint.r, SadTint.g, SadTint.b, 0.4f);
                 moodTween = visual.DOLocalMoveY(-0.15f, 0.25f).SetEase(Ease.OutQuad).SetLink(gameObject);
                 break;
             case FairyMood.Oops:
@@ -94,7 +97,7 @@ public class FairyCursor : MonoBehaviour
         {
             face.sprite = art.calm;
             body.color = Color.white;
-            glow.color = Color.white;
+            glowTint = Color.white;
             visual.DOLocalMove(Vector3.zero, 0.2f).SetLink(gameObject);
         }).SetLink(gameObject);
     }
@@ -113,6 +116,11 @@ public class FairyCursor : MonoBehaviour
                 wingsUp = !wingsUp;
                 body.sprite = wingsUp ? art.wingsUp : art.wingsDown;
             }
+
+            glowFade = Mathf.MoveTowards(glowFade, GameUI.MenuOpen ? 0f : 1f, Time.unscaledDeltaTime * 4f);
+            var tint = glowTint;
+            tint.a *= glowFade;
+            glow.color = tint;
         }
 
         var pointer = Pointer.current;
