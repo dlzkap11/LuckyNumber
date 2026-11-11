@@ -22,7 +22,10 @@ public class GameUI : MonoBehaviour
 
     RectTransform root;
     Text cloverText, luckText, slotText, messageText;
-    Image luckFill, cloverIcon, cloverChip, slotChip, messageChip;
+    Image luckFill, cloverIcon, cloverChip, slotChip, messageChip, slotIcon;
+    // Small HUD icons are drawn at 4 canvas units per art pixel (an exact 4 screen px at 1080p).
+    const float IconPixel = 4f;
+    const float SlotIconShift = 32f;   // (left 104 - right 40) / 2
     CanvasGroup messageGroup;
     GameObject panel, hudGroup;
     Coroutine messageRoutine;
@@ -74,9 +77,22 @@ public class GameUI : MonoBehaviour
         Place(slotChip.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(600, 84));
         slotText = MakeText(hud, "", 40, TextAnchor.MiddleCenter, Ink);
         Place(slotText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(1100, 60));
+        if (Art && Art.iconMorning)
+        {
+            // Time-of-day icon at the chip's left; the text shifts right to make room (see SetSlot).
+            slotIcon = MakeImage(slotChip.transform, Color.white);
+            Place(slotIcon.rectTransform, new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(16 * IconPixel, 16 * IconPixel));
+            slotText.rectTransform.anchoredPosition += new Vector2(SlotIconShift, 0);
+        }
 
         var luckChip = MakeFrame(hud, Art ? Art.chip : null, ChipColor);
         Place(luckChip.rectTransform, new Vector2(1, 1), new Vector2(-24, -20), new Vector2(424, 140));
+        if (Art && Art.iconLuck)
+        {
+            var luckIcon = MakeImage(luckChip.transform, Color.white);
+            luckIcon.sprite = Art.iconLuck;
+            Place(luckIcon.rectTransform, new Vector2(0, 1), new Vector2(28, -14), new Vector2(16 * IconPixel, 16 * IconPixel));
+        }
         luckText = MakeText(hud, "", 44, TextAnchor.MiddleRight, Ink);
         Place(luckText.rectTransform, new Vector2(1, 1), new Vector2(-56, -30), new Vector2(360, 60));
 
@@ -89,7 +105,9 @@ public class GameUI : MonoBehaviour
         Stretch(inner);
         if (Art && Art.bar) inner.offsetMin = new Vector2(2 * ArtPixel, 2 * ArtPixel);
         if (Art && Art.bar) inner.offsetMax = -inner.offsetMin;
-        luckFill = MakeImage(inner, new Color(0.95f, 0.75f, 0.2f));
+        luckFill = Art && Art.barFill
+            ? MakeFrame(inner, Art.barFill, new Color(0.95f, 0.75f, 0.2f))   // pixel fill with a bright lip, tinted
+            : MakeImage(inner, new Color(0.95f, 0.75f, 0.2f));
         luckFill.rectTransform.anchorMin = Vector2.zero;
         luckFill.rectTransform.anchorMax = new Vector2(0.5f, 1);
         luckFill.rectTransform.offsetMin = luckFill.rectTransform.offsetMax = Vector2.zero;
@@ -184,7 +202,13 @@ public class GameUI : MonoBehaviour
     {
         int s = Mathf.Max(0, Mathf.CeilToInt(secondsLeft));
         slotText.text = $"{slotName} - {place}   {s / 60}:{s % 60:00}";
-        FitWidth(slotChip, slotText, 80f);
+        if (slotIcon)
+        {
+            slotIcon.sprite = Art.SlotIcon(slotName);
+            slotIcon.enabled = slotIcon.sprite;
+        }
+        // With an icon: 24 pad + 64 icon + 16 gap on the left, 40 on the right (text shifted by SlotIconShift).
+        FitWidth(slotChip, slotText, slotIcon && slotIcon.enabled ? 144f : 80f);
 
         // Last ten seconds: the timer turns red and throbs.
         bool warn = s <= 10 && s > 0;
@@ -242,6 +266,9 @@ public class GameUI : MonoBehaviour
         title.rectTransform.localRotation = Quaternion.Euler(0, 0, -2f);
         title.rectTransform.DORotate(new Vector3(0, 0, 2f), 2.1f)
             .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(title.gameObject);
+        // The fairy and her oblivious human flank the title, bobbing out of step.
+        if (Art && Art.titleFairy) TitleCharacter(p, Art.titleFairy, new Vector2(-640, 290), 8f, 0f);
+        if (Art && Art.titleHero) TitleCharacter(p, Art.titleHero, new Vector2(640, 240), 6f, 0.45f);
 
         Place(MakeText(p, "Lucky Number jam prototype", 36, TextAnchor.MiddleCenter, Color.white).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, 200), new Vector2(1400, 50));
@@ -261,6 +288,38 @@ public class GameUI : MonoBehaviour
         start.transform.DOScale(1.05f, 0.7f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
 
         StaggerIn(p);
+    }
+
+    /// <summary>
+    /// A character on a panel at a whole number of canvas units per art pixel. The image bobs inside a
+    /// holder, so the panel's stagger-in (which moves the holder) and the bob never fight.
+    /// </summary>
+    static void TitleCharacter(RectTransform panelRoot, Sprite sprite, Vector2 position, float unitsPerPixel, float phase)
+    {
+        var holder = (RectTransform)new GameObject("Character", typeof(RectTransform)).transform;
+        holder.SetParent(panelRoot, false);
+        var size = sprite.rect.size * unitsPerPixel;
+        Place(holder, new Vector2(0.5f, 0.5f), position, size);
+        var img = MakeImage(holder, Color.white);
+        img.sprite = sprite;
+        Stretch(img.rectTransform);
+        img.rectTransform.DOAnchorPosY(14f, 0.9f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo)
+            .SetDelay(phase).SetLink(img.gameObject);
+    }
+
+    /// <summary>A red grade stamp slams onto the right end of the lottery ticket.</summary>
+    void StampGrade(RectTransform panelRoot, string grade)
+    {
+        var stamp = MakeImage(panelRoot, Color.white);
+        stamp.sprite = Art.stamp;
+        Place(stamp.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(420, 330), Art.stamp.rect.size * 6f);
+        var letter = MakeText(stamp.transform, grade, 120, TextAnchor.MiddleCenter, new Color(0.85f, 0.2f, 0.25f));
+        Stretch(letter.rectTransform);
+        var rt = stamp.rectTransform;
+        rt.localScale = Vector3.one * 2.4f;
+        rt.localRotation = Quaternion.Euler(0, 0, -14f);
+        rt.DOScale(1f, 0.22f).SetEase(Ease.InQuad).SetLink(stamp.gameObject)
+            .OnComplete(() => { Juice.Success(Vector3.zero); Sfx.Play("land", 0.9f, 0.7f, 0f); });
     }
 
     public void ShowShop(GameManager gm, Action onContinue)
@@ -303,6 +362,16 @@ public class GameUI : MonoBehaviour
             });
             Place((RectTransform)buttons[i].transform, new Vector2(0.5f, 0.5f),
                 new Vector2(0, 190 - i * 110), new Vector2(1100, 90));
+            var upgradeIcon = Art ? Art.UpgradeIcon(u.id) : null;
+            if (upgradeIcon)
+            {
+                // Upgrade icon on the left of its button; the label moves right of it.
+                var icon = MakeImage(buttons[i].transform, Color.white);
+                icon.sprite = upgradeIcon;
+                Place(icon.rectTransform, new Vector2(0, 0.5f), new Vector2(24, -2), new Vector2(20 * IconPixel, 20 * IconPixel));
+                var label = buttons[i].GetComponentInChildren<Text>().rectTransform;
+                label.offsetMin = new Vector2(112, label.offsetMin.y);
+            }
         }
         refresh();
 
@@ -318,10 +387,24 @@ public class GameUI : MonoBehaviour
         Place(MakeText(p, "TONIGHT'S LOTTERY TICKET", 48, TextAnchor.MiddleCenter, Color.white).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, 470), new Vector2(1400, 70));
 
+        // The numbers are drawn on a lottery ticket, each in its own dark ball.
+        if (Art && Art.ticket)
+        {
+            var paper = MakeFrame(p, Art.ticket, Color.white);
+            paper.type = Image.Type.Tiled;   // the dashed edge repeats instead of stretching
+            Place(paper.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 350), new Vector2(760, 180));
+        }
+
         // One Text per digit so each can roll and land on its own.
         var digits = new Text[3];
         for (int i = 0; i < 3; i++)
         {
+            if (Art && Art.ball)
+            {
+                var ballImg = MakeImage(p, Color.white);
+                ballImg.sprite = Art.ball;
+                Place(ballImg.rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 180, 345), Art.ball.rect.size * 6f);
+            }
             digits[i] = MakeText(p, "?", 150, TextAnchor.MiddleCenter, Gold);
             AddShadow(digits[i]);
             Place(digits[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 180, 345), new Vector2(170, 180));
@@ -386,6 +469,7 @@ public class GameUI : MonoBehaviour
             yield return new WaitForSeconds(0.4f);
             result.text = resultLine;
             Pop(result.rectTransform);
+            if (Art && Art.stamp) StampGrade(p, grade);
 
             switch (grade)
             {

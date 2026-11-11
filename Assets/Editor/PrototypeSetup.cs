@@ -768,6 +768,21 @@ public static class PrototypeSetup
         art.button = Ui("UI_Button");
         art.chip = Ui("UI_Chip");
         art.bar = Ui("UI_Bar");
+        art.barFill = Ui("UI_BarFill");
+        // Illustrations (Tools/Aseprite/ui_art.lua)
+        art.iconMorning = Ui("UI_Icon_Morning");
+        art.iconCommute = Ui("UI_Icon_Commute");
+        art.iconDaytime = Ui("UI_Icon_Daytime");
+        art.iconLuck = Ui("UI_Icon_Luck");
+        art.upBigHand = Ui("UI_Up_BigHand");
+        art.upWings = Ui("UI_Up_Wings");
+        art.upEye = Ui("UI_Up_Eye");
+        art.upCharm = Ui("UI_Up_Charm");
+        art.ticket = Ui("UI_Ticket");
+        art.ball = Ui("UI_Ball");
+        art.stamp = Ui("UI_Stamp");
+        art.titleHero = Ui("UI_Title_Hero");
+        art.titleFairy = Ui("UI_Title_Fairy");
         EditorUtility.SetDirty(art);
         AssetDatabase.SaveAssets();
         return art;

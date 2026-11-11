@@ -18,6 +18,8 @@ public class UiArtImporter : AssetPostprocessor
         { "UI_Button", new Vector4(4, 5, 4, 4) },
         { "UI_Chip", new Vector4(3, 3, 3, 3) },
         { "UI_Bar", new Vector4(3, 3, 3, 3) },
+        { "UI_BarFill", new Vector4(0, 2, 0, 2) },
+        { "UI_Ticket", new Vector4(8, 8, 8, 8) },
     };
 
     void OnPreprocessTexture()

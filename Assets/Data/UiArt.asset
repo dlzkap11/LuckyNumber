@@ -18,3 +18,17 @@ MonoBehaviour:
   button: {fileID: 21300000, guid: 3d70bd9278102f34da116f728366628a, type: 3}
   chip: {fileID: 21300000, guid: 43d05e351e2e1754cb309f06dcfabec3, type: 3}
   bar: {fileID: 21300000, guid: 2c9ed35c2563cca46a56317d8277995e, type: 3}
+  barFill: {fileID: 21300000, guid: e35a594ddf2ea3e45aa2e9a51527678b, type: 3}
+  iconMorning: {fileID: 21300000, guid: 75727b7faaa6ea04fabbbef5dc6e76df, type: 3}
+  iconCommute: {fileID: 21300000, guid: ddf29b03404c5b14bbd614956bf6c8bd, type: 3}
+  iconDaytime: {fileID: 21300000, guid: 72cfed5d6a9c78644bf14bdb40f925ce, type: 3}
+  iconLuck: {fileID: 21300000, guid: 65ee72d8c66125c4abec7ecae74403ba, type: 3}
+  upBigHand: {fileID: 21300000, guid: 96f0548c501cafa449a211341300d715, type: 3}
+  upWings: {fileID: 21300000, guid: 2ca1acc6d498e8c4cb1fb92281d43312, type: 3}
+  upEye: {fileID: 21300000, guid: 8bd89cf56cadbce4b885fc4ca984b400, type: 3}
+  upCharm: {fileID: 21300000, guid: 2b8866273aebac74a904cc15a93c53d4, type: 3}
+  ticket: {fileID: 21300000, guid: 3e5a683d3ae621e459bc23ec9611f7d6, type: 3}
+  ball: {fileID: 21300000, guid: 5f231fefd179b0d43880159ea2bd95d3, type: 3}
+  stamp: {fileID: 21300000, guid: 1f77027dec6dad3459dbc20c1a2ec08a, type: 3}
+  titleHero: {fileID: 21300000, guid: 9ec0638af106b4045b9196de19fb7838, type: 3}
+  titleFairy: {fileID: 21300000, guid: 7f02169026c65e9468372fe91879472e, type: 3}

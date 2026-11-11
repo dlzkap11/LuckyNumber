@@ -24,4 +24,49 @@ public class UiArt : ScriptableObject
     public Sprite chip;
     [Tooltip("Dark groove of the luck meter.")]
     public Sprite bar;
+    [Tooltip("Luck meter fill (greys, tinted by the luck colour; 9-slice).")]
+    public Sprite barFill;
+
+    [Header("Illustrations (Tools/Aseprite/ui_art.lua)")]
+    public Sprite iconMorning;
+    public Sprite iconCommute;
+    public Sprite iconDaytime;
+    public Sprite iconLuck;
+    [Tooltip("Fairy's Rest upgrade icons, by upgrade id: bighand, wings, eye, charm.")]
+    public Sprite upBigHand;
+    public Sprite upWings;
+    public Sprite upEye;
+    public Sprite upCharm;
+    [Tooltip("Lottery ticket paper (tiled 9-slice), the ball behind each number, the grade stamp.")]
+    public Sprite ticket;
+    public Sprite ball;
+    public Sprite stamp;
+    [Tooltip("The two characters on the title card.")]
+    public Sprite titleHero;
+    public Sprite titleFairy;
+
+    /// <summary>Icon for a time slot's display name (MORNING / COMMUTE / DAYTIME); null for others.</summary>
+    public Sprite SlotIcon(string slotName)
+    {
+        switch ((slotName ?? "").ToUpperInvariant())
+        {
+            case "MORNING": return iconMorning;
+            case "COMMUTE": return iconCommute;
+            case "DAYTIME": return iconDaytime;
+            default: return null;
+        }
+    }
+
+    /// <summary>Icon for a Fairy's Rest upgrade id; null when there is none.</summary>
+    public Sprite UpgradeIcon(string id)
+    {
+        switch (id)
+        {
+            case "bighand": return upBigHand;
+            case "wings": return upWings;
+            case "eye": return upEye;
+            case "charm": return upCharm;
+            default: return null;
+        }
+    }
 }
