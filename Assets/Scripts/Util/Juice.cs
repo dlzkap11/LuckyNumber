@@ -70,7 +70,7 @@ public class Juice : MonoBehaviour
     {
         for (int i = 0; i < count; i++)
         {
-            var sr = Placeholder.Dot(null, "BurstDot", size, color, order);
+            var sr = EffectArt.Particle(EffectArt.Current ? EffectArt.Current.plus : null, "BurstDot", size, color, order);
             sr.transform.position = at;
             float angle = (i + Random.value * 0.5f) / count * Mathf.PI * 2f;
             var target = at + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle)) * radius * Random.Range(0.7f, 1.15f);
@@ -119,11 +119,14 @@ public class Juice : MonoBehaviour
     /// <summary>Expanding ring flash (used for blocks and lucky signs).</summary>
     public static void Ring(Vector3 at, Color color, float size = 2.2f)
     {
-        var sr = Placeholder.Dot(null, "Ring", 0.4f, color, 44);
+        // A pixel ring grows to `size` units; the placeholder is a filled disc scaled the same way.
+        var ringArt = EffectArt.Current ? EffectArt.Current.ring : null;
+        var sr = EffectArt.Particle(ringArt, "Ring", 0.4f, color, 44);
         sr.transform.position = at;
         var go = sr.gameObject;
+        float endScale = ringArt ? size / ringArt.bounds.size.x : size;
         DOTween.Sequence()
-            .Append(sr.transform.DOScale(size, 0.35f).SetEase(Ease.OutQuad))
+            .Append(sr.transform.DOScale(endScale, 0.35f).SetEase(Ease.OutQuad))
             .Join(sr.DOFade(0f, 0.35f).SetEase(Ease.InQuad))
             .SetLink(go)
             .OnComplete(() => Destroy(go));

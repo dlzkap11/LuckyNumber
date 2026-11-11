@@ -1,110 +1,53 @@
--- Draws a 16x16 four-leaf clover (bold outline + flat shading) and saves it as .aseprite (+ a PNG preview).
--- Usage: Aseprite.exe -b --script-param out=<file.aseprite> --script-param preview=<file.png> --script clover.lua
+-- The four-leaf clover (currency icon, flying clovers and the office-entrance lucky jinx), in the house
+-- pixel style: 16 px per unit, four heart-shaped leaves lit from the top-left, selective outline.
+-- Usage: Aseprite.exe -b --script-param out=<file.aseprite> [--script-param preview=<file.png>] --script clover.lua
 
-local W, H = 24, 24
 local out = app.params["out"]
 local preview = app.params["preview"]
+assert(out, "missing --script-param out=<file.aseprite>")
 
-local rgba = app.pixelColor.rgba
-local OUTLINE = rgba(28, 64, 38, 255)
-local DARK    = rgba(46, 125, 60, 255)
-local MID     = rgba(76, 175, 80, 255)
-local LIGHT   = rgba(129, 212, 110, 255)
-local SHINE   = rgba(214, 248, 176, 255)
-local STEM    = rgba(56, 142, 60, 255)
+local lib = dofile(app.fs.joinPath(app.fs.filePath(debug.getinfo(1, "S").source:sub(2)), "pixel_lib.lua"))
+local C, canvas = lib.C, lib.canvas
 
-local cx, cy = 11.0, 10.0
-local A, B, R = 5.3, 1.8, 2.4              -- lobe distance from centre, lobe spread, lobe radius
-local dirs = { {0,-1}, {1,0}, {0,1}, {-1,0} } -- up, right, down, left (y grows downward)
+local LEAF, LEAF_D, LEAF_L, SHINE = C"5cc46a", C"3e9a50", C"8ee08c", C"d6f8b0"
+
+local c = canvas(20, 20)
+local cx, cy = 9.5, 8.5
+local A, B, R = 4.6, 1.7, 2.0                  -- lobe distance from the centre, lobe spread, lobe radius
+local dirs = { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }
 
 -- Heart-shaped leaf pointing away from the centre along (dx, dy).
-local function inLeaf(px, py, dx, dy)
+local function inLeaf(px, py, d)
   local x, y = px - cx, py - cy
-  local u = x * dx + y * dy
-  local v = -x * dy + y * dx
-  local function circ(cu, cv) return (u - cu)^2 + (v - cv)^2 <= R * R end
-  if circ(A, B) or circ(A, -B) then return true end
-  -- Narrow wedge joining the lobes to the centre, so the leaves stay separated along the diagonals.
-  return u >= 0 and u <= A and math.abs(v) <= (u / A) * (B + R * 0.5)
+  local u = x * d[1] + y * d[2]
+  local v = -x * d[2] + y * d[1]
+  if (u - A) ^ 2 + (v - B) ^ 2 <= R * R or (u - A) ^ 2 + (v + B) ^ 2 <= R * R then return true end
+  return u >= 0 and u <= A and math.abs(v) <= (u / A) * (B + R * 0.3)
 end
+local function inAny(px, py) for _, d in ipairs(dirs) do if inLeaf(px, py, d) then return true end end return false end
 
--- grid[y][x]: nil = empty, "leaf" or "stem"
-local grid = {}
-for y = 0, H - 1 do
-  grid[y] = {}
-  for x = 0, W - 1 do
-    for _, d in ipairs(dirs) do
-      if inLeaf(x + 0.5, y + 0.5, d[1], d[2]) then grid[y][x] = "leaf" end
-    end
+-- stem curving down to the right, under the leaves
+c:line(11, 12, 13, 15, LEAF_D); c:line(13, 15, 14, 18, LEAF_D)
+c:shape(inAny, LEAF)
+c:shape(function(x, y) return inAny(x, y) and (not inAny(x + 1, y) or not inAny(x, y + 1)) end, LEAF_D)
+c:shape(function(x, y) return inAny(x, y) and (not inAny(x - 1, y) or not inAny(x, y - 1)) and inAny(x + 1, y) and inAny(x, y + 1) end, LEAF_L)
+-- creases along the diagonals separate the four leaves; a notch at each leaf tip makes it a heart
+for t = 1, 7 do
+  for _, s in ipairs({ { 1, 1 }, { 1, -1 }, { -1, 1 }, { -1, -1 } }) do
+    local x, y = math.floor(cx + s[1] * (t - 0.5)), math.floor(cy + s[2] * (t - 0.5))
+    if c:opaque(x, y) then c:px(x, y, t >= 4 and lib.CLEAR or LEAF_D) end
   end
 end
-
--- Stem curving down-right between the bottom and right leaves.
-local stem = { {13,12}, {14,13}, {15,14}, {16,15}, {16,16}, {17,17}, {17,18}, {18,19}, {18,20} }
-for _, p in ipairs(stem) do
-  if grid[p[2]][p[1]] == nil then grid[p[2]][p[1]] = "stem" end
-end
-
-local function filled(x, y)
-  return x >= 0 and y >= 0 and x < W and y < H and grid[y][x] ~= nil
-end
-
-local img = Image(W, H, ColorMode.RGB)
-for y = 0, H - 1 do
-  for x = 0, W - 1 do
-    local c = grid[y][x]
-    if c == "stem" then
-      img:drawPixel(x, y, STEM)
-    elseif c == "leaf" then
-      -- Light from the top-left: lit edges are lighter, shadowed edges darker.
-      local litEdge = not filled(x - 1, y) or not filled(x, y - 1)
-      local shadeEdge = not filled(x + 1, y) or not filled(x, y + 1)
-      if shadeEdge then img:drawPixel(x, y, DARK)
-      elseif litEdge then img:drawPixel(x, y, LIGHT)
-      else img:drawPixel(x, y, MID) end
-    elseif filled(x - 1, y) or filled(x + 1, y) or filled(x, y - 1) or filled(x, y + 1) then
-      img:drawPixel(x, y, OUTLINE)
-    end
-  end
-end
-
--- Leaf space (u outward, v sideways) back to pixel coordinates.
-local function toPixel(u, v, d)
-  return math.floor(cx + u * d[1] - v * d[2]), math.floor(cy + u * d[2] + v * d[1])
-end
-
-local function isInterior(x, y)
-  return grid[y] and grid[y][x] == "leaf"
-    and filled(x - 1, y) and filled(x + 1, y) and filled(x, y - 1) and filled(x, y + 1)
-end
-
 for _, d in ipairs(dirs) do
-  -- Midrib: a darker crease from the centre toward the heart's notch.
-  for u = 1.0, A - 0.2, 0.5 do
-    local x, y = toPixel(u, 0, d)
-    if isInterior(x, y) then img:drawPixel(x, y, DARK) end
-  end
-  -- Shine on the lobe that faces the top-left light.
-  for _, side in ipairs({ -1, 1 }) do
-    local x, y = toPixel(A + 0.5, side * B, d)
-    local lx, ly = x - 1, y - 1
-    if isInterior(lx, ly) and (lx + ly) < (cx + cy) + 2 then img:drawPixel(lx, ly, SHINE) end
-  end
+  local tipU = A + R - 0.4
+  local x, y = math.floor(cx + d[1] * tipU), math.floor(cy + d[2] * tipU)
+  c:px(x, y, lib.CLEAR)
 end
+-- the creases meet in a darker heart, a shine on the top-left leaf
+c:rect(9, 8, 2, 2, LEAF_D)
+c:px(7, 4, SHINE); c:px(8, 3, SHINE); c:px(4, 7, SHINE)
+c:selout(C"1f4a2a")
 
--- Darker heart where the four leaves meet.
-for _, p in ipairs({ {10,9}, {11,9}, {10,10}, {11,10} }) do img:drawPixel(p[1], p[2], DARK) end
-
-local spr = Sprite(W, H, ColorMode.RGB)
-spr.layers[1].name = "Clover"
-local cel = spr.layers[1]:cel(1)
-if cel then cel.image = img else spr:newCel(spr.layers[1], 1, img, Point(0, 0)) end
-
-spr:saveAs(out)
-if preview then
-  local big = Image(img)
-  big:resize(W * 16, H * 16)
-  big:saveAs(preview)
-end
-spr:close()
+lib.save(c, app.fs.filePath(out), app.fs.fileTitle(out))
+if preview then lib.scaled(c.img, 16):saveAs(preview) end
 print("saved " .. out)

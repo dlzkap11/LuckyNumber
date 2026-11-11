@@ -47,9 +47,22 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
     {
         art = new GameObject("Art").transform;
         art.SetParent(transform, false);
-        Placeholder.Dot(art, "Body", 0.45f, Gold, 30);
-        var glint = Placeholder.Box(art, "Glint", new Vector2(0.08f, 0.6f), new Color(1f, 1f, 0.85f, 0.9f), 31);
-        glint.transform.localRotation = Quaternion.Euler(0, 0, 45f);
+        var fx = EffectArt.Current;
+        bool pixel = fx && fx.sparkle;
+        if (pixel)
+        {
+            // A gold four-point star that twinkles between a long-ray and a short-ray frame.
+            var star = Placeholder.Shape(art, "Body", fx.sparkle, Vector2.one, Color.white, 30);
+            if (fx.sparkleTwinkle)
+                DOVirtual.DelayedCall(0.18f, () => star.sprite = star.sprite == fx.sparkle ? fx.sparkleTwinkle : fx.sparkle)
+                    .SetLoops(-1).SetLink(gameObject);
+        }
+        else
+        {
+            Placeholder.Dot(art, "Body", 0.45f, Gold, 30);
+            var glint = Placeholder.Box(art, "Glint", new Vector2(0.08f, 0.6f), new Color(1f, 1f, 0.85f, 0.9f), 31);
+            glint.transform.localRotation = Quaternion.Euler(0, 0, 45f);
+        }
         gameObject.AddComponent<CircleCollider2D>().radius = 0.32f;
 
         // Pop in, twinkle while alive, fade out at the end of its life.
@@ -60,8 +73,10 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
             .Append(art.DOScale(0f, 0.6f).SetEase(Ease.InBack))
             .SetLink(gameObject)
             .OnComplete(() => { if (!collected) Destroy(gameObject); });
-        art.DOLocalRotate(new Vector3(0, 0, 360f), 2.4f, RotateMode.FastBeyond360)
-            .SetEase(Ease.Linear).SetLoops(-1).SetLink(gameObject);
+        // The placeholder spins; pixel art twinkles instead (rotation would smear its pixels).
+        if (!pixel)
+            art.DOLocalRotate(new Vector3(0, 0, 360f), 2.4f, RotateMode.FastBeyond360)
+                .SetEase(Ease.Linear).SetLoops(-1).SetLink(gameObject);
     }
 
     public void OnPointerDown(PointerEventData e)

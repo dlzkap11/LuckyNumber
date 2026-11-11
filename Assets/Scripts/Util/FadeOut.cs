@@ -11,7 +11,8 @@ public class FadeOut : MonoBehaviour
 
     public static void Spawn(Vector3 pos, float diameter, Color color, int order, float life, float growth = -1f)
     {
-        var sr = Placeholder.Dot(null, "Fx", diameter, color, order);
+        // A pixel cross sparkle when the effect art exists (the fairy's tail), else a soft dot.
+        var sr = EffectArt.Particle(EffectArt.Current ? EffectArt.Current.plus : null, "Fx", diameter, color, order);
         sr.transform.position = pos;
         var f = sr.gameObject.AddComponent<FadeOut>();
         f.life = life;

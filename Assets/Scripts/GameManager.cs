@@ -28,6 +28,8 @@ public class GameManager : MonoBehaviour
     public FairyArt fairyArt;
     [Tooltip("Cover hand, drag handles, drop zone, lucky aura, gaze dot (Assets/Data/InteractionArt.asset). Optional.")]
     public InteractionArt interactionArt;
+    [Tooltip("Luck sparkle, burst / tail particles, ring flash (Assets/Data/EffectArt.asset). Optional.")]
+    public EffectArt effectArt;
     [Tooltip("Pixel font and UI frames (Assets/Data/UiArt.asset). Optional: built-in font and flat boxes when empty.")]
     public UiArt uiArt;
 
@@ -104,6 +106,7 @@ public class GameManager : MonoBehaviour
         sparkles = new GameObject("Sparkles").AddComponent<SparkleSpawner>();
         sparkles.enabled = false;
         InteractionArt.Current = interactionArt;
+        EffectArt.Current = effectArt;
         fairy = FairyCursor.Create(fairyArt);
     }
 
