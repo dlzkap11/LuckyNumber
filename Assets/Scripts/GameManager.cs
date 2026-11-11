@@ -24,6 +24,8 @@ public class GameManager : MonoBehaviour
     public Sprite cloverSprite;
     [Tooltip("Protagonist sprites (Assets/Data/ProtagonistArt.asset). Optional: placeholders are used when empty.")]
     public ProtagonistArt heroArt;
+    [Tooltip("Pixel font and UI frames (Assets/Data/UiArt.asset). Optional: built-in font and flat boxes when empty.")]
+    public UiArt uiArt;
 
     [Header("Tuning")]
     public int cloverPerSparkle = 1;
@@ -80,6 +82,7 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         I = this;
+        UiArt.Current = uiArt;
         cam = Camera.main;
         camRig = new GameObject("CameraRig").transform;
         camRig.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);

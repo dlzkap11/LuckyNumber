@@ -13,10 +13,17 @@ public class GameUI : MonoBehaviour
     static readonly Color Gold = new Color(1f, 0.9f, 0.35f);
     static readonly Color Mint = new Color(0.8f, 1f, 0.6f);
     static readonly Color Danger = new Color(0.85f, 0.25f, 0.2f);
+    static readonly Color ChipColor = new Color(1f, 0.97f, 0.88f);
+    static readonly Color ButtonColor = new Color(0.85f, 0.95f, 0.7f);
+    static readonly Color Dim = new Color(0.07f, 0.06f, 0.1f, 0.72f);
+
+    // One art pixel of a 16 PPU frame on the 1080p reference canvas (100 canvas units per sprite unit).
+    const float ArtPixel = 100f / 16f;
 
     RectTransform root;
     Text cloverText, luckText, slotText, messageText;
-    Image luckFill, cloverIcon;
+    Image luckFill, cloverIcon, cloverChip, slotChip, messageChip;
+    CanvasGroup messageGroup;
     GameObject panel, hudGroup;
     Coroutine messageRoutine;
     int shownClover;
@@ -44,8 +51,11 @@ public class GameUI : MonoBehaviour
         Stretch(hud);
         hudGroup = hud.gameObject;
 
-        cloverText = MakeText(hud, "", 44, TextAnchor.UpperLeft, Ink);
-        Place(cloverText.rectTransform, new Vector2(0, 1), new Vector2(40, -30), new Vector2(500, 60));
+        // Each HUD readout sits on a cream chip so it reads over any room.
+        cloverChip = MakeFrame(hud, Art ? Art.chip : null, ChipColor);
+        Place(cloverChip.rectTransform, new Vector2(0, 1), new Vector2(24, -20), new Vector2(240, 84));
+        cloverText = MakeText(hud, "", 44, TextAnchor.MiddleLeft, Ink);
+        Place(cloverText.rectTransform, new Vector2(0, 1), new Vector2(48, -32), new Vector2(400, 60));
         if (cloverSprite)
         {
             // Clover icon + number instead of the word "CLOVER".
@@ -55,26 +65,55 @@ public class GameUI : MonoBehaviour
             var icon = cloverIcon.rectTransform;
             icon.anchorMin = icon.anchorMax = new Vector2(0, 1);
             icon.pivot = new Vector2(0.5f, 0.5f); // centred, so the landing bump scales around the middle
-            icon.anchoredPosition = new Vector2(66, -54);
+            icon.anchoredPosition = new Vector2(76, -62);
             icon.sizeDelta = new Vector2(72, 72);
-            Place(cloverText.rectTransform, new Vector2(0, 1), new Vector2(112, -30), new Vector2(400, 60));
+            Place(cloverText.rectTransform, new Vector2(0, 1), new Vector2(122, -32), new Vector2(400, 60));
         }
 
-        slotText = MakeText(hud, "", 40, TextAnchor.UpperCenter, Ink);
-        Place(slotText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -30), new Vector2(900, 60));
+        slotChip = MakeFrame(hud, Art ? Art.chip : null, ChipColor);
+        Place(slotChip.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -20), new Vector2(600, 84));
+        slotText = MakeText(hud, "", 40, TextAnchor.MiddleCenter, Ink);
+        Place(slotText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -32), new Vector2(1100, 60));
 
-        luckText = MakeText(hud, "", 44, TextAnchor.UpperRight, Ink);
-        Place(luckText.rectTransform, new Vector2(1, 1), new Vector2(-40, -30), new Vector2(500, 60));
+        var luckChip = MakeFrame(hud, Art ? Art.chip : null, ChipColor);
+        Place(luckChip.rectTransform, new Vector2(1, 1), new Vector2(-24, -20), new Vector2(424, 140));
+        luckText = MakeText(hud, "", 44, TextAnchor.MiddleRight, Ink);
+        Place(luckText.rectTransform, new Vector2(1, 1), new Vector2(-56, -30), new Vector2(360, 60));
 
-        var barBack = MakeImage(hud, new Color(0, 0, 0, 0.3f));
-        Place(barBack.rectTransform, new Vector2(1, 1), new Vector2(-40, -95), new Vector2(360, 22));
-        luckFill = MakeImage(barBack.transform, new Color(0.95f, 0.75f, 0.2f));
+        // Meter: dark groove with the fill laid inside it, two art pixels in from the edge.
+        var barBack = MakeFrame(hud, Art ? Art.bar : null, new Color(0, 0, 0, 0.3f));
+        if (Art && Art.bar) barBack.color = Color.white;
+        Place(barBack.rectTransform, new Vector2(1, 1), new Vector2(-56, -94), new Vector2(360, 8 * ArtPixel));
+        var inner = (RectTransform)new GameObject("Inner", typeof(RectTransform)).transform;
+        inner.SetParent(barBack.transform, false);
+        Stretch(inner);
+        if (Art && Art.bar) inner.offsetMin = new Vector2(2 * ArtPixel, 2 * ArtPixel);
+        if (Art && Art.bar) inner.offsetMax = -inner.offsetMin;
+        luckFill = MakeImage(inner, new Color(0.95f, 0.75f, 0.2f));
         luckFill.rectTransform.anchorMin = Vector2.zero;
         luckFill.rectTransform.anchorMax = new Vector2(0.5f, 1);
         luckFill.rectTransform.offsetMin = luckFill.rectTransform.offsetMax = Vector2.zero;
 
-        messageText = MakeText(hud, "", 52, TextAnchor.MiddleCenter, Ink);
-        Place(messageText.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -110), new Vector2(1500, 80));
+        // Centre-screen message on its own chip; the group fades both together.
+        var message = (RectTransform)new GameObject("Message", typeof(RectTransform), typeof(CanvasGroup)).transform;
+        message.SetParent(hud, false);
+        Place(message, new Vector2(0.5f, 1), new Vector2(0, -180), new Vector2(1500, 90));
+        message.pivot = new Vector2(0.5f, 0.5f);
+        messageGroup = message.GetComponent<CanvasGroup>();
+        messageGroup.alpha = 0f;
+        messageChip = MakeFrame(message, Art ? Art.chip : null, ChipColor);
+        messageChip.rectTransform.anchorMin = messageChip.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+        messageText = MakeText(message, "", 52, TextAnchor.MiddleCenter, Ink);
+        Stretch(messageText.rectTransform);
+    }
+
+    static UiArt Art => UiArt.Current;
+
+    /// <summary>Sizes a centre- or left-anchored chip to its text plus padding.</summary>
+    static void FitWidth(Image chip, Text text, float extra)
+    {
+        var rt = chip.rectTransform;
+        rt.sizeDelta = new Vector2(Mathf.Min(text.preferredWidth, text.rectTransform.rect.width) + extra, rt.sizeDelta.y);
     }
 
     // ---------- HUD ----------
@@ -84,9 +123,9 @@ public class GameUI : MonoBehaviour
         if (value == shownClover && cloverText.text != "") return;
         bool gained = value > shownClover;
         cloverCount?.Kill();
-        cloverCount = DOTween.To(() => shownClover, v => { shownClover = v; cloverText.text = CloverLabel(v); }, value, 0.35f)
+        cloverCount = DOTween.To(() => shownClover, v => { shownClover = v; SetCloverText(v); }, value, 0.35f)
             .SetLink(gameObject);
-        if (cloverText.text == "") cloverText.text = CloverLabel(value);
+        if (cloverText.text == "") SetCloverText(value);
 
         var rt = cloverText.rectTransform;
         rt.DOKill(true);
@@ -94,6 +133,15 @@ public class GameUI : MonoBehaviour
     }
 
     string CloverLabel(int value) => cloverIcon ? value.ToString() : $"CLOVER  {value}";
+
+    void SetCloverText(int value)
+    {
+        cloverText.text = CloverLabel(value);
+        // The chip starts 24 px in; it reaches past the text by the same padding it has on the left.
+        float textLeft = cloverText.rectTransform.anchoredPosition.x;
+        var rt = cloverChip.rectTransform;
+        rt.sizeDelta = new Vector2(textLeft - 24f + cloverText.preferredWidth + 36f, rt.sizeDelta.y);
+    }
 
     /// <summary>World position of the clover counter, where flying clovers land.</summary>
     public Vector3 CloverIconPosition
@@ -136,6 +184,7 @@ public class GameUI : MonoBehaviour
     {
         int s = Mathf.Max(0, Mathf.CeilToInt(secondsLeft));
         slotText.text = $"{slotName} - {place}   {s / 60}:{s % 60:00}";
+        FitWidth(slotChip, slotText, 80f);
 
         // Last ten seconds: the timer turns red and throbs.
         bool warn = s <= 10 && s > 0;
@@ -162,18 +211,20 @@ public class GameUI : MonoBehaviour
 
     IEnumerator MessageRoutine(string text, float seconds)
     {
-        var rt = messageText.rectTransform;
+        var rt = (RectTransform)messageGroup.transform;
         rt.DOKill();
-        messageText.DOKill();
+        messageGroup.DOKill();
         messageText.text = text;
-        messageText.color = new Color(Ink.r, Ink.g, Ink.b, 0f);
+        float width = Mathf.Min(messageText.preferredWidth, rt.rect.width);
+        messageChip.rectTransform.sizeDelta = new Vector2(width + 80f, Mathf.Max(rt.rect.height, messageText.preferredHeight + 30f));
+        messageGroup.alpha = 0f;
         rt.localScale = Vector3.one * 0.6f;
         rt.DOScale(1f, 0.35f).SetEase(Ease.OutBack).SetLink(gameObject);
-        messageText.DOFade(1f, 0.2f).SetLink(gameObject);
+        messageGroup.DOFade(1f, 0.2f).SetLink(gameObject);
 
         yield return new WaitForSeconds(seconds);
 
-        messageText.DOFade(0f, 0.25f).SetLink(gameObject);
+        messageGroup.DOFade(0f, 0.25f).SetLink(gameObject);
         yield return new WaitForSeconds(0.25f);
         messageText.text = "";
         messageRoutine = null;
@@ -183,8 +234,9 @@ public class GameUI : MonoBehaviour
 
     public void ShowTitle(Action onStart)
     {
-        var p = OpenPanel();
+        var p = OpenPanel(new Vector2(1760, 900), -20);
         var title = MakeText(p, "JINX FAIRY", 120, TextAnchor.MiddleCenter, Mint);
+        AddShadow(title);
         Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 300), new Vector2(1400, 160));
         title.rectTransform.DOScale(1.04f, 1.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(title.gameObject);
         title.rectTransform.localRotation = Quaternion.Euler(0, 0, -2f);
@@ -213,9 +265,10 @@ public class GameUI : MonoBehaviour
 
     public void ShowShop(GameManager gm, Action onContinue)
     {
-        var p = OpenPanel();
-        Place(MakeText(p, "FAIRY'S REST", 84, TextAnchor.MiddleCenter, Mint).rectTransform,
-            new Vector2(0.5f, 0.5f), new Vector2(0, 400), new Vector2(1400, 110));
+        var p = OpenPanel(new Vector2(1300, 980), 0);
+        var heading = MakeText(p, "FAIRY'S REST", 84, TextAnchor.MiddleCenter, Mint);
+        AddShadow(heading);
+        Place(heading.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 400), new Vector2(1200, 110));
         var wallet = MakeText(p, "", 44, TextAnchor.MiddleCenter, Color.white);
         Place(wallet.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 310), new Vector2(1400, 60));
 
@@ -261,7 +314,7 @@ public class GameUI : MonoBehaviour
 
     public void ShowEnding(string numbers, string resultLine, string stats, string codex, string grade, Action onRestart)
     {
-        var p = OpenPanel();
+        var p = OpenPanel(new Vector2(1840, 1040), 5);
         Place(MakeText(p, "TONIGHT'S LOTTERY TICKET", 48, TextAnchor.MiddleCenter, Color.white).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, 470), new Vector2(1400, 70));
 
@@ -270,6 +323,7 @@ public class GameUI : MonoBehaviour
         for (int i = 0; i < 3; i++)
         {
             digits[i] = MakeText(p, "?", 150, TextAnchor.MiddleCenter, Gold);
+            AddShadow(digits[i]);
             Place(digits[i].rectTransform, new Vector2(0.5f, 0.5f), new Vector2((i - 1) * 180, 345), new Vector2(170, 180));
         }
 
@@ -278,8 +332,23 @@ public class GameUI : MonoBehaviour
         var statsText = MakeText(p, "", 38, TextAnchor.MiddleCenter, Color.white);
         Place(statsText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 150), new Vector2(1600, 60));
 
-        var codexText = MakeText(p, "", 24, TextAnchor.UpperLeft, new Color(0.9f, 0.9f, 0.95f));
-        Place(codexText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -140), new Vector2(1700, 460));
+        var codexColor = new Color(0.9f, 0.9f, 0.95f);
+        var codexTitle = MakeText(p, "", 26, TextAnchor.UpperLeft, Gold);
+        Place(codexTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850, 90), new Vector2(1700, 40));
+        // A full day can list 30+ jinxes: two columns that shrink to fit inside the card.
+        var codexColumns = new Text[2];
+        for (int i = 0; i < 2; i++)
+        {
+            var column = MakeText(p, "", 26, TextAnchor.UpperLeft, codexColor);
+            Place(column.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850 + i * 870, 45), new Vector2(830, 430));
+            column.rectTransform.pivot = new Vector2(0, 1);
+            column.resizeTextForBestFit = true;
+            column.resizeTextMaxSize = column.fontSize;
+            column.resizeTextMinSize = Placeholder.PixelFont ? Placeholder.FontPixel : 14;
+            column.verticalOverflow = VerticalWrapMode.Truncate;
+            codexColumns[i] = column;
+        }
+        codexTitle.rectTransform.pivot = new Vector2(0, 1);
 
         var restart = MakeButton(p, "PLAY AGAIN", () => onRestart());
         Place((RectTransform)restart.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -450), new Vector2(400, 90));
@@ -348,9 +417,17 @@ public class GameUI : MonoBehaviour
             Pop(statsText.rectTransform);
             yield return new WaitForSeconds(0.3f);
 
-            codexText.text = "TODAY'S JINXES\n" + codex;
-            codexText.color = new Color(0.9f, 0.9f, 0.95f, 0f);
-            codexText.DOFade(1f, 0.6f).SetLink(codexText.gameObject);
+            var entries = codex.Replace("\r", "").TrimEnd().Split('\n');
+            int half = (entries.Length + 1) / 2;
+            codexTitle.text = "TODAY'S JINXES";
+            codexColumns[0].text = string.Join("\n", entries, 0, half);
+            codexColumns[1].text = string.Join("\n", entries, half, entries.Length - half);
+            foreach (var t in new[] { codexTitle, codexColumns[0], codexColumns[1] })
+            {
+                var c = t.color;
+                t.color = new Color(c.r, c.g, c.b, 0f);
+                t.DOFade(1f, 0.6f).SetLink(t.gameObject);
+            }
             yield return new WaitForSeconds(0.4f);
 
             restart.gameObject.SetActive(true);
@@ -358,14 +435,25 @@ public class GameUI : MonoBehaviour
         }
     }
 
-    RectTransform OpenPanel()
+    /// <summary>
+    /// Dims the world and lays a framed card of <paramref name="cardSize"/> in the middle.
+    /// Content is placed on the returned full-screen root, relative to the screen centre.
+    /// </summary>
+    RectTransform OpenPanel(Vector2 cardSize, float cardY)
     {
         ClosePanel();
         hudGroup.SetActive(false);
-        var img = MakeImage(root, PanelColor);
+        bool framed = Art && Art.card;
+        var img = MakeImage(root, framed ? Dim : PanelColor);
         img.raycastTarget = true; // swallow clicks so the world behind is not interactable
         Stretch(img.rectTransform);
         panel = img.gameObject;
+
+        if (framed)
+        {
+            var card = MakeFrame(img.transform, Art.card, Color.white);
+            Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cardY), cardSize);
+        }
 
         var group = panel.AddComponent<CanvasGroup>();
         group.alpha = 0f;
@@ -426,7 +514,7 @@ public class GameUI : MonoBehaviour
         go.transform.SetParent(parent, false);
         var t = go.AddComponent<Text>();
         t.font = Placeholder.Font;
-        t.fontSize = size;
+        t.fontSize = Placeholder.SnapFontSize(size);
         t.alignment = anchor;
         t.color = color;
         t.text = content;
@@ -446,9 +534,31 @@ public class GameUI : MonoBehaviour
         return img;
     }
 
+    /// <summary>A 9-slice frame drawn at the art's pixel size, or a flat box when there is no sprite.</summary>
+    static Image MakeFrame(Transform parent, Sprite sprite, Color color)
+    {
+        var img = MakeImage(parent, color);
+        if (sprite)
+        {
+            img.sprite = sprite;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1f;
+        }
+        return img;
+    }
+
+    /// <summary>Hard drop shadow one font pixel down-right, for headings on the card.</summary>
+    static void AddShadow(Text text)
+    {
+        var shadow = text.gameObject.AddComponent<Shadow>();
+        float px = Placeholder.PixelFont ? text.fontSize / (float)Placeholder.FontPixel : 4f;
+        shadow.effectDistance = new Vector2(px, -px);
+        shadow.effectColor = new Color(0.1f, 0.08f, 0.14f, 1f);
+    }
+
     static Button MakeButton(Transform parent, string label, Action onClick)
     {
-        var img = MakeImage(parent, new Color(0.85f, 0.95f, 0.7f));
+        var img = MakeFrame(parent, Art ? Art.button : null, ButtonColor);
         img.raycastTarget = true;
         img.gameObject.name = "Button";
         var b = img.gameObject.AddComponent<Button>();

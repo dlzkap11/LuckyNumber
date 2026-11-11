@@ -233,6 +233,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 20fbcedc03d611743b2d238c7f7fadb3, type: 2}
   cloverSprite: {fileID: 97384580180737978, guid: 266ec0c198a7da643978d5c5b62b2325, type: 3}
   heroArt: {fileID: 11400000, guid: 7fcdcde4227543b4685da77a8ffacd4e, type: 2}
+  uiArt: {fileID: 11400000, guid: a3405d44ff1fe7542902c8ba2c770135, type: 2}
   cloverPerSparkle: 1
   cloverPerBlock: 3
   swiftWingsBonus: 0.5
