@@ -12,7 +12,7 @@ public class FairyCursor : MonoBehaviour
     const float FlapInterval = 0.09f;
     const float MoodSeconds = 1.0f;
     // Drawn size of the fairy (1 = its 16 PPU art). Kept small so the click point under the orb stays easy to judge.
-    const float Scale = 0.6f;
+    const float Scale = 0.5f;
     static readonly Color SadTint = new Color(0.72f, 0.78f, 1f);
 
     Camera cam;
