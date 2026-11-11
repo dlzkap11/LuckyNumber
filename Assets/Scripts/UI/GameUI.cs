@@ -22,6 +22,7 @@ public class GameUI : MonoBehaviour
     int shownClover;
     Tween cloverCount, luckTween;
     bool timerWarned;
+    int lastTickSecond = -1;
 
     public void Build(Camera cam, Sprite cloverSprite)
     {
@@ -138,6 +139,8 @@ public class GameUI : MonoBehaviour
 
         // Last ten seconds: the timer turns red and throbs.
         bool warn = s <= 10 && s > 0;
+        if (warn && s != lastTickSecond) Sfx.Play("tick", 0.35f, 1f, 0f);
+        lastTickSecond = s;
         if (warn != timerWarned)
         {
             timerWarned = warn;
@@ -201,7 +204,7 @@ public class GameUI : MonoBehaviour
         Place(MakeText(p, how, 34, TextAnchor.MiddleCenter, Color.white).rectTransform,
             new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(1600, 420));
 
-        var start = MakeButton(p, "START THE DAY", () => { ClosePanel(); onStart(); });
+        var start = MakeButton(p, "START THE DAY", () => { Sfx.UI("start"); ClosePanel(); onStart(); });
         Place((RectTransform)start.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -380), new Vector2(460, 100));
         start.transform.DOScale(1.05f, 0.7f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
 
@@ -236,6 +239,7 @@ public class GameUI : MonoBehaviour
             buttons[i] = MakeButton(p, "", () =>
             {
                 if (!gm.TryBuy(u)) return;
+                Sfx.UI("buy");
                 refresh();
                 var rt = (RectTransform)buttons[index].transform;
                 rt.DOKill(true);
@@ -294,6 +298,7 @@ public class GameUI : MonoBehaviour
                 for (float t = 0f; t < spin; )
                 {
                     digits[i].text = UnityEngine.Random.Range(0, 10).ToString();
+                    Sfx.Play("tick", 0.3f, 1.5f, 0.1f);
                     float step = Mathf.Lerp(0.04f, 0.16f, t / spin);
                     t += step;
                     yield return new WaitForSeconds(step);
@@ -305,12 +310,21 @@ public class GameUI : MonoBehaviour
                 rt.DOScale(1f, 0.3f).SetEase(Ease.OutBounce).SetLink(rt.gameObject);
                 if (grade == "C") digits[i].DOColor(Danger, 0.2f).SetLink(rt.gameObject);
                 Juice.Success(Vector3.zero);
+                Sfx.Play("land", 0.8f, grade == "C" ? 0.8f : 1f + 0.12f * i, 0f);
                 yield return new WaitForSeconds(0.25f);
             }
 
             yield return new WaitForSeconds(0.4f);
             result.text = resultLine;
             Pop(result.rectTransform);
+
+            switch (grade)
+            {
+                case "S": Sfx.Duck(2f); Sfx.Play("jackpot", 1f, 1f, 0f); break;
+                case "A": Sfx.Play("lucky", 0.9f, 1f, 0f); break;
+                case "B": Sfx.Play("oops", 0.6f, 1.1f, 0f); break;
+                default: Sfx.Duck(2.5f); Sfx.Play("sad", 0.9f, 1f, 0f); break;
+            }
 
             if (grade == "S")
             {
@@ -439,7 +453,7 @@ public class GameUI : MonoBehaviour
         img.gameObject.name = "Button";
         var b = img.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
-        b.onClick.AddListener(() => onClick());
+        b.onClick.AddListener(() => { Sfx.UI("ui_click", 0.7f); onClick(); });
         img.gameObject.AddComponent<ButtonJuice>();
         var t = MakeText(img.transform, label, 34, TextAnchor.MiddleCenter, Ink);
         Stretch(t.rectTransform);
@@ -461,7 +475,12 @@ public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     bool Usable => button && button.interactable;
 
-    public void OnPointerEnter(PointerEventData e) { if (Usable) To(1.08f, 0.12f); }
+    public void OnPointerEnter(PointerEventData e)
+    {
+        if (!Usable) return;
+        To(1.08f, 0.12f);
+        Sfx.UI("ui_hover", 0.5f);
+    }
     public void OnPointerExit(PointerEventData e) => To(1f, 0.12f);
     public void OnPointerDown(PointerEventData e) { if (Usable) To(0.92f, 0.06f); }
     public void OnPointerUp(PointerEventData e) => To(1f, 0.12f);
