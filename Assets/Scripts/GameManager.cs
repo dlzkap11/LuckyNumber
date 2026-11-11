@@ -85,6 +85,7 @@ public class GameManager : MonoBehaviour
         camRig.position = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
         cam.transform.SetParent(camRig, true);
         Juice.Setup(cam);
+        Sfx.Setup(cam);
 
         backdrop = Placeholder.Box(null, "Backdrop", new Vector2(19.2f, 10.8f), Color.white, -100);
         backdrop.enabled = false;
@@ -101,11 +102,13 @@ public class GameManager : MonoBehaviour
     {
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
+        Sfx.Music("title");
         ui.ShowTitle(() => StartCoroutine(RunDay()));
     }
 
     IEnumerator RunDay()
     {
+        Sfx.Music("day");
         for (int i = 0; i < slots.Length; i++)
         {
             yield return RunSlot(slots[i]);
@@ -363,6 +366,7 @@ public class GameManager : MonoBehaviour
                 FloatingText.Spawn(pos, "That was LUCKY...", new Color(0.9f, 0.5f, 0.1f));
                 hero.React(Protagonist.Calm, false);
                 Juice.Fail(block.transform.position);
+                Sfx.Play("oops", 0.8f);
             }
             else
             {
@@ -371,6 +375,7 @@ public class GameManager : MonoBehaviour
                 hero.React(Protagonist.Happy, false);
                 Juice.Ring(block.transform.position, new Color(0.4f, 0.95f, 0.45f, 0.8f), 3f);
                 Juice.Burst(block.transform.position, new Color(0.4f, 0.95f, 0.45f), 12, 1.6f);
+                Sfx.Play("lucky", 0.8f, 1f, 0f);
             }
         }
         else
@@ -392,6 +397,7 @@ public class GameManager : MonoBehaviour
                 Juice.Ring(block.transform.position, new Color(1f, 1f, 0.6f, 0.8f));
                 Juice.Burst(block.transform.position, new Color(1f, 0.9f, 0.35f));
                 Juice.Success(block.transform.position);
+                Sfx.Play("block", 0.8f);
             }
             else
             {
@@ -399,6 +405,7 @@ public class GameManager : MonoBehaviour
                 FloatingText.Spawn(pos, "JINXED!", new Color(0.8f, 0.15f, 0.15f), 0.6f);
                 hero.React(Protagonist.Shocked, true);
                 Juice.Fail(block.transform.position);
+                Sfx.Play("jinxed", 0.9f);
             }
         }
         RefreshHud();
@@ -410,7 +417,11 @@ public class GameManager : MonoBehaviour
     /// <summary>Clover icons fly from <paramref name="from"/> into the HUD counter, which bumps as each lands.</summary>
     public void FlyClovers(Vector3 from, int count)
     {
-        Juice.FlyIcons(cloverSprite, from, CloverTarget, count, 0.55f, ui.BumpCloverIcon);
+        Juice.FlyIcons(cloverSprite, from, CloverTarget, count, 0.55f, () =>
+        {
+            ui.BumpCloverIcon();
+            Sfx.Clover();
+        });
     }
 
     public void CollectSparkle(Vector3 pos)
@@ -448,6 +459,7 @@ public class GameManager : MonoBehaviour
         foreach (var j in encountered)
             codex.AppendLine($"{(j.isLucky ? "[LUCKY] " : "")}{j.displayName} ({j.origin}) - {j.codexLine}");
 
+        Sfx.Music("ending");
         string stats = $"Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
         ui.ShowEnding(numbers, line, stats, codex.ToString(), grade,
             () =>

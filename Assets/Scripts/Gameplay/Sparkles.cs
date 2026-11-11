@@ -75,6 +75,7 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
         var gm = GameManager.I;
         gm.CollectSparkle(transform.position);
         Juice.Burst(transform.position, Gold, 6, 0.6f, 0.12f);
+        Sfx.Play("sparkle", 0.5f, 1f, 0.08f);
 
         if (gm.cloverSprite)
         {

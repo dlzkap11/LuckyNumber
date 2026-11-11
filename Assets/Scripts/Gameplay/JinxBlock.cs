@@ -80,6 +80,7 @@ public abstract class JinxBlock : MonoBehaviour
                     visual.DOLocalMoveY(0.08f, 0.7f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
             });
 
+        Sfx.Play("spawn", 0.35f, 1f, 0.1f);
         OnInit();
     }
 
@@ -91,6 +92,7 @@ public abstract class JinxBlock : MonoBehaviour
         elapsed += Time.deltaTime;
         float t = elapsed / timeLimit;
         gaze.SetProgress(t);
+        Sfx.Gaze(t);
 
         // The gaze is about to land: make the object nervous.
         if (urgentTween == null && t >= UrgentAt)
