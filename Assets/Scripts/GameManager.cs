@@ -24,6 +24,8 @@ public class GameManager : MonoBehaviour
     public Sprite cloverSprite;
     [Tooltip("Protagonist sprites (Assets/Data/ProtagonistArt.asset). Optional: placeholders are used when empty.")]
     public ProtagonistArt heroArt;
+    [Tooltip("Fairy cursor sprites (Assets/Data/FairyArt.asset). Optional: placeholder dots are used when empty.")]
+    public FairyArt fairyArt;
     [Tooltip("Pixel font and UI frames (Assets/Data/UiArt.asset). Optional: built-in font and flat boxes when empty.")]
     public UiArt uiArt;
 
@@ -60,6 +62,7 @@ public class GameManager : MonoBehaviour
     Camera cam;
     Transform camRig;   // pans between rooms; the camera inside it only shakes
     Protagonist hero;
+    FairyCursor fairy;
     GameUI ui;
     SparkleSpawner sparkles;
     SpriteRenderer backdrop;
@@ -98,7 +101,7 @@ public class GameManager : MonoBehaviour
         ui.Build(cam, cloverSprite);
         sparkles = new GameObject("Sparkles").AddComponent<SparkleSpawner>();
         sparkles.enabled = false;
-        new GameObject("FairyCursor").AddComponent<FairyCursor>();
+        fairy = FairyCursor.Create(fairyArt);
     }
 
     void Start()
@@ -370,6 +373,7 @@ public class GameManager : MonoBehaviour
                 hero.React(Protagonist.Calm, false);
                 Juice.Fail(block.transform.position);
                 Sfx.Play("oops", 0.8f);
+                fairy.React(FairyMood.Oops);
             }
             else
             {
@@ -379,6 +383,7 @@ public class GameManager : MonoBehaviour
                 Juice.Ring(block.transform.position, new Color(0.4f, 0.95f, 0.45f, 0.8f), 3f);
                 Juice.Burst(block.transform.position, new Color(0.4f, 0.95f, 0.45f), 12, 1.6f);
                 Sfx.Play("lucky", 0.8f, 1f, 0f);
+                fairy.React(FairyMood.Happy);
             }
         }
         else
@@ -401,6 +406,7 @@ public class GameManager : MonoBehaviour
                 Juice.Burst(block.transform.position, new Color(1f, 0.9f, 0.35f));
                 Juice.Success(block.transform.position);
                 Sfx.Play("block", 0.8f);
+                fairy.React(FairyMood.Happy);
             }
             else
             {
@@ -409,6 +415,7 @@ public class GameManager : MonoBehaviour
                 hero.React(Protagonist.Shocked, true);
                 Juice.Fail(block.transform.position);
                 Sfx.Play("jinxed", 0.9f);
+                fairy.React(FairyMood.Sad);
             }
         }
         RefreshHud();

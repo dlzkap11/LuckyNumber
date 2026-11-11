@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a41892e85356658429da15c28e9f56cb, type: 3}
+  m_Name: FairyArt
+  m_EditorClassIdentifier: Assembly-CSharp::FairyArt
+  wingsUp: {fileID: 2180552506495457817, guid: e612cee7960e71dbc610b801d777efea, type: 3}
+  wingsDown: {fileID: 8907404306038723418, guid: 21496816ae783ecc48aba56d835a8335, type: 3}
+  glow: {fileID: -1753779893786826917, guid: 925edd7963d8b73055d2574b813f2f75, type: 3}
+  calm: {fileID: -1289173182894041222, guid: 564540c81891a017dc9919190ac329ec, type: 3}
+  happy: {fileID: -6268257002381626999, guid: 1409f332d5407961d9ea1a2868ae72bc, type: 3}
+  sad: {fileID: -7708014310942452731, guid: 4e028a3d9eafcaafb2c61901bdc9a670, type: 3}
+  oops: {fileID: -781335990564814614, guid: 5bfc334fcfade5db6ac215eb054bb984, type: 3}
