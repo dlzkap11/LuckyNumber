@@ -14,11 +14,17 @@ public class GazeLine : MonoBehaviour
     readonly List<SpriteRenderer> dots = new List<SpriteRenderer>();
     Vector3 eye;
     Transform target;
+    Color endColor = DangerColor;
 
-    public void Init(Vector3 eyePosition, Transform targetTransform)
+    static readonly Color DangerColor = new Color(1f, 0.25f, 0.2f, 1f);
+    /// <summary>Lucky signs want to be seen, so their gaze warms to gold instead of red.</summary>
+    static readonly Color LuckyColor = new Color(1f, 0.82f, 0.2f, 1f);
+
+    public void Init(Vector3 eyePosition, Transform targetTransform, bool lucky = false)
     {
         eye = eyePosition;
         target = targetTransform;
+        endColor = lucky ? LuckyColor : DangerColor;
     }
 
     public void SetProgress(float t)
@@ -29,7 +35,7 @@ public class GazeLine : MonoBehaviour
         float length = full.magnitude * t;
         Vector3 dir = full.normalized;
         int count = Mathf.FloorToInt(length / Spacing);
-        var color = Color.Lerp(new Color(1f, 1f, 1f, 0.9f), new Color(1f, 0.25f, 0.2f, 1f), t * t);
+        var color = Color.Lerp(new Color(1f, 1f, 1f, 0.9f), endColor, t * t);
 
         var dotArt = InteractionArt.Current ? InteractionArt.Current.gazeDot : null;
         while (dots.Count < count)

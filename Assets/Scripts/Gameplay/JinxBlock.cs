@@ -32,6 +32,7 @@ public abstract class JinxBlock : MonoBehaviour
     protected Vector3 shoulder;
 
     Transform visual;
+    Vector3 bodyScale = Vector3.one;
     Tween punchTween, urgentTween;
 
     /// <summary>Parent for anything that should pop, bob and vanish with the object.</summary>
@@ -58,6 +59,7 @@ public abstract class JinxBlock : MonoBehaviour
             float fit = Mathf.Min(1f, Mathf.Min(BodySize.x / size.x, BodySize.y / size.y));
             body.transform.localScale = new Vector3(fit, fit, 1f);
         }
+        bodyScale = body.transform.localScale;
         if (highlightLucky && data.isLucky)
         {
             var auraArt = InteractionArt.Current ? InteractionArt.Current.luckyAura : null;
@@ -80,7 +82,7 @@ public abstract class JinxBlock : MonoBehaviour
         col.size = BodySize * (bigHand ? 1.3f : 1f);
 
         gaze = new GameObject("GazeLine").AddComponent<GazeLine>();
-        gaze.Init(eyePosition, transform);
+        gaze.Init(eyePosition, transform, data.isLucky);
 
         // Pop in, then bob gently while waiting. (Infinite loops can't be nested in a Sequence.)
         visual.localScale = Vector3.zero;
@@ -131,10 +133,13 @@ public abstract class JinxBlock : MonoBehaviour
         gaze.SetProgress(t);
         Sfx.Gaze(t);
 
-        // The gaze is about to land: make the object nervous.
+        // The gaze is about to land: make a jinx nervous, a lucky sign eager to be seen.
         if (urgentTween == null && t >= UrgentAt)
-            urgentTween = body.transform.DOShakeRotation(0.5f, new Vector3(0, 0, 9f), 14, 90, false)
-                .SetLoops(-1).SetLink(gameObject);
+            urgentTween = Data.isLucky
+                ? body.transform.DOScale(bodyScale * 1.1f, 0.25f).SetEase(Ease.InOutSine)
+                    .SetLoops(-1, LoopType.Yoyo).SetLink(gameObject)
+                : body.transform.DOShakeRotation(0.5f, new Vector3(0, 0, 9f), 14, 90, false)
+                    .SetLoops(-1).SetLink(gameObject);
 
         Tick();
         if (!resolved && elapsed >= timeLimit) OnGazeArrived();
@@ -165,9 +170,16 @@ public abstract class JinxBlock : MonoBehaviour
         visual.DOKill();
         body.transform.DOKill();
         body.transform.localRotation = Quaternion.identity;
+        body.transform.localScale = bodyScale;
 
         var seq = DOTween.Sequence().SetLink(gameObject);
-        if (blocked)
+        if (Data.isLucky)
+        {
+            // For lucky signs, NOT being blocked is the success.
+            if (blocked) LuckyBlockedExit(seq);
+            else LuckySeenExit(seq);
+        }
+        else if (blocked)
         {
             seq.Append(visual.DOPunchScale(Vector3.one * 0.35f, 0.18f, 8, 0.6f))
                .Append(visual.DOScale(0f, 0.2f).SetEase(Ease.InBack))
@@ -180,6 +192,26 @@ public abstract class JinxBlock : MonoBehaviour
                .Append(visual.DOScale(0f, 0.2f).SetEase(Ease.InQuad));
         }
         seq.OnComplete(() => Destroy(gameObject));
+    }
+
+    /// <summary>The protagonist saw the lucky sign: it glows gold and floats up, twinkling away.</summary>
+    void LuckySeenExit(Sequence seq)
+    {
+        var glow = new Color(1f, 0.95f, 0.55f, body.color.a);
+        seq.Append(body.DOColor(glow, 0.1f))
+           .Join(visual.DOPunchScale(Vector3.one * 0.3f, 0.25f, 6, 0.5f))
+           .Append(visual.DOLocalMoveY(0.6f, 0.45f).SetEase(Ease.OutQuad))
+           .Join(visual.DOScale(0f, 0.45f).SetEase(Ease.InBack))
+           .Join(visual.DOLocalRotate(new Vector3(0, 0, 25f), 0.45f));
+    }
+
+    /// <summary>The player covered a lucky sign: it greys out and droops away (an "oops", not a jinx).</summary>
+    void LuckyBlockedExit(Sequence seq)
+    {
+        var dull = new Color(0.55f, 0.55f, 0.6f, body.color.a);
+        seq.Append(body.DOColor(dull, 0.15f))
+           .Append(visual.DOLocalMoveY(-0.25f, 0.3f).SetEase(Ease.InQuad))
+           .Join(visual.DOScale(0f, 0.3f).SetEase(Ease.InQuad));
     }
 
     protected void Punch()
