@@ -103,8 +103,8 @@ local function upWings()
   end
   c:ell(9, 9.5, 2, 2.5, MINT)
   c:selout(C"4a7d96")
-  -- speed lines
-  c:hl(0, 2, 15, P.w_l); c:hl(0, 3, 17, P.w_l); c:hl(15, 17, 15, P.w_l)
+  -- gold sparkles in the free bottom corners (same accent as the other upgrade icons)
+  for _, s in ipairs({ { 1, 16 }, { 16, 16 } }) do c:px(s[1], s[2], GOLD_L) end
   return c.img
 end
 
