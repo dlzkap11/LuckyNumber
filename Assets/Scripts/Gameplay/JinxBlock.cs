@@ -23,8 +23,11 @@ public abstract class JinxBlock : MonoBehaviour
     protected float elapsed;
     protected bool resolved;
     protected SpriteRenderer body;
-    protected TextMesh label;
     protected GazeLine gaze;
+    LabelChip hint;
+
+    static readonly Color HintInk = new Color(0.17f, 0.14f, 0.2f);
+    static readonly Color HintPlate = new Color(1f, 0.97f, 0.88f);
     /// <summary>The protagonist's shoulder, for drop zones on the protagonist (salt over the shoulder).</summary>
     protected Vector3 shoulder;
 
@@ -61,9 +64,14 @@ public abstract class JinxBlock : MonoBehaviour
             outline.DOFade(0.35f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
         }
 
-        label = Placeholder.Label(visual, data.label, 0.4f, Color.white, 11);
-        var hint = Placeholder.Label(visual, data.hint, 0.24f, new Color(0.15f, 0.15f, 0.2f), 11);
-        hint.transform.localPosition = new Vector3(0, -BodySize.y / 2 - 0.25f, 0);
+        // A big text label only stands in for missing art.
+        if (!data.sprite && !string.IsNullOrEmpty(data.label))
+            Placeholder.Label(visual, data.label, 0.4f, Color.white, 11);
+
+        // "HOLD to cover" on a plate above the object, the verb coloured by interaction type.
+        hint = LabelChip.Create(visual, "", 0.26f, HintInk, HintPlate, 14);
+        hint.transform.localPosition = new Vector3(0, BodySize.y / 2 + 0.42f, 0);
+        SetHint(data.hint);
 
         var col = gameObject.AddComponent<BoxCollider2D>();
         col.size = BodySize * (bigHand ? 1.3f : 1f);
@@ -85,6 +93,32 @@ public abstract class JinxBlock : MonoBehaviour
     }
 
     protected virtual void OnInit() { }
+
+    /// <summary>Shows a hint like "HOLD to cover", with the leading verb in the interaction's colour.</summary>
+    protected void SetHint(string text)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            hint.gameObject.SetActive(false);
+            return;
+        }
+        hint.gameObject.SetActive(true);
+        int space = text.IndexOf(' ');
+        string verb = space < 0 ? text : text.Substring(0, space);
+        string rest = space < 0 ? "" : text.Substring(space);
+        hint.SetText($"<color=#{ColorUtility.ToHtmlStringRGB(VerbColor(Data.interaction))}>{verb}</color>{rest}");
+    }
+
+    static Color VerbColor(InteractionType type)
+    {
+        switch (type)
+        {
+            case InteractionType.Click: return new Color(0.16f, 0.42f, 0.55f);
+            case InteractionType.Hold: return new Color(0.7f, 0.2f, 0.27f);
+            case InteractionType.Drag: return new Color(0.5f, 0.3f, 0.14f);
+            default: return new Color(0.33f, 0.27f, 0.62f);
+        }
+    }
 
     protected virtual void Update()
     {

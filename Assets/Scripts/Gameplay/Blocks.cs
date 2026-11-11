@@ -36,7 +36,7 @@ public class MashBlock : JinxBlock, IPointerDownHandler
         if (count >= Data.mashCount) Resolve(true);
     }
 
-    void Refresh() => label.text = $"{Data.label}\n{count}/{Data.mashCount}";
+    void Refresh() => SetHint($"{Data.hint}  {count}/{Data.mashCount}");
 }
 
 /// <summary>Keep the object covered for as long as the protagonist is looking at it.</summary>
@@ -165,7 +165,8 @@ public class DragBlock : JinxBlock
             zoneVisual = new GameObject("Art").transform;
             zoneVisual.SetParent(zone.transform, false);
             var outline = Placeholder.Box(zoneVisual, "Outline", new Vector2(1.1f, 1.1f), new Color(1f, 1f, 1f, 0.35f), 5);
-            Placeholder.Label(zoneVisual, Data.dropLabel, 0.2f, new Color(0.15f, 0.15f, 0.2f), 6);
+            if (!string.IsNullOrEmpty(Data.dropLabel))
+                LabelChip.Create(zoneVisual, Data.dropLabel, 0.2f, new Color(0.17f, 0.14f, 0.2f), new Color(0.85f, 0.95f, 0.7f), 6);
             outline.DOFade(0.12f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(zone);
             extras.Add(zone);
         }

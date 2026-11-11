@@ -9,13 +9,22 @@ public class FloatingText : MonoBehaviour
         var go = new GameObject("FloatingText");
         go.transform.position = pos;
         go.AddComponent<FloatingText>();
+        // A hard drop shadow, one font pixel down-right, keeps the coloured text readable on any wall.
+        var shadow = Placeholder.Label(go.transform, text, height, new Color(0.17f, 0.14f, 0.2f, 0.75f), 499);
         var tm = Placeholder.Label(go.transform, text, height, color, 500);
+        float px = tm.characterSize * 0.1f;
+        shadow.transform.localPosition = new Vector3(px, -px, 0f);
+        float shadowAlpha = shadow.color.a;
 
         go.transform.localScale = Vector3.zero;
         DOTween.Sequence()
             .Append(go.transform.DOScale(1f, 0.25f).SetEase(Ease.OutBack))
             .Join(go.transform.DOMoveY(pos.y + 1.2f, 1.1f).SetEase(Ease.OutCubic))
-            .Insert(0.55f, DOTween.To(() => tm.color.a, a => { var c = tm.color; c.a = a; tm.color = c; }, 0f, 0.55f))
+            .Insert(0.55f, DOTween.To(() => tm.color.a, a =>
+            {
+                var c = tm.color; c.a = a; tm.color = c;
+                var s = shadow.color; s.a = a * shadowAlpha; shadow.color = s;
+            }, 0f, 0.55f))
             .SetLink(go)
             .OnComplete(() => Destroy(go));
     }
