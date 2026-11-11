@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 2
   timeLimit: 4.5
   isLucky: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 5520589150763104060, guid: 3e23633306edec7505bf8ee628c84a5b, type: 3}
   placeholderColor: {r: 0.4, g: 0.4, b: 0.45, a: 1}
-  label: 'FLOOR
-
-    7'
+  label: 
   hint: DRAG the finger
   lookDuration: 1.2
   mashCount: 3

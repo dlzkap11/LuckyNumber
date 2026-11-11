@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3.2
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 6903694708486244319, guid: 24d6a2729f33c595b6da03e7bbf79b1f, type: 3}
   placeholderColor: {r: 0.75, g: 0.15, b: 0.15, a: 1}
-  label: 'RED
-
-    PEN'
+  label: 
   hint: CLICK to swap pens
   lookDuration: 1.2
   mashCount: 3

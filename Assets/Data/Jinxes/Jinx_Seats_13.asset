@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3.4
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: -5947677916765416821, guid: 3eb86388f6c07dbad0514d2ed5ec552a, type: 3}
   placeholderColor: {r: 0.45, g: 0.35, b: 0.3, a: 1}
-  label: 'SEATS
-
-    13'
+  label: 
   hint: CLICK to add a chair
   lookDuration: 1.2
   mashCount: 3

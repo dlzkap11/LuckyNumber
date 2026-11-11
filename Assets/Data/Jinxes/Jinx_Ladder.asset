@@ -18,9 +18,9 @@ MonoBehaviour:
   interaction: 2
   timeLimit: 4.5
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: -8633696970111803826, guid: 20900fc778ffeb8474ea0c5d18ba2892, type: 3}
   placeholderColor: {r: 0.6, g: 0.4, b: 0.2, a: 1}
-  label: LADDER
+  label: 
   hint: DRAG it aside
   lookDuration: 1.2
   mashCount: 3

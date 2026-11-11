@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 1
   timeLimit: 3.5
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 1780567569896121940, guid: c0a6dbb0575601d2c88539584ea877ac, type: 3}
   placeholderColor: {r: 0.2, g: 0.5, b: 0.35, a: 1}
-  label: 'BUS
-
-    44'
+  label: 
   hint: HOLD to cover
   lookDuration: 1.2
   mashCount: 3

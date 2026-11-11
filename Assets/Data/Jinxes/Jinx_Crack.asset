@@ -18,9 +18,9 @@ MonoBehaviour:
   interaction: 2
   timeLimit: 4.5
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 295912376195049415, guid: aca7bb13e64bdbdbdbdfb5269fed0f11, type: 3}
   placeholderColor: {r: 0.38, g: 0.36, b: 0.34, a: 1}
-  label: CRACK
+  label: 
   hint: DRAG the mat over it
   lookDuration: 1.2
   mashCount: 3

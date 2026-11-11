@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3.2
   isLucky: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 7704574072539662795, guid: c21d50403b668fd2efccf60900b1c120, type: 3}
   placeholderColor: {r: 0.95, g: 0.85, b: 0.4, a: 1}
-  label: 'LUCKY
-
-    CAT'
+  label: 
   hint: CLICK to stop it
   lookDuration: 1.2
   mashCount: 3

@@ -18,9 +18,9 @@ MonoBehaviour:
   interaction: 3
   timeLimit: 3.2
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: -2449770667220464812, guid: 08c2d238f007e7b69ee01076fb3cb1df, type: 3}
   placeholderColor: {r: 0.5, g: 0.32, b: 0.18, a: 1}
-  label: KNOCK
+  label: 
   hint: MASH the desk
   lookDuration: 1.2
   mashCount: 3

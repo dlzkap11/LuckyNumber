@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3.4
   isLucky: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 7763815216712053317, guid: 41ee964224fea227d92f34b68abd0028, type: 3}
   placeholderColor: {r: 0.2, g: 0.45, b: 0.3, a: 1}
-  label: 'SALES
-
-    888'
+  label: 
   hint: CLICK to erase
   lookDuration: 1.2
   mashCount: 3

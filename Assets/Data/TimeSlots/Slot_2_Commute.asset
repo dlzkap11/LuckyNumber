@@ -19,7 +19,7 @@ MonoBehaviour:
   stations:
   - name: ALLEY
     roomColor: {r: 0.72, g: 0.86, b: 0.95, a: 1}
-    background: {fileID: 0}
+    background: {fileID: -8588250020958400578, guid: 6d7f28f2e4aa01b0f54e5bba897ae5fd, type: 3}
     action: 5
     heroSpot: {x: -3.5, y: -2.3}
     startSpot: {x: -11, y: -2.3}
@@ -34,29 +34,24 @@ MonoBehaviour:
     - jinx: {fileID: 11400000, guid: 25e7b0fe5c41d3943a4fc23df65a6d7a, type: 2}
       position: {x: 4.5, y: 2.4}
     props:
-    - label: 
-      position: {x: 0, y: 1.55}
-      size: {x: 20, y: 0.08}
-      color: {r: 0.2, g: 0.2, b: 0.2, a: 1}
-      sprite: {fileID: 0}
     - label: POLE
       position: {x: 7.5, y: -0.5}
       size: {x: 0.4, y: 7.4}
       color: {r: 0.45, g: 0.38, b: 0.3, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 7506750743192765471, guid: 6552a82926f8e28c76f2fc7a5993c5d7, type: 3}
     - label: BRICK WALL
       position: {x: -6.5, y: -1.4}
       size: {x: 5, y: 5.6}
       color: {r: 0.7, g: 0.45, b: 0.38, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: -1332473353165720724, guid: 659d1975c50b1fc51d01056c75277d95, type: 3}
     - label: TRASH
       position: {x: 0.2, y: -3.5}
       size: {x: 1.2, y: 1.4}
       color: {r: 0.35, g: 0.45, b: 0.4, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: -5749426271847323610, guid: 2eed387401971555e2ac0c4074e6fccd, type: 3}
   - name: SIDEWALK
     roomColor: {r: 0.72, g: 0.86, b: 0.95, a: 1}
-    background: {fileID: 0}
+    background: {fileID: 2305359163169128765, guid: e3b10e9f66664899a6582a6741be1971, type: 3}
     action: 6
     heroSpot: {x: -3.5, y: -2.3}
     startSpot: {x: 0, y: 0}
@@ -72,23 +67,23 @@ MonoBehaviour:
       position: {x: 4.5, y: -3.5}
     props:
     - label: SCAFFOLD
-      position: {x: 2.5, y: 0.5}
+      position: {x: 2.5, y: -0.45}
       size: {x: 9, y: 7}
       color: {r: 0.85, g: 0.75, b: 0.45, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 1406458905680019043, guid: 8b43092e0101b7a361144ae7583f3a35, type: 3}
     - label: CONE
       position: {x: -7, y: -3.6}
       size: {x: 0.8, y: 1.2}
       color: {r: 0.95, g: 0.5, b: 0.2, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 9207199590556944030, guid: 9ab18e8d55ee5aacdfbe46ae2f162d85, type: 3}
     - label: CONE
       position: {x: 7.5, y: -3.6}
       size: {x: 0.8, y: 1.2}
       color: {r: 0.95, g: 0.5, b: 0.2, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 9207199590556944030, guid: 9ab18e8d55ee5aacdfbe46ae2f162d85, type: 3}
   - name: BUS STOP
     roomColor: {r: 0.72, g: 0.86, b: 0.95, a: 1}
-    background: {fileID: 0}
+    background: {fileID: -1636226030969507439, guid: e45f5d20c898890873c278c76ef91798, type: 3}
     action: 7
     heroSpot: {x: -2.5, y: -2.3}
     startSpot: {x: 0, y: 0}
@@ -97,35 +92,30 @@ MonoBehaviour:
     spawnInterval: 5
     jinxes:
     - jinx: {fileID: 11400000, guid: 835c99f22931dc84a886f7723fab161d, type: 2}
-      position: {x: 4.8, y: 0.2}
+      position: {x: 4.8, y: -0.1}
     - jinx: {fileID: 11400000, guid: cec93503e117e0b4281b7890475bbd7e, type: 2}
       position: {x: -6.5, y: 2.4}
     - jinx: {fileID: 11400000, guid: bf9674ea45daa774c894ac75371dd178, type: 2}
-      position: {x: 4.8, y: 0.2}
+      position: {x: 4.8, y: -0.1}
     props:
     - label: BUS
-      position: {x: 5.2, y: -1}
+      position: {x: 5.2, y: -1.3}
       size: {x: 8.4, y: 5.4}
       color: {r: 0.3, g: 0.65, b: 0.45, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: -8578085776525698706, guid: 02efc6c9954a0c2879bc4b72825c6a02, type: 3}
     - label: BUS STOP
       position: {x: -5, y: -0.2}
       size: {x: 0.3, y: 8}
       color: {r: 0.3, g: 0.3, b: 0.35, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 3020591239290267548, guid: 6bcf69b005468ece73935f6fa5f9f047, type: 3}
     - label: BENCH
       position: {x: -5.5, y: -3.7}
       size: {x: 3, y: 0.6}
       color: {r: 0.55, g: 0.4, b: 0.3, a: 1}
-      sprite: {fileID: 0}
-    - label: 
-      position: {x: 0, y: 1.55}
-      size: {x: 20, y: 0.08}
-      color: {r: 0.2, g: 0.2, b: 0.2, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 4895146175805810632, guid: 6f2d77cb4e317a7366af17878b2e98fa, type: 3}
   - name: OFFICE
     roomColor: {r: 0.78, g: 0.82, b: 0.88, a: 1}
-    background: {fileID: 0}
+    background: {fileID: 7615119723050538063, guid: 419503dea1b153444947059c8674813d, type: 3}
     action: 8
     heroSpot: {x: -2.8, y: -2.3}
     startSpot: {x: 0, y: 0}
@@ -142,22 +132,22 @@ MonoBehaviour:
       position: {x: 4.5, y: 0.6}
       size: {x: 9, y: 9.6}
       color: {r: 0.72, g: 0.72, b: 0.74, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 2990927115787631467, guid: 05ea2a29cfa8db43bb21daf3ac51a853, type: 3}
     - label: OFFICE
       position: {x: 5.5, y: 2.6}
       size: {x: 3.4, y: 0.9}
       color: {r: 0.85, g: 0.85, b: 0.88, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 4619202873162724444, guid: 37fa43ec796c4609500e453a24c954b0, type: 3}
     - label: DOOR
       position: {x: 5.5, y: -1.4}
       size: {x: 3, y: 5.6}
       color: {r: 0.6, g: 0.8, b: 0.9, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: -6861942152223960359, guid: 073538dd30b7f9bfffa5af8ee8f50778, type: 3}
     - label: PLANTER
       position: {x: -6.8, y: -3.6}
       size: {x: 2.4, y: 1.2}
       color: {r: 0.5, g: 0.35, b: 0.25, a: 1}
-      sprite: {fileID: 0}
+      sprite: {fileID: 1478880447584770209, guid: 19d4fe39c64e24ffb1dee8c2a64ed21c, type: 3}
   jinxes: []
   spawnInterval: 5
   duration: 90

@@ -18,9 +18,9 @@ MonoBehaviour:
   interaction: 2
   timeLimit: 4.5
   isLucky: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: -3455589120860975615, guid: 3c159f061ba1fc1ee4213966eb40f9c5, type: 3}
   placeholderColor: {r: 0.55, g: 0.2, b: 0.35, a: 1}
-  label: $7.77
+  label: 
   hint: DRAG a coin in
   lookDuration: 1.2
   mashCount: 3

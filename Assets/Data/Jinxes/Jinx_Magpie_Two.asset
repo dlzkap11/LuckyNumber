@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3
   isLucky: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: -2772710791514184452, guid: e4f68b8a89375565bb5ae5fbbff77f52, type: 3}
   placeholderColor: {r: 0.2, g: 0.25, b: 0.35, a: 1}
-  label: 'MAGPIE
-
-    x2'
+  label: 
   hint: CLICK to call a friend
   lookDuration: 1.2
   mashCount: 3

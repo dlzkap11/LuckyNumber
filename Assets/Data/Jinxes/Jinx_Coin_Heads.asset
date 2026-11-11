@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3
   isLucky: 1
-  sprite: {fileID: 0}
+  sprite: {fileID: 7280945021428140447, guid: 1787fffcdb31c8b87f5a5415e550b767, type: 3}
   placeholderColor: {r: 0.55, g: 0.45, b: 0.15, a: 1}
-  label: 'COIN
-
-    heads'
+  label: 
   hint: CLICK to flip
   lookDuration: 1.2
   mashCount: 3

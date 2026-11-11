@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: 5365389086776176369, guid: fb812476efe6dbf6308cd574bae795d8, type: 3}
   placeholderColor: {r: 0.55, g: 0.45, b: 0.15, a: 1}
-  label: 'COIN
-
-    tails'
+  label: 
   hint: CLICK to flip
   lookDuration: 1.2
   mashCount: 3

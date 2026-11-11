@@ -18,9 +18,9 @@ MonoBehaviour:
   interaction: 0
   timeLimit: 3
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: -7203896400743574374, guid: 025279928cf342e4620b9b55e385e9b4, type: 3}
   placeholderColor: {r: 0.55, g: 0.6, b: 0.75, a: 1}
-  label: ACHOO!
+  label: 
   hint: 'CLICK to say
 
     "bless you"'

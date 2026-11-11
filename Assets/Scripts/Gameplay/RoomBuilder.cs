@@ -41,9 +41,12 @@ public static class RoomBuilder
             }
 
             if (station.props == null) continue;
-            foreach (var prop in station.props)
+            // Props are listed back to front (e.g. building, then its door), so later ones draw on top.
+            for (int k = 0; k < station.props.Length; k++)
             {
-                var sr = Placeholder.Box(room, prop.label, prop.size, prop.color, -50);
+                var prop = station.props[k];
+                int order = -80 + k * 2;
+                var sr = Placeholder.Box(room, prop.label, prop.size, prop.color, order);
                 sr.transform.localPosition = prop.position;
                 if (prop.sprite)
                 {
@@ -53,7 +56,7 @@ public static class RoomBuilder
                     continue;
                 }
                 if (string.IsNullOrEmpty(prop.label)) continue;
-                var label = Placeholder.Label(room, prop.label, 0.26f, Color.Lerp(prop.color, Color.black, 0.55f), -49);
+                var label = Placeholder.Label(room, prop.label, 0.26f, Color.Lerp(prop.color, Color.black, 0.55f), order + 1);
                 label.transform.localPosition = prop.position;
             }
         }

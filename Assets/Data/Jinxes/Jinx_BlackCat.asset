@@ -18,11 +18,9 @@ MonoBehaviour:
   interaction: 2
   timeLimit: 4.5
   isLucky: 0
-  sprite: {fileID: 0}
+  sprite: {fileID: -6812859957554156780, guid: 498864563a1697d931d288bd5dd0ba12, type: 3}
   placeholderColor: {r: 0.12, g: 0.12, b: 0.15, a: 1}
-  label: 'BLACK
-
-    CAT'
+  label: 
   hint: DRAG the yarn away
   lookDuration: 1.2
   mashCount: 3
