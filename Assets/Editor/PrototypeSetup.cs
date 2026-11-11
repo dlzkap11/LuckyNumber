@@ -796,6 +796,7 @@ public static class PrototypeSetup
         art.stamp = Ui("UI_Stamp");
         art.titleHero = Ui("UI_Title_Hero");
         art.titleFairy = Ui("UI_Title_Fairy");
+        art.logo = Ui("UI_Logo");
         EditorUtility.SetDirty(art);
         AssetDatabase.SaveAssets();
         return art;

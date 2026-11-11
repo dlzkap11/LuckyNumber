@@ -147,8 +147,12 @@ public class Protagonist : MonoBehaviour
         ResetPose(position);
         rig.localRotation = Quaternion.Euler(0, 0, 90f); // head to the left, toward the pillow
         SetFace(Asleep);
+        // Snores drift over the title screen, but not over a rules card covering the bedroom.
         snore = DOVirtual.DelayedCall(1.1f, () =>
-                FloatingText.Spawn(transform.position + new Vector3(-0.3f, 1.1f), "z z Z", new Color(0.35f, 0.35f, 0.6f), 0.35f))
+            {
+                if (!GameUI.CardOpen)
+                    FloatingText.Spawn(transform.position + new Vector3(-0.3f, 1.1f), "z z Z", new Color(0.35f, 0.35f, 0.6f), 0.35f);
+            })
             .SetLoops(-1).SetLink(gameObject);
     }
 

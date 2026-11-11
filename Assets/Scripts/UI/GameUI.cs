@@ -40,6 +40,9 @@ public class GameUI : MonoBehaviour
 
     /// <summary>True while a menu card (title, shop, ending) covers the screen; the fairy dims its halo then.</summary>
     public static bool MenuOpen { get; private set; }
+
+    /// <summary>True while a framed card (how-to, shop, ending) hides the world; world text should hold off.</summary>
+    public static bool CardOpen { get; private set; }
     Coroutine messageRoutine;
     int shownClover;
     Tween cloverCount, luckTween;
@@ -48,6 +51,7 @@ public class GameUI : MonoBehaviour
 
     public void Build(Camera cam, Sprite cloverSprite)
     {
+        cloverArt = cloverSprite;
         var canvas = gameObject.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceCamera;
         canvas.worldCamera = cam;
@@ -268,38 +272,173 @@ public class GameUI : MonoBehaviour
 
     // ---------- Panels ----------
 
+    // Title layout: the sleeping human and their bed fill the left of the bedroom, so the logo and the
+    // menu stack in a column on the right.
+    const float TitleColumnX = 470f;
+    const float LogoPixel = 7f;   // canvas units per logo pixel
+    static readonly Color TitleTint = new Color(0.12f, 0.1f, 0.25f, 0.38f);   // pre-dawn blue over the bedroom
+    static readonly Color SecondaryButton = new Color(1f, 0.93f, 0.78f);
+    Sprite cloverArt;
+
+    /// <summary>
+    /// Title screen over the live bedroom (staged by GameManager with the human still asleep): logo, tagline,
+    /// START THE DAY and HOW TO PLAY, with clovers drifting up in the background.
+    /// </summary>
     public void ShowTitle(Action onStart)
     {
-        var p = OpenPanel(new Vector2(1760, 900), -20);
-        var title = MakeText(p, "JINX FAIRY", 120, TextAnchor.MiddleCenter, Mint);
-        AddShadow(title);
-        Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 300), new Vector2(1400, 160));
-        title.rectTransform.DOScale(1.04f, 1.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(title.gameObject);
-        title.rectTransform.localRotation = Quaternion.Euler(0, 0, -2f);
-        title.rectTransform.DORotate(new Vector3(0, 0, 2f), 2.1f)
-            .SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(title.gameObject);
-        // The fairy and her oblivious human flank the title, bobbing out of step.
-        if (Art && Art.titleFairy) TitleCharacter(p, Art.titleFairy, new Vector2(-640, 290), 8f, 0f);
-        if (Art && Art.titleHero) TitleCharacter(p, Art.titleHero, new Vector2(640, 240), 6f, 0.45f);
+        var p = OpenScreen(TitleTint);
 
-        Place(MakeText(p, "Lucky Number jam prototype", 36, TextAnchor.MiddleCenter, Color.white).rectTransform,
-            new Vector2(0.5f, 0.5f), new Vector2(0, 200), new Vector2(1400, 50));
+        // Clovers float up behind everything else on the screen.
+        var drift = (RectTransform)new GameObject("Drift", typeof(RectTransform)).transform;
+        drift.SetParent(p, false);
+        Stretch(drift);
 
-        const string how =
-            "You are the luck fairy (the cursor). Your human has no idea you exist.\n\n" +
-            "A dotted line shows where they are about to look.\n" +
-            "Block the JINX before the line reaches it:  CLICK  /  HOLD  /  DRAG  /  MASH\n\n" +
-            "Do NOT block lucky signs (7:07, heads-up coin, $7.77) - let them be seen.\n" +
-            "Click sparkles for clover, spend it at the Fairy's Rest between time slots.\n" +
-            "Tonight's lottery ticket depends on your luck.";
-        Place(MakeText(p, how, 34, TextAnchor.MiddleCenter, Color.white).rectTransform,
-            new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Vector2(1600, 420));
+        var logo = TitleLogo(p);
+        if (Art && Art.titleFairy) TitleCharacter(p, Art.titleFairy, new Vector2(TitleColumnX - 330, 380), 6f, 0f);
 
-        var start = MakeButton(p, "START THE DAY", () => { Sfx.UI("start"); ClosePanel(); onStart(); });
-        Place((RectTransform)start.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -380), new Vector2(460, 100));
-        start.transform.DOScale(1.05f, 0.7f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
+        var tagline = MakeText(p, "Keep your human lucky, all day long.", 40, TextAnchor.MiddleCenter, Color.white);
+        AddShadow(tagline);
+        Place(tagline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, 20), new Vector2(900, 60));
+
+        bool started = false;
+        Button start = null, howTo = null;
+        start = MakeButton(p, "START THE DAY", () =>
+        {
+            if (started) return;
+            started = true;
+            start.interactable = howTo.interactable = false;
+            Sfx.UI("start");
+            // Fade the title away over the bedroom, then the human wakes up in it.
+            var group = panel.GetComponent<CanvasGroup>();
+            group.DOKill();
+            group.DOFade(0f, 0.35f).SetLink(panel).OnComplete(() => { ClosePanel(); onStart(); });
+        });
+        Place((RectTransform)start.transform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, -110), new Vector2(560, 116));
+        start.GetComponentInChildren<Text>().fontSize = Placeholder.SnapFontSize(48);
+        start.transform.DOScale(1.04f, 0.8f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
+
+        howTo = MakeButton(p, "HOW TO PLAY", () => ShowHowTo(onStart));
+        howTo.image.color = SecondaryButton;
+        Place((RectTransform)howTo.transform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, -240), new Vector2(420, 96));
+
+        var credit = MakeText(p, "Made for the Lucky Number jam", 26, TextAnchor.LowerRight, new Color(1f, 1f, 1f, 0.75f));
+        AddShadow(credit);
+        Place(credit.rectTransform, new Vector2(1, 0), new Vector2(-32, 26), new Vector2(900, 40));
 
         StaggerIn(p);
+        logo.DOScale(1.025f, 1.5f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(logo.gameObject);
+        StartCoroutine(DriftClovers(drift));
+    }
+
+    /// <summary>The pixel logo (or a text fallback), gently tilting inside a holder the stagger-in can move.</summary>
+    RectTransform TitleLogo(RectTransform panelRoot)
+    {
+        var holder = (RectTransform)new GameObject("Logo", typeof(RectTransform)).transform;
+        holder.SetParent(panelRoot, false);
+        RectTransform inner;
+        if (Art && Art.logo)
+        {
+            Place(holder, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, 250), Art.logo.rect.size * LogoPixel);
+            var img = MakeImage(holder, Color.white);
+            img.sprite = Art.logo;
+            inner = img.rectTransform;
+        }
+        else
+        {
+            Place(holder, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, 250), new Vector2(900, 300));
+            var text = MakeText(holder, "JINX\nFAIRY", 140, TextAnchor.MiddleCenter, Mint);
+            AddShadow(text);
+            inner = text.rectTransform;
+        }
+        Stretch(inner);
+        inner.localRotation = Quaternion.Euler(0, 0, -1.5f);
+        inner.DORotate(new Vector3(0, 0, 1.5f), 2.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo)
+            .SetLink(inner.gameObject);
+        return inner;
+    }
+
+    /// <summary>Clover leaves rise and sway across the title until it closes.</summary>
+    IEnumerator DriftClovers(RectTransform layer)
+    {
+        if (!cloverArt) yield break;
+        while (layer)
+        {
+            var img = MakeImage(layer, new Color(1f, 1f, 1f, 0f));
+            img.sprite = cloverArt;
+            var rt = img.rectTransform;
+            float size = cloverArt.rect.width * UnityEngine.Random.Range(2, 4);   // 2-3 canvas units per pixel
+            float x = UnityEngine.Random.Range(-900f, 900f);
+            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(x, -600f), new Vector2(size, size));
+            float time = UnityEngine.Random.Range(7f, 11f);
+            DOTween.Sequence().SetLink(img.gameObject)
+                .Append(rt.DOAnchorPosY(600f, time).SetEase(Ease.Linear))
+                .Join(rt.DOAnchorPosX(x + UnityEngine.Random.Range(-140f, 140f), time).SetEase(Ease.InOutSine))
+                .Join(rt.DORotate(new Vector3(0, 0, UnityEngine.Random.Range(-200f, 200f)), time, RotateMode.FastBeyond360))
+                .Join(img.DOFade(0.55f, 1.5f))
+                .Insert(time - 1.5f, img.DOFade(0f, 1.5f))
+                .OnComplete(() => Destroy(img.gameObject));
+            yield return new WaitForSeconds(UnityEngine.Random.Range(0.6f, 1.2f));
+        }
+    }
+
+    /// <summary>The rules, as a card with an illustrated row per idea. GOT IT goes back to the title.</summary>
+    void ShowHowTo(Action onStart)
+    {
+        var p = OpenPanel(new Vector2(1500, 940), 0);
+        var heading = MakeText(p, "HOW TO PLAY", 78, TextAnchor.MiddleCenter, Mint);
+        AddShadow(heading);
+        Place(heading.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 375), new Vector2(1200, 100));
+
+        HowToRow(p, 240, Art ? Art.titleFairy : null,
+            "You are the luck fairy: the cursor. Your human has no idea you exist.");
+        var gazeRow = HowToRow(p, 100, Art ? Art.titleHero : null,
+            "A dotted line shows where they are about to look.\nBlock the JINX before the line gets there:");
+        VerbChips(p, new Vector2(gazeRow.x, 8));
+        HowToRow(p, -125, cloverArt,
+            "Let LUCKY signs be seen - never block them.\nClick sparkles for clover and spend it at the Fairy's Rest.");
+        HowToRow(p, -262, Art ? Art.iconLuck : null,
+            "The luckier their day, the better tonight's lottery ticket.");
+
+        var back = MakeButton(p, "GOT IT", () => ShowTitle(onStart));
+        Place((RectTransform)back.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -385), new Vector2(360, 100));
+        StaggerIn(p);
+    }
+
+    /// <summary>One rule: an icon on the left and the text beside it. Returns the text's left edge.</summary>
+    static Vector2 HowToRow(RectTransform panelRoot, float y, Sprite icon, string text)
+    {
+        const float IconX = -560f, TextX = -460f;
+        if (icon)
+        {
+            var img = MakeImage(panelRoot, Color.white);
+            img.sprite = icon;
+            img.preserveAspect = true;
+            // Whole canvas units per art pixel, sized so the icon fits a 100-unit slot.
+            float scale = Mathf.Max(1f, Mathf.Floor(100f / Mathf.Max(icon.rect.width, icon.rect.height)));
+            Place(img.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(IconX, y), icon.rect.size * scale);
+        }
+        var t = MakeText(panelRoot, text, 36, TextAnchor.MiddleLeft, Color.white);
+        Place(t.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(TextX + 550f, y), new Vector2(1100, 110));
+        return new Vector2(TextX, y);
+    }
+
+    /// <summary>CLICK / HOLD / DRAG / MASH on chips, coloured like the hints over the jinxes.</summary>
+    static void VerbChips(RectTransform panelRoot, Vector2 left)
+    {
+        var verbs = new[] { "CLICK", "HOLD", "DRAG", "MASH" };
+        var colors = new[]
+        {
+            new Color(0.16f, 0.42f, 0.55f), new Color(0.7f, 0.2f, 0.27f),
+            new Color(0.5f, 0.3f, 0.14f), new Color(0.33f, 0.27f, 0.62f),
+        };
+        for (int i = 0; i < verbs.Length; i++)
+        {
+            var chip = MakeFrame(panelRoot, Art ? Art.chip : null, ChipColor);
+            var rt = chip.rectTransform;
+            Place(rt, new Vector2(0.5f, 0.5f), new Vector2(left.x + 90f + i * 200f, left.y), new Vector2(180, 64));
+            var t = MakeText(chip.transform, verbs[i], 39, TextAnchor.MiddleCenter, colors[i]);
+            Stretch(t.rectTransform);
+        }
     }
 
     /// <summary>
@@ -545,20 +684,27 @@ public class GameUI : MonoBehaviour
     /// </summary>
     RectTransform OpenPanel(Vector2 cardSize, float cardY)
     {
+        bool framed = Art && Art.card;
+        var rt = OpenScreen(framed ? Dim : PanelColor);
+        if (framed)
+        {
+            var card = MakeFrame(rt, Art.card, Color.white);
+            Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cardY), cardSize);
+        }
+        CardOpen = true;
+        return rt;
+    }
+
+    /// <summary>A full-screen menu layer tinted with <paramref name="tint"/>; hides the HUD and blocks the world.</summary>
+    RectTransform OpenScreen(Color tint)
+    {
         ClosePanel();
         hudGroup.SetActive(false);
-        bool framed = Art && Art.card;
-        var img = MakeImage(root, framed ? Dim : PanelColor);
+        var img = MakeImage(root, tint);
         img.raycastTarget = true; // swallow clicks so the world behind is not interactable
         Stretch(img.rectTransform);
         panel = img.gameObject;
         MenuOpen = true;
-
-        if (framed)
-        {
-            var card = MakeFrame(img.transform, Art.card, Color.white);
-            Place(card.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cardY), cardSize);
-        }
 
         var group = panel.AddComponent<CanvasGroup>();
         group.alpha = 0f;
@@ -574,11 +720,11 @@ public class GameUI : MonoBehaviour
             Destroy(panel);
         }
         panel = null;
-        MenuOpen = false;
+        MenuOpen = CardOpen = false;
         hudGroup.SetActive(true);
     }
 
-    void OnDestroy() => MenuOpen = false;
+    void OnDestroy() => MenuOpen = CardOpen = false;
 
     /// <summary>Children of a freshly opened panel drop in one after another.</summary>
     static void StaggerIn(RectTransform panelRoot)

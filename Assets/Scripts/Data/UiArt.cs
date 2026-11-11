@@ -44,6 +44,8 @@ public class UiArt : ScriptableObject
     [Tooltip("The two characters on the title card.")]
     public Sprite titleHero;
     public Sprite titleFairy;
+    [Tooltip("JINX / FAIRY title logo (Tools/Aseprite/title.lua).")]
+    public Sprite logo;
 
     /// <summary>Icon for a time slot's display name (MORNING / COMMUTE / DAYTIME); null for others.</summary>
     public Sprite SlotIcon(string slotName)

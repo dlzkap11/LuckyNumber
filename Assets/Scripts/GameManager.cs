@@ -114,8 +114,23 @@ public class GameManager : MonoBehaviour
     {
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
+        StageTitle();
         Sfx.Music("title");
         ui.ShowTitle(() => StartCoroutine(RunDay()));
+    }
+
+    /// <summary>
+    /// The title plays over the day's first room: the protagonist is still asleep in bed, and
+    /// "START THE DAY" wakes them right there (RunStations reuses the rooms built here).
+    /// </summary>
+    void StageTitle()
+    {
+        if (slots == null || slots.Length == 0 || !slots[0].IsScripted) return;
+        var first = slots[0].stations[0];
+        rooms = RoomBuilder.Build(slots[0]);
+        camRig.position = new Vector3(RoomBuilder.Origin(0).x, 0f, 0f);
+        if (first.action == StationAction.WakeUp) hero.LieDown(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
+        else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
     }
 
     IEnumerator RunDay()
@@ -194,7 +209,7 @@ public class GameManager : MonoBehaviour
     IEnumerator RunStations(TimeSlotData slot)
     {
         var stations = slot.stations;
-        rooms = RoomBuilder.Build(slot);
+        if (!rooms) rooms = RoomBuilder.Build(slot); // the first slot's rooms already stand behind the title
 
         // Clock = time at every station + the walks between them. Each station ends at a fixed point on
         // that clock (not after a fixed duration), so a room that runs long (waking up, a jinx still
