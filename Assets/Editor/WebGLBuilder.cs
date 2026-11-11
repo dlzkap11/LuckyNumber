@@ -16,8 +16,10 @@ public static class WebGLBuilder
     {
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
-        PlayerSettings.defaultWebScreenWidth = 1920;
-        PlayerSettings.defaultWebScreenHeight = 1080;
+        // itch.io embeds the game in a frame of about this size (with a fullscreen button);
+        // a 1920x1080 canvas would be cropped there. The UI and camera scale with the canvas.
+        PlayerSettings.defaultWebScreenWidth = 960;
+        PlayerSettings.defaultWebScreenHeight = 540;
         PlayerSettings.runInBackground = true;
 
         var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();

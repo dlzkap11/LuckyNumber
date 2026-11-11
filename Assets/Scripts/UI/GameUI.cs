@@ -250,7 +250,7 @@ public class GameUI : MonoBehaviour
             "You are the luck fairy (the cursor). Your human has no idea you exist.\n\n" +
             "A dotted line shows where they are about to look.\n" +
             "Block the JINX before the line reaches it:  CLICK  /  HOLD  /  DRAG  /  MASH\n\n" +
-            "Do NOT block lucky signs (11:11, heads-up coin, $7.77) - let them be seen.\n" +
+            "Do NOT block lucky signs (7:07, heads-up coin, $7.77) - let them be seen.\n" +
             "Click sparkles for clover, spend it at the Fairy's Rest between time slots.\n" +
             "Tonight's lottery ticket depends on your luck.";
         Place(MakeText(p, how, 34, TextAnchor.MiddleCenter, Color.white).rectTransform,

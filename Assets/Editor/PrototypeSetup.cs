@@ -189,7 +189,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Entryway"),
                 heroSpot = new Vector2(0.6f, -2.3f), exitSpot = new Vector2(5.6f, -2.3f),
                 duration = 16f, spawnInterval = 5f,
-                jinxes = new[] { At(umbrella, -5.0f, -1.3f), At(shoeDown, 5.6f, 2.8f), At(shoeUp, 5.6f, 2.8f) },
+                jinxes = new[] { At(umbrella, -5.0f, -1.3f), At(shoeDown, 5.6f, 2.5f), At(shoeUp, 5.6f, 2.5f) },  // just above the door, hint clear of the HUD
                 props = new[]
                 {
                     Prop("DOOR", 5.6f, -1.4f, 2.8f, 5.6f, new Color(0.5f, 0.32f, 0.2f), "Prop_Front_Door"),
