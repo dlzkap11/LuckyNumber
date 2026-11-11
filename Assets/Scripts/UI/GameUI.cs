@@ -26,7 +26,9 @@ public class GameUI : MonoBehaviour
     // Small HUD icons are drawn at 4 canvas units per art pixel (an exact 4 screen px at 1080p).
     const float IconPixel = 4f;
     const float SlotIconShift = 32f;   // (left 104 - right 40) / 2
-    const float ShopFaceLift = -3f;    // icon slot offset from the frame centre, lined up with the label text
+    // UI_Button has a 1 px outline on top but outline + 2 px shade at the bottom: content is centred on the
+    // face above the shade, which sits ButtonShade / 2 above the frame's centre.
+    const float ButtonShade = 2f * ArtPixel;
 
     // Lottery ticket on the ending: 6 canvas units per ticket pixel, cells at ticket x 40.5 / 64.5 / 88.5.
     const float TicketY = 330f;
@@ -372,14 +374,15 @@ public class GameUI : MonoBehaviour
                 wallet.rectTransform.DOPunchScale(Vector3.one * 0.2f, 0.25f, 6, 0.6f).SetLink(wallet.gameObject);
             });
             Place((RectTransform)buttons[i].transform, new Vector2(0.5f, 0.5f),
-                new Vector2(0, 190 - i * 110), new Vector2(1100, 90));
+                new Vector2(0, 190 - i * 115), new Vector2(1100, 100));
             var upgradeIcon = Art ? Art.UpgradeIcon(u.id) : null;
             if (upgradeIcon)
             {
-                // A dark icon slot at the button's left, level with the label text; the label moves right of it.
+                // A dark icon slot at the button's left, centred on the face (clear of the bottom shade);
+                // the label moves right of it.
                 var label = buttons[i].GetComponentInChildren<Text>().rectTransform;
                 var slot = MakeFrame(buttons[i].transform, Art.chip, new Color(0.24f, 0.22f, 0.32f));
-                Place(slot.rectTransform, new Vector2(0, 0.5f), new Vector2(14, ShopFaceLift), new Vector2(64, 64));
+                Place(slot.rectTransform, new Vector2(0, 0.5f), new Vector2(16, ButtonShade / 2f), new Vector2(64, 64));
                 var icon = MakeImage(slot.transform, Color.white);
                 icon.sprite = upgradeIcon;
                 Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, upgradeIcon.rect.size * 3f);
@@ -672,6 +675,8 @@ public class GameUI : MonoBehaviour
         img.gameObject.AddComponent<ButtonJuice>();
         var t = MakeText(img.transform, label, 34, TextAnchor.MiddleCenter, Ink);
         Stretch(t.rectTransform);
+        // Centre the label on the raised face, not on the face plus its bottom shade.
+        if (Art && Art.button) t.rectTransform.offsetMin = new Vector2(0, ButtonShade);
         return b;
     }
 }
