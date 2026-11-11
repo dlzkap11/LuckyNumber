@@ -50,10 +50,19 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
 
     protected override void OnInit()
     {
-        cover = Placeholder.Box(Visual, "Cover", BodySize * 1.08f, new Color(0.98f, 0.85f, 0.45f), 12);
+        var art = InteractionArt.Current;
+        if (art && art.cover)
+        {
+            // The fairy's glowing hand.
+            cover = Placeholder.Shape(Visual, "Cover", art.cover, Vector2.one, Color.white, 12);
+        }
+        else
+        {
+            cover = Placeholder.Box(Visual, "Cover", BodySize * 1.08f, new Color(0.98f, 0.85f, 0.45f), 12);
+            var t = Placeholder.Label(cover.transform, "COVERED", 0.26f, new Color(0.3f, 0.2f, 0.05f), 13);
+            t.transform.localScale = new Vector3(1f / cover.transform.localScale.x, 1f / cover.transform.localScale.y, 1);
+        }
         coverScale = cover.transform.localScale;
-        var t = Placeholder.Label(cover.transform, "COVERED", 0.26f, new Color(0.3f, 0.2f, 0.05f), 13);
-        t.transform.localScale = new Vector3(1f / coverScale.x, 1f / coverScale.y, 1);
         cover.gameObject.SetActive(false);
     }
 
@@ -135,8 +144,14 @@ public class DragBlock : JinxBlock
             go.transform.position = transform.position + Vector3.left * Offset;
             var art = new GameObject("Art").transform;
             art.SetParent(go.transform, false);
-            Placeholder.Dot(art, "Body", 0.85f, new Color(0.95f, 0.75f, 0.2f), 20);
-            Placeholder.Label(art, Data.dragLabel, 0.2f, new Color(0.2f, 0.15f, 0.05f), 21);
+            var handleArt = InteractionArt.Current ? InteractionArt.Current.Handle(Data.dragLabel) : null;
+            if (handleArt)
+                Placeholder.Shape(art, "Body", handleArt, Vector2.one, Color.white, 20);
+            else
+            {
+                Placeholder.Dot(art, "Body", 0.85f, new Color(0.95f, 0.75f, 0.2f), 20);
+                Placeholder.Label(art, Data.dragLabel, 0.2f, new Color(0.2f, 0.15f, 0.05f), 21);
+            }
             go.AddComponent<CircleCollider2D>().radius = 0.5f;
             go.AddComponent<DragHandle>().Owner = this;
             extras.Add(go);
@@ -164,10 +179,13 @@ public class DragBlock : JinxBlock
             zone.transform.position = dropPoint;
             zoneVisual = new GameObject("Art").transform;
             zoneVisual.SetParent(zone.transform, false);
-            var outline = Placeholder.Box(zoneVisual, "Outline", new Vector2(1.1f, 1.1f), new Color(1f, 1f, 1f, 0.35f), 5);
+            var zoneArt = InteractionArt.Current ? InteractionArt.Current.dropZone : null;
+            var outline = zoneArt
+                ? Placeholder.Shape(zoneVisual, "Outline", zoneArt, Vector2.one, Color.white, 5)
+                : Placeholder.Box(zoneVisual, "Outline", new Vector2(1.1f, 1.1f), new Color(1f, 1f, 1f, 0.35f), 5);
             if (!string.IsNullOrEmpty(Data.dropLabel))
                 LabelChip.Create(zoneVisual, Data.dropLabel, 0.2f, new Color(0.17f, 0.14f, 0.2f), new Color(0.85f, 0.95f, 0.7f), 6);
-            outline.DOFade(0.12f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(zone);
+            outline.DOFade(zoneArt ? 0.45f : 0.12f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(zone);
             extras.Add(zone);
         }
     }

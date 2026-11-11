@@ -60,7 +60,10 @@ public abstract class JinxBlock : MonoBehaviour
         }
         if (highlightLucky && data.isLucky)
         {
-            var outline = Placeholder.Box(visual, "LuckyOutline", BodySize + new Vector2(0.22f, 0.22f), new Color(0.3f, 0.9f, 0.35f), 9);
+            var auraArt = InteractionArt.Current ? InteractionArt.Current.luckyAura : null;
+            var outline = auraArt
+                ? Placeholder.Shape(visual, "LuckyOutline", auraArt, Vector2.one, Color.white, 9)
+                : Placeholder.Box(visual, "LuckyOutline", BodySize + new Vector2(0.22f, 0.22f), new Color(0.3f, 0.9f, 0.35f), 9);
             outline.DOFade(0.35f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
         }
 

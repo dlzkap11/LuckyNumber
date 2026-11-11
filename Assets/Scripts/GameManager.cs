@@ -26,6 +26,8 @@ public class GameManager : MonoBehaviour
     public ProtagonistArt heroArt;
     [Tooltip("Fairy cursor sprites (Assets/Data/FairyArt.asset). Optional: placeholder dots are used when empty.")]
     public FairyArt fairyArt;
+    [Tooltip("Cover hand, drag handles, drop zone, lucky aura, gaze dot (Assets/Data/InteractionArt.asset). Optional.")]
+    public InteractionArt interactionArt;
     [Tooltip("Pixel font and UI frames (Assets/Data/UiArt.asset). Optional: built-in font and flat boxes when empty.")]
     public UiArt uiArt;
 
@@ -101,6 +103,7 @@ public class GameManager : MonoBehaviour
         ui.Build(cam, cloverSprite);
         sparkles = new GameObject("Sparkles").AddComponent<SparkleSpawner>();
         sparkles.enabled = false;
+        InteractionArt.Current = interactionArt;
         fairy = FairyCursor.Create(fairyArt);
     }
 

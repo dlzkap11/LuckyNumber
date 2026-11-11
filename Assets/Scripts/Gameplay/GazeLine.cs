@@ -31,11 +31,16 @@ public class GazeLine : MonoBehaviour
         int count = Mathf.FloorToInt(length / Spacing);
         var color = Color.Lerp(new Color(1f, 1f, 1f, 0.9f), new Color(1f, 0.25f, 0.2f, 1f), t * t);
 
+        var dotArt = InteractionArt.Current ? InteractionArt.Current.gazeDot : null;
         while (dots.Count < count)
         {
-            var dot = Placeholder.Dot(transform, "GazeDot", DotSize, color, 50);
+            // A white pixel dot (tinted below) at its native size, or a soft placeholder circle.
+            var dot = dotArt
+                ? Placeholder.Shape(transform, "GazeDot", dotArt, Vector2.one, color, 50)
+                : Placeholder.Dot(transform, "GazeDot", DotSize, color, 50);
+            float size = dotArt ? 1f : DotSize;
             dot.transform.localScale = Vector3.zero;
-            dot.transform.DOScale(DotSize, 0.18f).SetEase(Ease.OutBack).SetLink(dot.gameObject);
+            dot.transform.DOScale(size, 0.18f).SetEase(Ease.OutBack).SetLink(dot.gameObject);
             dots.Add(dot);
         }
 
