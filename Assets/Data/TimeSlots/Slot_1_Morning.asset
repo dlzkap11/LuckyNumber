@@ -29,10 +29,13 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: 14a16389692c10743b44f6b451989451, type: 2}
       position: {x: 1.6, y: -1.75}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: 7ed805da319049a40bd6285a66f7856d, type: 2}
       position: {x: 5.8, y: 1.2}
+      fromDay: 2
     - jinx: {fileID: 11400000, guid: c0d5e6b389dcd8d48be334414affe41a, type: 2}
       position: {x: 1.6, y: -1.75}
+      fromDay: 1
     props:
     - label: WINDOW
       position: {x: -4.5, y: 2}
@@ -61,10 +64,13 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: 8c21cb910e149714c881b32ddc1bcd19, type: 2}
       position: {x: 4, y: 0.2}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: 8c6875a8280719f40a39227c25a14f24, type: 2}
       position: {x: -4.6, y: 2.2}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: fb7b6766d49ec914c99be749a59dde51, type: 2}
       position: {x: -4.6, y: 2.2}
+      fromDay: 2
     props:
     - label: MIRROR
       position: {x: 4, y: 0.2}
@@ -98,10 +104,13 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: 2a478a67813a27a4b83be8ddf44601db, type: 2}
       position: {x: 2.4, y: -1.9}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: 34329a3078e5a7d47941d50ecb91837a, type: 2}
       position: {x: 6.6, y: -1.9}
+      fromDay: 2
     - jinx: {fileID: 11400000, guid: 729608b8676633440b21595d53eeef36, type: 2}
       position: {x: 4.5, y: -1.9}
+      fromDay: 1
     props:
     - label: FRIDGE
       position: {x: -7.6, y: -1.6}
@@ -130,10 +139,13 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: 6d0687ce24e43b84f87e777014ee1aaa, type: 2}
       position: {x: -5, y: -1.3}
+      fromDay: 2
     - jinx: {fileID: 11400000, guid: cfdaef732eee49c4e9426a111b1bc308, type: 2}
       position: {x: 5.6, y: 2.5}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: dc69bd236d02f27478d7f99244fa82fb, type: 2}
       position: {x: 5.6, y: 2.5}
+      fromDay: 1
     props:
     - label: DOOR
       position: {x: 5.6, y: -1.4}

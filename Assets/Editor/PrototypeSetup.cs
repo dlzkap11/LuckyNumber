@@ -156,7 +156,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Bedroom"),
                 startSpot = new Vector2(-6.0f, -2.2f), heroSpot = new Vector2(-1.3f, -2.3f),
                 duration = 20f, spawnInterval = 5f,
-                jinxes = new[] { At(phone644, 1.6f, -1.75f), At(calendar, 5.8f, 1.2f), At(phone707, 1.6f, -1.75f) },
+                jinxes = new[] { At(phone644, 1.6f, -1.75f), At(calendar, 5.8f, 1.2f, 2), At(phone707, 1.6f, -1.75f) },
                 props = new[]
                 {
                     Prop("WINDOW", -4.5f, 2.0f, 3.2f, 2.4f, glass, "Prop_Bedroom_Window"),
@@ -170,7 +170,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Bathroom"),
                 heroSpot = new Vector2(2.0f, -2.3f),
                 duration = 18f, spawnInterval = 5f,
-                jinxes = new[] { At(mirror, 4.0f, 0.2f), At(clock744, -4.6f, 2.2f), At(clock711, -4.6f, 2.2f) },
+                jinxes = new[] { At(mirror, 4.0f, 0.2f), At(clock744, -4.6f, 2.2f), At(clock711, -4.6f, 2.2f, 2) },
                 props = new[]
                 {
                     Prop("MIRROR", 4.0f, 0.2f, 2.6f, 3.0f, new Color(0.75f, 0.82f, 0.88f), "Prop_Bath_Mirror"),
@@ -185,7 +185,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Kitchen"),
                 heroSpot = new Vector2(-0.3f, -2.3f),
                 duration = 20f, spawnInterval = 5f,
-                jinxes = new[] { At(salt, 2.4f, -1.9f), At(knives, 6.6f, -1.9f), At(coffee, 4.5f, -1.9f) },
+                jinxes = new[] { At(salt, 2.4f, -1.9f), At(knives, 6.6f, -1.9f, 2), At(coffee, 4.5f, -1.9f) },
                 props = new[]
                 {
                     Prop("FRIDGE", -7.6f, -1.6f, 2.2f, 5.2f, new Color(0.86f, 0.89f, 0.92f), "Prop_Fridge"),
@@ -199,7 +199,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Entryway"),
                 heroSpot = new Vector2(0.6f, -2.3f), exitSpot = new Vector2(5.6f, -2.3f),
                 duration = 16f, spawnInterval = 5f,
-                jinxes = new[] { At(umbrella, -5.0f, -1.3f), At(shoeDown, 5.6f, 2.5f), At(shoeUp, 5.6f, 2.5f) },  // just above the door, hint clear of the HUD
+                jinxes = new[] { At(umbrella, -5.0f, -1.3f, 2), At(shoeDown, 5.6f, 2.5f), At(shoeUp, 5.6f, 2.5f) },  // just above the door, hint clear of the HUD
                 props = new[]
                 {
                     Prop("DOOR", 5.6f, -1.4f, 2.8f, 5.6f, new Color(0.5f, 0.32f, 0.2f), "Prop_Front_Door"),
@@ -288,7 +288,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Alley"),
                 startSpot = new Vector2(-11f, -2.3f), heroSpot = new Vector2(-3.5f, -2.3f),
                 duration = 19f, spawnInterval = 5f,
-                jinxes = new[] { At(cat, 2.5f, -3.3f), At(magpie, 4.5f, 2.4f), At(magpies, 4.5f, 2.4f) },
+                jinxes = new[] { At(cat, 2.5f, -3.3f), At(magpie, 4.5f, 2.4f), At(magpies, 4.5f, 2.4f, 2) },
                 props = new[]
                 {
                     Prop("POLE", 7.5f, -0.5f, 0.4f, 7.4f, new Color(0.45f, 0.38f, 0.3f), "Prop_Pole"),
@@ -316,7 +316,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_BusStop"),
                 heroSpot = new Vector2(-2.5f, -2.3f),
                 duration = 19f, spawnInterval = 5f,
-                jinxes = new[] { At(bus44, 4.8f, -0.1f), At(magpie, -6.5f, 2.4f), At(bus77, 4.8f, -0.1f) },
+                jinxes = new[] { At(bus44, 4.8f, -0.1f), At(magpie, -6.5f, 2.4f, 2), At(bus77, 4.8f, -0.1f) },
                 props = new[]
                 {
                     Prop("BUS", 5.2f, -1.3f, 8.4f, 5.4f, new Color(0.3f, 0.65f, 0.45f), "Prop_Bus"),
@@ -431,7 +431,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Lobby"),
                 startSpot = new Vector2(-11f, -2.3f), heroSpot = new Vector2(-2.5f, -2.3f),
                 duration = 18f, spawnInterval = 4.5f,
-                jinxes = new[] { At(floor13, 3.2f, -0.6f), At(floor4, 3.2f, -0.6f), At(floor7, 3.2f, -0.6f) },
+                jinxes = new[] { At(floor13, 3.2f, -0.6f), At(floor4, 3.2f, -0.6f, 2), At(floor7, 3.2f, -0.6f) },
                 props = new[]
                 {
                     Prop("ELEVATOR", 4.7f, -1.4f, 6.4f, 5.6f, metal, "Prop_Elevator"),
@@ -445,7 +445,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Office"),
                 heroSpot = new Vector2(-0.6f, -2.3f),
                 duration = 21f, spawnInterval = 4f,
-                jinxes = new[] { At(knock, 4.8f, -2.0f), At(redPen, 1.3f, -2.0f), At(luckyCat, 6.5f, 2.2f) },
+                jinxes = new[] { At(knock, 4.8f, -2.0f), At(redPen, 1.3f, -2.0f, 2), At(luckyCat, 6.5f, 2.2f) },
                 props = new[]
                 {
                     Prop("WINDOW", -5.5f, 2.0f, 3.4f, 2.4f, new Color(0.72f, 0.86f, 1f), "Prop_Office_Window"),
@@ -460,7 +460,7 @@ public static class PrototypeSetup
                 background = SlotArt("Room_BreakRoom"),
                 heroSpot = new Vector2(-1.5f, -2.3f),
                 duration = 21f, spawnInterval = 4f,
-                jinxes = new[] { At(vend666, 5.0f, 0.2f), At(sneeze, -6.2f, -0.4f), At(vend777, 5.0f, 0.2f) },
+                jinxes = new[] { At(vend666, 5.0f, 0.2f), At(sneeze, -6.2f, -0.4f, 2), At(vend777, 5.0f, 0.2f) },
                 props = new[]
                 {
                     Prop("VENDING", 5.0f, -1.0f, 3.2f, 6.2f, new Color(0.75f, 0.3f, 0.35f), "Prop_Vending"),
@@ -488,7 +488,9 @@ public static class PrototypeSetup
             "Maybe I should buy a lottery ticket.", stations, new JinxData[0]);
     }
 
-    static StationJinx At(JinxData jinx, float x, float y) => new StationJinx { jinx = jinx, position = new Vector2(x, y) };
+    /// <param name="fromDay">First day of the week it can appear (1 = Monday, 2 = Wednesday, 3 = Friday).</param>
+    static StationJinx At(JinxData jinx, float x, float y, int fromDay = 1) =>
+        new StationJinx { jinx = jinx, position = new Vector2(x, y), fromDay = fromDay };
 
     static PropBox Prop(string label, float x, float y, float w, float h, Color color) =>
         new PropBox { label = label, position = new Vector2(x, y), size = new Vector2(w, h), color = color };

@@ -29,10 +29,13 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: d17e2893eff649949b370bcde2667448, type: 2}
       position: {x: 2.5, y: -3.3}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: cec93503e117e0b4281b7890475bbd7e, type: 2}
       position: {x: 4.5, y: 2.4}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: 25e7b0fe5c41d3943a4fc23df65a6d7a, type: 2}
       position: {x: 4.5, y: 2.4}
+      fromDay: 2
     props:
     - label: POLE
       position: {x: 7.5, y: -0.5}
@@ -61,10 +64,13 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: d2cf08fb6a9891f47ac4c35632c8f51b, type: 2}
       position: {x: 1, y: -1.4}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: 6d642e1e6eade8d438ebc4bfa0a852eb, type: 2}
       position: {x: 4.5, y: -3.5}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: ec742b882aa153f489af5d520e6818f5, type: 2}
       position: {x: 4.5, y: -3.5}
+      fromDay: 1
     props:
     - label: SCAFFOLD
       position: {x: 2.5, y: -0.45}
@@ -93,10 +99,13 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: 835c99f22931dc84a886f7723fab161d, type: 2}
       position: {x: 4.8, y: -0.1}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: cec93503e117e0b4281b7890475bbd7e, type: 2}
       position: {x: -6.5, y: 2.4}
+      fromDay: 2
     - jinx: {fileID: 11400000, guid: bf9674ea45daa774c894ac75371dd178, type: 2}
       position: {x: 4.8, y: -0.1}
+      fromDay: 1
     props:
     - label: BUS
       position: {x: 5.2, y: -1.3}
@@ -125,8 +134,10 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: f71cd6f0308d365419c967e6ace41c72, type: 2}
       position: {x: 1.8, y: -3.5}
+      fromDay: 1
     - jinx: {fileID: 11400000, guid: 10e317244f176904aa91c09884e2f752, type: 2}
       position: {x: -6.8, y: -2.2}
+      fromDay: 1
     props:
     - label: 
       position: {x: 4.5, y: 0.6}

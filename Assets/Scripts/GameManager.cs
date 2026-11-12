@@ -11,13 +11,54 @@ public class Upgrade
     public bool owned;
 }
 
-/// <summary>Owns clover, luck, upgrades and the flow of the day: slots -> fairy's rest -> lottery.</summary>
+/// <summary>One day of the week: how much harder it is than Monday.</summary>
+[System.Serializable]
+public class DayRule
+{
+    public string name;       // "MONDAY"
+    public string shortName;  // "MON", shown in the HUD
+    [TextArea] public string intro;
+    [Tooltip("Multiplies every jinx's time limit (lower = the gaze arrives sooner).")]
+    public float gazeScale = 1f;
+    [Tooltip("Multiplies the time between jinxes (lower = more of them).")]
+    public float intervalScale = 1f;
+    [Tooltip("Extra jinxes allowed on screen at once.")]
+    public int extraConcurrent;
+}
+
+/// <summary>
+/// Owns clover, luck, upgrades and the flow of the week: each day is slots -> fairy's rest -> a nightly
+/// lottery, and Friday night draws the week's big ticket from the luck of all three days.
+/// </summary>
 public class GameManager : MonoBehaviour
 {
     public static GameManager I { get; private set; }
 
     [Header("Day")]
     public TimeSlotData[] slots;
+
+    [Header("Week")]
+    [Tooltip("The days played in order. Clover and upgrades carry over; luck starts at 50% each morning.")]
+    public DayRule[] days =
+    {
+        new DayRule
+        {
+            name = "MONDAY", shortName = "MON",
+            intro = "Just an ordinary Monday.",
+        },
+        new DayRule
+        {
+            name = "WEDNESDAY", shortName = "WED",
+            intro = "Midweek. Everything moves a little faster,\nand new jinxes start turning up.",
+            gazeScale = 0.88f, intervalScale = 0.85f,
+        },
+        new DayRule
+        {
+            name = "FRIDAY THE 13TH", shortName = "FRI 13",
+            intro = "The unluckiest day of the year.\nFaster gazes, more jinxes at once.\nTonight's ticket is the big one.",
+            gazeScale = 0.78f, intervalScale = 0.75f, extraConcurrent = 1,
+        },
+    };
 
     [Header("Art")]
     [Tooltip("Clover icon (Assets/Art/Aseprite/Clover.aseprite). Optional: placeholders are used when empty.")]
@@ -72,17 +113,26 @@ public class GameManager : MonoBehaviour
     SpriteRenderer backdrop;
     Transform rooms;
 
-    int good, total, blocked, missed;
+    int good, total, blocked, missed;              // this day
+    int weekGood, weekTotal;                       // all days so far
+    readonly List<string> dayGrades = new List<string>();
+    int day;                                       // index into days
     bool charmAvailable;
     bool shopOpen;
+
+    DayRule Today => days != null && days.Length > 0 ? days[Mathf.Clamp(day, 0, days.Length - 1)] : new DayRule { name = "", shortName = "" };
+    bool LastDay => days == null || day >= days.Length - 1;
 
     // Slot clock shown in the HUD. Runs in Update so walking and waiting count too.
     bool clockRunning;
     float clockLeft;
     string clockSlot, clockPlace;
 
-    /// <summary>Luck index in percent. Starts at 50% and converges on the share of correct calls.</summary>
+    /// <summary>Today's luck in percent. Starts at 50% each morning and converges on the share of correct calls.</summary>
     public float Luck => (good + 2f) / (total + 4f) * 100f;
+
+    /// <summary>The whole week's luck, for Friday night's big draw.</summary>
+    float WeekLuck => (weekGood + 2f) / (weekTotal + 4f) * 100f;
 
     bool Owns(string id) => Upgrades.Find(u => u.id == id).owned;
 
@@ -112,11 +162,63 @@ public class GameManager : MonoBehaviour
 
     void Start()
     {
+        Codex.BeginRun();
+        ui.CodexPages = BuildCodexPages();
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
         StageTitle();
         Sfx.Music("title");
-        ui.ShowTitle(() => StartCoroutine(RunDay()));
+        ui.ShowTitle(() => StartCoroutine(RunWeek()));
+    }
+
+    /// <summary>The jinx book's tabs: one per time slot, listing every jinx that slot can show.</summary>
+    CodexPage[] BuildCodexPages()
+    {
+        var pages = new List<CodexPage>();
+        if (slots == null) return pages.ToArray();
+        foreach (var slot in slots)
+        {
+            var page = new CodexPage { title = slot.displayName };
+            void Add(JinxData j) { if (j && !page.entries.Contains(j)) page.entries.Add(j); }
+            if (slot.IsScripted)
+                foreach (var station in slot.stations)
+                    if (station.jinxes != null)
+                        foreach (var e in station.jinxes) Add(e.jinx);
+            if (slot.jinxes != null)
+                foreach (var j in slot.jinxes) Add(j);
+            if (page.entries.Count > 0) pages.Add(page);
+        }
+        return pages.ToArray();
+    }
+
+    /// <summary>Monday to Friday: each day, then its lottery night. The last night ends the run.</summary>
+    IEnumerator RunWeek()
+    {
+        int dayCount = days != null && days.Length > 0 ? days.Length : 1;
+        for (day = 0; day < dayCount; day++)
+        {
+            if (day > 0)
+            {
+                // A new morning: the human is back in bed behind the day's card.
+                StageTitle();
+                Sfx.Music("title");
+                bool go = false;
+                ui.ShowDayIntro(day + 1, dayCount, Today.name, Today.intro, () => go = true);
+                yield return new WaitUntil(() => go);
+            }
+
+            good = total = blocked = missed = 0;
+            encountered.Clear();
+            int bookBefore = Codex.NewThisRun.Count;
+            RefreshHud();
+
+            yield return RunDay();
+
+            bool next = false;
+            ShowNight(Codex.NewThisRun.Count - bookBefore, () => next = true);
+            if (LastDay) yield break; // PLAY AGAIN reloads the scene
+            yield return new WaitUntil(() => next);
+        }
     }
 
     /// <summary>
@@ -146,7 +248,6 @@ public class GameManager : MonoBehaviour
                 yield return new WaitUntil(() => !shopOpen);
             }
         }
-        ShowEnding();
     }
 
     void Update()
@@ -158,7 +259,7 @@ public class GameManager : MonoBehaviour
 
     void StartClock(TimeSlotData slot, string place, float seconds)
     {
-        clockSlot = slot.displayName;
+        clockSlot = $"{Today.shortName} {slot.displayName}".Trim();
         clockPlace = place;
         clockLeft = seconds;
         clockRunning = true;
@@ -185,7 +286,7 @@ public class GameManager : MonoBehaviour
     /// <summary>Free mode: jinxes from the slot's list appear at random spots on one screen.</summary>
     IEnumerator RunFree(TimeSlotData slot)
     {
-        ui.ShowMessage($"{slot.displayName} - {slot.place}", 2f);
+        ui.ShowMessage($"{Today.name} - {slot.displayName}".TrimStart(' ', '-'), 2f);
         StartClock(slot, slot.place, slot.duration);
 
         float spawnTimer = 2.5f;
@@ -195,8 +296,8 @@ public class GameManager : MonoBehaviour
             spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f)
             {
-                spawnTimer = slot.spawnInterval * Random.Range(0.85f, 1.15f);
-                while (active.Count < slot.maxConcurrent && SpawnFree(slot, spawned)) spawned++;
+                spawnTimer = slot.spawnInterval * Today.intervalScale * Random.Range(0.85f, 1.15f);
+                while (active.Count < MaxOnScreen(slot) && SpawnFree(slot, spawned)) spawned++;
             }
             yield return null;
         }
@@ -232,7 +333,7 @@ public class GameManager : MonoBehaviour
         else if (WalksIn(first)) hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
         else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
 
-        ui.ShowMessage($"{slot.displayName} - {slot.place}", 2f);
+        ui.ShowMessage($"{Today.name} - {slot.displayName}".TrimStart(' ', '-'), 2f);
         yield return new WaitForSeconds(1.2f);
         StartClock(slot, first.name, planned);
 
@@ -270,8 +371,8 @@ public class GameManager : MonoBehaviour
                 spawnTimer -= Time.deltaTime;
                 if (spawnTimer <= 0f)
                 {
-                    spawnTimer = station.spawnInterval * Random.Range(0.85f, 1.15f);
-                    while (active.Count < slot.maxConcurrent && SpawnStation(station, origin, spawned)) spawned++;
+                    spawnTimer = station.spawnInterval * Today.intervalScale * Random.Range(0.85f, 1.15f);
+                    while (active.Count < MaxOnScreen(slot) && SpawnStation(station, origin, spawned)) spawned++;
                 }
                 yield return null;
             }
@@ -339,8 +440,10 @@ public class GameManager : MonoBehaviour
     /// <summary>A jinx that belongs to this room, at its own spot (e.g. the phone on the nightstand).</summary>
     bool SpawnStation(Station station, Vector3 origin, int index)
     {
-        var entries = station.jinxes;
-        if (entries == null || entries.Length == 0) return false;
+        if (station.jinxes == null) return false;
+        // Only the jinxes this room has unlocked by today (new ones join on later days).
+        var entries = System.Array.FindAll(station.jinxes, e => e != null && e.fromDay <= day + 1);
+        if (entries.Length == 0) return false;
 
         StationJinx entry = index < entries.Length ? entries[index] : null;
         for (int tries = 0; tries < 10 && (entry == null || active.Exists(a => a.Data == entry.jinx)); tries++)
@@ -370,14 +473,19 @@ public class GameManager : MonoBehaviour
             default: block = go.AddComponent<ClickBlock>(); break;
         }
 
-        float limit = data.timeLimit + (Owns("wings") ? swiftWingsBonus : 0f);
+        float limit = data.timeLimit * Today.gazeScale + (Owns("wings") ? swiftWingsBonus : 0f);
         block.AnchorIndex = anchor;
         block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), Owns("eye"));
         block.Resolved += OnResolved;
 
         active.Add(block);
         if (!encountered.Contains(data)) encountered.Add(data);
+        if (Codex.Discover(data))
+            FloatingText.Spawn(position + Vector3.up * 1.9f, "NEW in the jinx book!", new Color(0.85f, 0.65f, 0.1f), 0.3f);
     }
+
+    /// <summary>How many jinxes the slot allows at once today.</summary>
+    int MaxOnScreen(TimeSlotData slot) => slot.maxConcurrent + Today.extraConcurrent;
 
     void OnResolved(JinxBlock block, bool blockedByPlayer)
     {
@@ -477,26 +585,66 @@ public class GameManager : MonoBehaviour
         ui.SetLuck(Luck);
     }
 
-    void ShowEnding()
+    /// <summary>
+    /// The lottery at the end of a day. Monday and Wednesday draw on that day's luck and lead to the next
+    /// morning; Friday night is the week's big draw, on the luck of all three days, and ends the run.
+    /// </summary>
+    void ShowNight(int newInBook, System.Action onNextDay)
     {
-        float luck = Luck;
-        string grade, numbers, line;
-        if (luck >= gradeS) { grade = "S"; numbers = "777"; line = "JACKPOT!!!"; }
-        else if (luck >= gradeA) { grade = "A"; numbers = "773"; line = "A small win. \"Lucky day.\""; }
-        else if (luck >= gradeB) { grade = "B"; numbers = "295"; line = "Nothing. \"Not a bad day, though.\""; }
-        else { grade = "C"; numbers = "666"; line = "...oh no."; }
+        weekGood += good;
+        weekTotal += total;
 
-        var codex = new System.Text.StringBuilder();
+        float dayLuck = Luck;
+        string dayGrade = GradeFor(dayLuck);
+        dayGrades.Add(dayGrade);
+
+        bool final = LastDay;
+        float luck = final ? WeekLuck : dayLuck;
+        string grade = final ? GradeFor(luck) : dayGrade;
+        string numbers, line;
+        switch (grade)
+        {
+            case "S": numbers = "777"; line = final ? "THE WEEK'S JACKPOT!!!" : "JACKPOT!!!"; break;
+            case "A": numbers = "773"; line = final ? "A lucky week. \"Not bad at all.\"" : "A small win. \"Lucky day.\""; break;
+            case "B": numbers = "295"; line = final ? "Nothing. \"Still, I made it through Friday the 13th.\"" : "Nothing. \"Not a bad day, though.\""; break;
+            default: numbers = "666"; line = final ? "...what a week." : "...oh no."; break;
+        }
+
+        var list = new System.Text.StringBuilder();
         foreach (var j in encountered)
-            codex.AppendLine($"{(j.isLucky ? "[LUCKY] " : "")}{j.displayName} ({j.origin}) - {j.codexLine}");
+            list.AppendLine($"{(j.isLucky ? "[LUCKY] " : "")}{j.displayName} ({j.origin}) - {j.codexLine}");
+
+        var pages = ui.CodexPages;
+        int bookTotal = 0;
+        var all = new List<JinxData>();
+        foreach (var page in pages) foreach (var j in page.entries) if (!all.Contains(j)) all.Add(j);
+        bookTotal = all.Count;
+        string book = $"Jinx book {Codex.CountFound(all)}/{bookTotal}" + (newInBook > 0 ? $" (+{newInBook} new)" : "");
+
+        string stats = final
+            ? $"Week: {string.Join(" / ", dayGrades)}   Week luck {luck:0}%"
+            : $"{Today.name}   Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
 
         Sfx.Music("ending");
-        string stats = $"Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
-        ui.ShowEnding(numbers, line, stats, codex.ToString(), grade,
-            () =>
+        string button;
+        System.Action onButton;
+        if (final)
+        {
+            button = "PLAY AGAIN";
+            onButton = () =>
             {
                 DOTween.KillAll();
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            });
+            };
+        }
+        else
+        {
+            button = $"ON TO {days[day + 1].name.Split(' ')[0]}";
+            onButton = onNextDay;
+        }
+        string heading = final ? "THIS WEEK'S BIG DRAW" : $"{Today.name} NIGHT'S DRAW";
+        ui.ShowEnding(numbers, line, stats, list.ToString(), grade, heading, book, button, onButton);
     }
+
+    string GradeFor(float luck) => luck >= gradeS ? "S" : luck >= gradeA ? "A" : luck >= gradeB ? "B" : "C";
 }

@@ -11,6 +11,8 @@ public class StationJinx
     public JinxData jinx;
     [Tooltip("Position relative to the room centre.")]
     public Vector2 position;
+    [Tooltip("First day of the week (1 = Monday, 2 = Wednesday, 3 = Friday) this jinx can show up.")]
+    public int fromDay = 1;
 }
 
 /// <summary>Background furniture of a room. Placeholder box until a sprite is assigned.</summary>

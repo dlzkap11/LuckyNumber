@@ -43,6 +43,11 @@ public class GameUI : MonoBehaviour
 
     /// <summary>True while a framed card (how-to, shop, ending) hides the world; world text should hold off.</summary>
     public static bool CardOpen { get; private set; }
+
+    /// <summary>The jinx book's tabs (set by GameManager). The JINX BOOK buttons only appear when it has pages.</summary>
+    public CodexPage[] CodexPages { get; set; }
+    bool HasCodex => CodexPages != null && CodexPages.Length > 0;
+    GameObject codexLayer;
     Coroutine messageRoutine;
     int shownClover;
     Tween cloverCount, luckTween;
@@ -301,12 +306,13 @@ public class GameUI : MonoBehaviour
         Place(tagline.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, 20), new Vector2(900, 60));
 
         bool started = false;
-        Button start = null, howTo = null;
+        Button start = null, howTo = null, book = null;
         start = MakeButton(p, "START THE DAY", () =>
         {
             if (started) return;
             started = true;
             start.interactable = howTo.interactable = false;
+            if (book) book.interactable = false;
             Sfx.UI("start");
             // Fade the title away over the bedroom, then the human wakes up in it.
             var group = panel.GetComponent<CanvasGroup>();
@@ -320,6 +326,13 @@ public class GameUI : MonoBehaviour
         howTo = MakeButton(p, "HOW TO PLAY", () => ShowHowTo(onStart));
         howTo.image.color = SecondaryButton;
         Place((RectTransform)howTo.transform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, -240), new Vector2(420, 96));
+
+        if (HasCodex)
+        {
+            book = MakeButton(p, "JINX BOOK", ShowCodex);
+            book.image.color = SecondaryButton;
+            Place((RectTransform)book.transform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, -352), new Vector2(420, 96));
+        }
 
         var credit = MakeText(p, "Made for the Lucky Number jam", 26, TextAnchor.LowerRight, new Color(1f, 1f, 1f, 0.75f));
         AddShadow(credit);
@@ -536,7 +549,14 @@ public class GameUI : MonoBehaviour
         StaggerIn(p);
     }
 
-    public void ShowEnding(string numbers, string resultLine, string stats, string codex, string grade, Action onRestart)
+    /// <summary>
+    /// A night's lottery: the ticket rolls, the grade stamps, then the day's stats and jinxes appear.
+    /// </summary>
+    /// <param name="heading">Ticket band, e.g. "MONDAY NIGHT'S DRAW" or "THIS WEEK'S BIG DRAW".</param>
+    /// <param name="bookLine">Jinx book progress shown beside the jinx list, e.g. "Jinx book 21/33 (+5 new)".</param>
+    /// <param name="buttonLabel">"ON TO WEDNESDAY", or "PLAY AGAIN" on the last night.</param>
+    public void ShowEnding(string numbers, string resultLine, string stats, string codex, string grade,
+        string heading, string bookLine, string buttonLabel, Action onButton)
     {
         var p = OpenPanel(new Vector2(1840, 1040), 5);
 
@@ -550,12 +570,12 @@ public class GameUI : MonoBehaviour
             var paper = MakeImage(p, Color.white);
             paper.sprite = Art.ticket;
             Place(paper.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, TicketY), Art.ticket.rect.size * TicketPixel);
-            var band = MakeText(p, "TONIGHT'S LUCKY NUMBERS", 39, TextAnchor.MiddleCenter, Color.white);
+            var band = MakeText(p, heading, 39, TextAnchor.MiddleCenter, Color.white);
             Place(band.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(69, TicketY + 102), new Vector2(580, 54));
         }
         else
         {
-            Place(MakeText(p, "TONIGHT'S LOTTERY TICKET", 48, TextAnchor.MiddleCenter, Color.white).rectTransform,
+            Place(MakeText(p, heading, 48, TextAnchor.MiddleCenter, Color.white).rectTransform,
                 new Vector2(0.5f, 0.5f), new Vector2(0, 470), new Vector2(1400, 70));
         }
 
@@ -592,9 +612,25 @@ public class GameUI : MonoBehaviour
         }
         codexTitle.rectTransform.pivot = new Vector2(0, 1);
 
-        var restart = MakeButton(p, "PLAY AGAIN", () => onRestart());
-        Place((RectTransform)restart.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -450), new Vector2(400, 90));
+        // The next day (or PLAY AGAIN), with the jinx book beside it.
+        bool pressed = false;
+        var restart = MakeButton(p, buttonLabel, () =>
+        {
+            if (pressed) return;
+            pressed = true;
+            onButton();
+        });
+        float buttonX = HasCodex ? 230f : 0f;
+        Place((RectTransform)restart.transform, new Vector2(0.5f, 0.5f), new Vector2(buttonX, -450), new Vector2(420, 90));
         restart.gameObject.SetActive(false);
+        Button book = null;
+        if (HasCodex)
+        {
+            book = MakeButton(p, "JINX BOOK", ShowCodex);
+            book.image.color = SecondaryButton;
+            Place((RectTransform)book.transform, new Vector2(0.5f, 0.5f), new Vector2(-buttonX, -450), new Vector2(420, 90));
+            book.gameObject.SetActive(false);
+        }
 
         StaggerIn(p);
         StartCoroutine(Reveal());
@@ -662,7 +698,7 @@ public class GameUI : MonoBehaviour
 
             var entries = codex.Replace("\r", "").TrimEnd().Split('\n');
             int half = (entries.Length + 1) / 2;
-            codexTitle.text = "TODAY'S JINXES";
+            codexTitle.text = string.IsNullOrEmpty(bookLine) ? "TODAY'S JINXES" : $"TODAY'S JINXES   -   {bookLine}";
             codexColumns[0].text = string.Join("\n", entries, 0, half);
             codexColumns[1].text = string.Join("\n", entries, half, entries.Length - half);
             foreach (var t in new[] { codexTitle, codexColumns[0], codexColumns[1] })
@@ -675,7 +711,152 @@ public class GameUI : MonoBehaviour
 
             restart.gameObject.SetActive(true);
             Pop((RectTransform)restart.transform);
+            if (book)
+            {
+                book.gameObject.SetActive(true);
+                Pop((RectTransform)book.transform);
+            }
         }
+    }
+
+    /// <summary>
+    /// A new morning's card over the sleeping bedroom: which day it is and what changes today.
+    /// </summary>
+    public void ShowDayIntro(int dayNumber, int dayCount, string dayName, string intro, Action onStart)
+    {
+        var p = OpenPanel(new Vector2(1300, 760), 0);
+
+        var counter = MakeText(p, $"DAY {dayNumber} OF {dayCount}", 39, TextAnchor.MiddleCenter, Gold);
+        Place(counter.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 270), new Vector2(1100, 60));
+
+        bool unlucky = dayName.Contains("13");
+        var heading = MakeText(p, dayName, 91, TextAnchor.MiddleCenter, unlucky ? Danger : Mint);
+        AddShadow(heading);
+        Place(heading.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1200, 130));
+
+        var body = MakeText(p, intro, 39, TextAnchor.MiddleCenter, Color.white);
+        Place(body.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -15), new Vector2(1150, 220));
+
+        bool started = false;
+        var start = MakeButton(p, "START THE DAY", () =>
+        {
+            if (started) return;
+            started = true;
+            Sfx.UI("start");
+            ClosePanel();
+            onStart();
+        });
+        Place((RectTransform)start.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -250), new Vector2(520, 110));
+        start.transform.DOScale(1.04f, 0.8f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
+
+        StaggerIn(p);
+        if (unlucky) heading.rectTransform.DOShakeAnchorPos(0.6f, 10f, 20).SetDelay(0.5f).SetLink(heading.gameObject);
+    }
+
+    /// <summary>Opens the jinx book on its first tab, over whatever screen is showing.</summary>
+    public void ShowCodex() => ShowCodexPage(0);
+
+    /// <summary>
+    /// The jinx book: a tab per time slot, every jinx it can show in two columns. Unmet ones are dark
+    /// silhouettes marked "???". Lives on its own layer above the current menu, so CLOSE returns to it.
+    /// </summary>
+    void ShowCodexPage(int pageIndex)
+    {
+        if (!HasCodex) return;
+        if (codexLayer) Destroy(codexLayer);
+        pageIndex = Mathf.Clamp(pageIndex, 0, CodexPages.Length - 1);
+        var page = CodexPages[pageIndex];
+
+        bool framed = Art && Art.card;
+        var dim = MakeImage(root, framed ? Dim : PanelColor);
+        dim.raycastTarget = true; // block the menu underneath
+        Stretch(dim.rectTransform);
+        codexLayer = dim.gameObject;
+        var p = dim.rectTransform;
+        if (framed)
+        {
+            var card = MakeFrame(p, Art.card, Color.white);
+            Place(card.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1840, 1040));
+        }
+
+        // Heading with the overall count.
+        var all = new System.Collections.Generic.List<JinxData>();
+        foreach (var pg in CodexPages) foreach (var j in pg.entries) if (!all.Contains(j)) all.Add(j);
+        var heading = MakeText(p, $"JINX BOOK   {Codex.CountFound(all)} / {all.Count}", 78, TextAnchor.MiddleCenter, Mint);
+        AddShadow(heading);
+        Place(heading.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 425), new Vector2(1600, 100));
+
+        // One tab per time slot; the open one is gold.
+        for (int i = 0; i < CodexPages.Length; i++)
+        {
+            int index = i;
+            var tab = MakeButton(p, $"{CodexPages[i].title}  {Codex.CountFound(CodexPages[i].entries)}/{CodexPages[i].entries.Count}",
+                () => ShowCodexPage(index));
+            tab.image.color = i == pageIndex ? Gold : SecondaryButton;
+            float x = (i - (CodexPages.Length - 1) / 2f) * 440f;
+            Place((RectTransform)tab.transform, new Vector2(0.5f, 0.5f), new Vector2(x, 320), new Vector2(420, 84));
+        }
+
+        // Entries in two columns.
+        int rows = Mathf.Max(1, Mathf.CeilToInt(page.entries.Count / 2f));
+        float top = 235f, bottom = -360f;
+        float rowHeight = Mathf.Min(115f, (top - bottom) / rows);
+        for (int i = 0; i < page.entries.Count; i++)
+        {
+            int column = i < rows ? 0 : 1;
+            int row = column == 0 ? i : i - rows;
+            float left = column == 0 ? -870f : 25f;
+            float y = top - rowHeight * (row + 0.5f);
+            CodexEntry(p, page.entries[i], new Vector2(left, y), rowHeight);
+        }
+
+        var close = MakeButton(p, "CLOSE", () =>
+        {
+            if (codexLayer) Destroy(codexLayer);
+            codexLayer = null;
+        });
+        Place((RectTransform)close.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -440), new Vector2(360, 90));
+
+        var group = codexLayer.AddComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.DOFade(1f, 0.2f).SetLink(codexLayer);
+    }
+
+    /// <summary>One line of the book: the jinx's picture, its name and where the superstition comes from.</summary>
+    static void CodexEntry(RectTransform parent, JinxData jinx, Vector2 left, float height)
+    {
+        bool found = Codex.IsFound(jinx);
+        float iconSize = Mathf.Min(84f, height - 12f);
+
+        var slot = MakeFrame(parent, Art ? Art.chip : null, new Color(0.24f, 0.22f, 0.32f));
+        Place(slot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(left.x + iconSize / 2f, left.y), new Vector2(iconSize, iconSize));
+        if (jinx.sprite)
+        {
+            var icon = MakeImage(slot.transform, found ? Color.white : new Color(0f, 0f, 0f, 0.75f));
+            icon.sprite = jinx.sprite;
+            icon.preserveAspect = true;
+            Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(iconSize - 14f, iconSize - 14f));
+        }
+        else
+        {
+            var mark = MakeText(slot.transform, found ? "!" : "?", 39, TextAnchor.MiddleCenter, found ? Gold : Color.white);
+            Stretch(mark.rectTransform);
+        }
+
+        float textX = left.x + iconSize + 18f;
+        const float TextWidth = 740f;
+        string name = found ? jinx.displayName : "???";
+        var nameColor = !found ? new Color(1f, 1f, 1f, 0.5f) : jinx.isLucky ? Gold : Color.white;
+        var title = MakeText(parent, found && jinx.isLucky ? $"{name}  (LUCKY)" : name, 30, TextAnchor.LowerLeft, nameColor);
+        Place(title.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(textX + TextWidth / 2f, left.y + height * 0.2f), new Vector2(TextWidth, height * 0.42f));
+
+        var detail = MakeText(parent, found ? $"{jinx.origin} - {jinx.codexLine}" : "Not met yet.", 26, TextAnchor.UpperLeft,
+            new Color(0.88f, 0.88f, 0.94f, found ? 1f : 0.45f));
+        Place(detail.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(textX + TextWidth / 2f, left.y - height * 0.22f), new Vector2(TextWidth, height * 0.5f));
+        detail.resizeTextForBestFit = true;
+        detail.resizeTextMaxSize = detail.fontSize;
+        detail.resizeTextMinSize = Placeholder.PixelFont ? Placeholder.FontPixel : 14;
+        detail.verticalOverflow = VerticalWrapMode.Truncate;
     }
 
     /// <summary>
@@ -720,6 +901,8 @@ public class GameUI : MonoBehaviour
             Destroy(panel);
         }
         panel = null;
+        if (codexLayer) Destroy(codexLayer);
+        codexLayer = null;
         MenuOpen = CardOpen = false;
         hudGroup.SetActive(true);
     }
