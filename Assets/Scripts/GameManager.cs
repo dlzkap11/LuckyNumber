@@ -134,7 +134,7 @@ public class GameManager : MonoBehaviour
     /// <summary>The whole week's luck, for Friday night's big draw.</summary>
     float WeekLuck => (weekGood + 2f) / (weekTotal + 4f) * 100f;
 
-    bool Owns(string id) => Upgrades.Find(u => u.id == id).owned;
+    bool Owns(string id) => Upgrades.Exists(u => u.id == id && u.owned);
 
     void Awake()
     {
@@ -365,16 +365,22 @@ public class GameManager : MonoBehaviour
                 yield return hero.WakeUp(spot).WaitForCompletion();
             hero.SetBusy(station.action);
 
+            // Only the jinxes this room has unlocked by today (new ones join on later days).
+            var entries = station.jinxes == null
+                ? new StationJinx[0]
+                : System.Array.FindAll(station.jinxes, e => e != null && e.jinx && e.fromDay <= day + 1);
+
             float spawnTimer = 1.2f;
             int spawned = 0;
-            // Every room shows at least one of its jinxes, even if earlier rooms ate its time.
-            while (planned - clockLeft < deadlines[i] || spawned == 0)
+            // Every room shows at least one of its jinxes, even if earlier rooms ate its time
+            // (a room with nothing to show today must not hold the day up forever).
+            while (planned - clockLeft < deadlines[i] || (spawned == 0 && entries.Length > 0))
             {
                 spawnTimer -= Time.deltaTime;
                 if (spawnTimer <= 0f)
                 {
                     spawnTimer = station.spawnInterval * Today.intervalScale * Random.Range(0.85f, 1.15f);
-                    while (active.Count < MaxOnScreen(slot) && SpawnStation(station, origin, spawned)) spawned++;
+                    while (active.Count < MaxOnScreen(slot) && SpawnStation(entries, origin, spawned)) spawned++;
                 }
                 yield return null;
             }
@@ -440,17 +446,15 @@ public class GameManager : MonoBehaviour
     }
 
     /// <summary>A jinx that belongs to this room, at its own spot (e.g. the phone on the nightstand).</summary>
-    bool SpawnStation(Station station, Vector3 origin, int index)
+    /// <param name="entries">The room's jinxes that can appear today (never empty entries or missing data).</param>
+    bool SpawnStation(StationJinx[] entries, Vector3 origin, int index)
     {
-        if (station.jinxes == null) return false;
-        // Only the jinxes this room has unlocked by today (new ones join on later days).
-        var entries = System.Array.FindAll(station.jinxes, e => e != null && e.fromDay <= day + 1);
         if (entries.Length == 0) return false;
 
         StationJinx entry = index < entries.Length ? entries[index] : null;
         for (int tries = 0; tries < 10 && (entry == null || active.Exists(a => a.Data == entry.jinx)); tries++)
             entry = entries[Random.Range(0, entries.Length)];
-        if (entry == null || entry.jinx == null || active.Exists(a => a.Data == entry.jinx)) return false;
+        if (entry == null || active.Exists(a => a.Data == entry.jinx)) return false;
 
         // Two entries can share a spot (6:44 and 7:07 both show up on the phone); never stack them.
         var pos = origin + (Vector3)entry.position;
@@ -528,6 +532,7 @@ public class GameManager : MonoBehaviour
             {
                 charmAvailable = false;
                 blockedByPlayer = true;
+                block.MarkBlocked(); // leave with the "blocked" pop, not the red jinxed shake
                 ui.ShowMessage("Clover Charm saved the day!", 1.5f);
             }
 

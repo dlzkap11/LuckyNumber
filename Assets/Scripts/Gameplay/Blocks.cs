@@ -152,7 +152,7 @@ public class DragBlock : JinxBlock
                 Placeholder.Dot(art, "Body", 0.85f, new Color(0.95f, 0.75f, 0.2f), 20);
                 Placeholder.Label(art, Data.dragLabel, 0.2f, new Color(0.2f, 0.15f, 0.05f), 21);
             }
-            go.AddComponent<CircleCollider2D>().radius = 0.5f;
+            go.AddComponent<CircleCollider2D>().radius = 0.5f * reach;
             go.AddComponent<DragHandle>().Owner = this;
             extras.Add(go);
             handle = go.transform;

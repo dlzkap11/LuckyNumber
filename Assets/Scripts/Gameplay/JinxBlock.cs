@@ -22,6 +22,9 @@ public abstract class JinxBlock : MonoBehaviour
     protected float timeLimit;
     protected float elapsed;
     protected bool resolved;
+    /// <summary>Hit-area multiplier from the Big Hand upgrade (1 without it); also applies to drag handles.</summary>
+    protected float reach = 1f;
+    bool exitBlocked;
     protected SpriteRenderer body;
     protected GazeLine gaze;
     LabelChip hint;
@@ -41,8 +44,9 @@ public abstract class JinxBlock : MonoBehaviour
     public void Init(JinxData data, float limit, Vector3 eyePosition, Vector3 protagonistShoulder, bool bigHand, bool highlightLucky)
     {
         Data = data;
-        timeLimit = limit;
+        timeLimit = Mathf.Max(0.1f, limit); // elapsed / timeLimit drives the gaze; never divide by zero
         shoulder = protagonistShoulder;
+        reach = bigHand ? 1.3f : 1f;
 
         // All visuals live under one child so tweens never fight over the root (which the drag moves).
         visual = new GameObject("Visual").transform;
@@ -79,7 +83,7 @@ public abstract class JinxBlock : MonoBehaviour
         SetHint(data.hint);
 
         var col = gameObject.AddComponent<BoxCollider2D>();
-        col.size = BodySize * (bigHand ? 1.3f : 1f);
+        col.size = BodySize * reach;
 
         gaze = new GameObject("GazeLine").AddComponent<GazeLine>();
         gaze.Init(eyePosition, transform, data.isLucky);
@@ -157,11 +161,18 @@ public abstract class JinxBlock : MonoBehaviour
         if (gaze) Destroy(gaze.gameObject);
         foreach (var c in GetComponentsInChildren<Collider2D>()) c.enabled = false;
 
+        exitBlocked = blocked;
         (blocked ? OnSuccess : OnFail)?.Invoke(this);
-        Resolved?.Invoke(this, blocked);
-        OnResolved(blocked);
-        PlayExit(blocked);
+        Resolved?.Invoke(this, blocked); // a listener may still save it: see MarkBlocked
+        OnResolved(exitBlocked);
+        PlayExit(exitBlocked);
     }
+
+    /// <summary>
+    /// Call from a <see cref="Resolved"/> listener when something else stopped the jinx after all (the Clover
+    /// Charm), so it leaves with the "blocked" animation instead of the jinxed one.
+    /// </summary>
+    public void MarkBlocked() => exitBlocked = true;
 
     protected virtual void OnResolved(bool blocked) { }
 

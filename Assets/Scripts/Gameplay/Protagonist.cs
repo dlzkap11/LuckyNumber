@@ -31,6 +31,7 @@ public class Protagonist : MonoBehaviour
     Transform rig;
     SpriteRenderer heldProp;
     Tween reaction, faceReset, busy, walkBob, snore;
+    string restFace = Calm;      // the face a reaction returns to (whistling while strolling, calm otherwise)
 
     Transform FaceT => faceSprite ? faceSprite.transform : face.transform;
 
@@ -111,7 +112,7 @@ public class Protagonist : MonoBehaviour
             reaction = rig.DOPunchRotation(new Vector3(0, 0, 6f), 0.35f, 6, 0.5f).SetLink(gameObject);
 
         faceReset?.Kill();
-        faceReset = DOVirtual.DelayedCall(0.8f, () => SetFace(Calm)).SetLink(gameObject);
+        faceReset = DOVirtual.DelayedCall(0.8f, () => SetFace(restFace)).SetLink(gameObject);
     }
 
     /// <summary>Turn the face toward something (the face shifts toward it).</summary>
@@ -188,7 +189,10 @@ public class Protagonist : MonoBehaviour
         rig.localPosition = Vector3.zero;
         walkBob = rig.DOLocalMoveY(0.2f, 0.17f).SetEase(Ease.OutQuad).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
 
-        return transform.DOMove(target, speed).SetSpeedBased().SetEase(Ease.Linear).SetLink(gameObject)
+        // Duration from the distance, not SetSpeedBased: DOTween ignores that on a tween nested in a Sequence
+        // (ExitThrough), where the speed would be read as a duration in seconds.
+        float time = Vector3.Distance(transform.position, target) / Mathf.Max(speed, 0.01f);
+        return transform.DOMove(target, time).SetEase(Ease.Linear).SetLink(gameObject)
             .OnComplete(() =>
             {
                 walkBob?.Kill();
@@ -249,6 +253,7 @@ public class Protagonist : MonoBehaviour
 
             case StationAction.Whistle:
                 // Carefree sway with a little tune.
+                restFace = Whistling;
                 SetFace(Whistling);
                 busy = DOTween.Sequence()
                     .Append(rig.DOLocalRotate(new Vector3(0, 0, 4f), 0.5f).SetEase(Ease.InOutSine))
@@ -354,6 +359,7 @@ public class Protagonist : MonoBehaviour
         rig.localScale = Vector3.one;
         rig.DOScaleY(1.025f, 1.6f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
         rig.localPosition = Vector3.zero;
+        restFace = Calm;
         SetFace(Calm);
         FaceT.localPosition = FaceOffset;
     }

@@ -138,7 +138,7 @@ public class FairyCursor : MonoBehaviour
             Juice.Ring(world, new Color(0.85f, 1f, 0.55f, 0.8f), 1.1f);
             Sfx.Play("tap", 0.2f, 1f, 0.1f);
             transform.DOKill(true);
-            transform.DOPunchScale(Vector3.one * 0.5f, 0.2f, 6, 0.5f);
+            transform.DOPunchScale(Vector3.one * 0.5f, 0.2f, 6, 0.5f).SetLink(gameObject);
         }
 
         tailTimer -= Time.deltaTime;

@@ -1064,6 +1064,7 @@ public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
 
     void To(float scale, float time)
     {
+        if (!art) return; // a pointer event before Start
         art.DOKill();
         art.DOScale(scale, time).SetEase(Ease.OutQuad).SetLink(gameObject);
     }
