@@ -52,7 +52,9 @@ public class GameUI : MonoBehaviour
     int shownClover;
     Tween cloverCount, luckTween;
     bool timerWarned;
-    int lastTickSecond = -1;
+    // What the slot chip currently shows (SetSlot is called every frame).
+    int shownSecond = -1;
+    string shownSlot, shownPlace;
 
     public void Build(Camera cam, Sprite cloverSprite)
     {
@@ -219,10 +221,19 @@ public class GameUI : MonoBehaviour
         luckText.rectTransform.DOPunchScale(Vector3.one * 0.12f, 0.25f, 6, 0.6f).SetLink(gameObject);
     }
 
-    public void SetSlot(string slotName, string place, float secondsLeft)
+    /// <param name="label">Shown on the chip, e.g. "MON MORNING".</param>
+    /// <param name="slotName">The time slot's own name (e.g. "MORNING"), which picks the time-of-day icon.</param>
+    public void SetSlot(string label, string slotName, string place, float secondsLeft)
     {
         int s = Mathf.Max(0, Mathf.CeilToInt(secondsLeft));
-        slotText.text = $"{slotName} - {place}   {s / 60}:{s % 60:00}";
+        // Called every frame: only rebuild the text and refit the chip when what it shows changes.
+        if (s == shownSecond && label == shownSlot && place == shownPlace) return;
+        bool newSecond = s != shownSecond;
+        shownSecond = s;
+        shownSlot = label;
+        shownPlace = place;
+
+        slotText.text = $"{label} - {place}   {s / 60}:{s % 60:00}";
         if (slotIcon)
         {
             slotIcon.sprite = Art.SlotIcon(slotName);
@@ -233,8 +244,7 @@ public class GameUI : MonoBehaviour
 
         // Last ten seconds: the timer turns red and throbs.
         bool warn = s <= 10 && s > 0;
-        if (warn && s != lastTickSecond) Sfx.Play("tick", 0.35f, 1f, 0f);
-        lastTickSecond = s;
+        if (warn && newSecond) Sfx.Play("tick", 0.35f, 1f, 0f);
         if (warn != timerWarned)
         {
             timerWarned = warn;

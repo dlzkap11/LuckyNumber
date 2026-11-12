@@ -126,7 +126,7 @@ public class GameManager : MonoBehaviour
     // Slot clock shown in the HUD. Runs in Update so walking and waiting count too.
     bool clockRunning;
     float clockLeft;
-    string clockSlot, clockPlace;
+    string clockSlot, clockIcon, clockPlace;
 
     /// <summary>Today's luck in percent. Starts at 50% each morning and converges on the share of correct calls.</summary>
     public float Luck => (good + 2f) / (total + 4f) * 100f;
@@ -255,12 +255,13 @@ public class GameManager : MonoBehaviour
     {
         if (!clockRunning) return;
         clockLeft -= Time.deltaTime;
-        ui.SetSlot(clockSlot, clockPlace, clockLeft);
+        ui.SetSlot(clockSlot, clockIcon, clockPlace, clockLeft);
     }
 
     void StartClock(TimeSlotData slot, string place, float seconds)
     {
         clockSlot = $"{Today.shortName} {slot.displayName}".Trim();
+        clockIcon = slot.displayName; // the HUD icon is picked by the slot alone, without the day in front
         clockPlace = place;
         clockLeft = seconds;
         clockRunning = true;
