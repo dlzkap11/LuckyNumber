@@ -338,6 +338,16 @@ public class GameUI : MonoBehaviour
         AddShadow(credit);
         Place(credit.rectTransform, new Vector2(1, 0), new Vector2(-32, 26), new Vector2(900, 40));
 
+        // The music is CC BY 4.0: the licence requires this credit wherever the game is shown (see CREDITS.md).
+        // Bottom-left, under the bedroom art: the menu column is on the right. The short line sits at the bottom
+        // so it stays clear of the jam credit in the bottom-right corner.
+        var music = MakeText(p,
+            "Teddy Bear Waltz, Investigations, Scheming Weasel, Carefree, Daily Beetle\n" +
+            "Music by Kevin MacLeod - incompetech.com - CC BY 4.0",
+            22, TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.6f));
+        AddShadow(music);
+        Place(music.rectTransform, new Vector2(0, 0), new Vector2(32, 26), new Vector2(1300, 80));
+
         StaggerIn(p);
         logo.DOScale(1.025f, 1.5f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(logo.gameObject);
         StartCoroutine(DriftClovers(drift));
