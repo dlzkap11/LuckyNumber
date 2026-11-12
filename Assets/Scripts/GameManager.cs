@@ -480,6 +480,8 @@ public class GameManager : MonoBehaviour
         block.Resolved += OnResolved;
 
         active.Add(block);
+        // A sparkle left under the new jinx (or its drag handle) would take the clicks meant for it.
+        sparkles.ClearCovered();
         if (!encountered.Contains(data)) encountered.Add(data);
         if (Codex.Discover(data))
         {
