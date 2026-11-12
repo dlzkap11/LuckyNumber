@@ -118,11 +118,15 @@ public class Sfx : MonoBehaviour
 
     // ---------- Music ----------
 
-    /// <summary>Crossfade to Resources/Music/&lt;id&gt;. Missing file or null id fades the music out.</summary>
-    public static void Music(string id)
+    /// <summary>
+    /// Crossfade to Resources/Music/&lt;id&gt;, or to <paramref name="fallback"/> when that file doesn't exist
+    /// (e.g. a Friday-the-13th track that falls back to the normal day music). Nothing found fades out.
+    /// </summary>
+    public static void Music(string id, string fallback = null)
     {
         if (!I) return;
         var clip = string.IsNullOrEmpty(id) ? null : Resources.Load<AudioClip>("Music/" + id);
+        if (!clip && !string.IsNullOrEmpty(fallback)) clip = Resources.Load<AudioClip>("Music/" + fallback);
         if (clip && I.music.clip == clip && I.music.isPlaying) return;
 
         // Swap roles: the current track fades out on musicOld, the new one fades in.

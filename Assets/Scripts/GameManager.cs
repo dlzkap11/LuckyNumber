@@ -237,7 +237,8 @@ public class GameManager : MonoBehaviour
 
     IEnumerator RunDay()
     {
-        Sfx.Music("day");
+        // day1 / day2 / day3 if those files exist (e.g. a tenser Friday the 13th), else the shared day track.
+        Sfx.Music($"day{day + 1}", "day");
         for (int i = 0; i < slots.Length; i++)
         {
             yield return RunSlot(slots[i]);
@@ -481,7 +482,10 @@ public class GameManager : MonoBehaviour
         active.Add(block);
         if (!encountered.Contains(data)) encountered.Add(data);
         if (Codex.Discover(data))
+        {
             FloatingText.Spawn(position + Vector3.up * 1.9f, "NEW in the jinx book!", new Color(0.85f, 0.65f, 0.1f), 0.3f);
+            Sfx.Play("discover", 0.55f, 1f, 0f);
+        }
     }
 
     /// <summary>How many jinxes the slot allows at once today.</summary>
@@ -625,7 +629,7 @@ public class GameManager : MonoBehaviour
             ? $"Week: {string.Join(" / ", dayGrades)}   Week luck {luck:0}%"
             : $"{Today.name}   Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
 
-        Sfx.Music("ending");
+        Sfx.Music(final ? "ending_week" : "ending", "ending");
         string button;
         System.Action onButton;
         if (final)

@@ -750,7 +750,13 @@ public class GameUI : MonoBehaviour
         start.transform.DOScale(1.04f, 0.8f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
 
         StaggerIn(p);
-        if (unlucky) heading.rectTransform.DOShakeAnchorPos(0.6f, 10f, 20).SetDelay(0.5f).SetLink(heading.gameObject);
+        if (unlucky)
+        {
+            heading.rectTransform.DOShakeAnchorPos(0.6f, 10f, 20).SetDelay(0.5f).SetLink(heading.gameObject);
+            // The sting lands with the shake.
+            DOVirtual.DelayedCall(0.5f, () => Sfx.Play("ominous", 0.9f, 1f, 0f)).SetLink(heading.gameObject);
+        }
+        else Sfx.Play("morning", 0.7f, 1f, 0f);
     }
 
     /// <summary>Opens the jinx book on its first tab, over whatever screen is showing.</summary>
@@ -764,6 +770,7 @@ public class GameUI : MonoBehaviour
     {
         if (!HasCodex) return;
         if (codexLayer) Destroy(codexLayer);
+        Sfx.UI("page", 0.7f);
         pageIndex = Mathf.Clamp(pageIndex, 0, CodexPages.Length - 1);
         var page = CodexPages[pageIndex];
 
@@ -812,6 +819,7 @@ public class GameUI : MonoBehaviour
 
         var close = MakeButton(p, "CLOSE", () =>
         {
+            Sfx.Play("page", 0.5f, 0.8f, 0.05f, Sfx.Bus.UI);
             if (codexLayer) Destroy(codexLayer);
             codexLayer = null;
         });

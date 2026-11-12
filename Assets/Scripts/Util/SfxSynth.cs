@@ -137,6 +137,43 @@ public static class SfxSynth
                 Tone(b, 0.21f, 0.34f, C6, C6, Wave.Triangle, 0.5f, decay: 2f);
                 break;
 
+            // ----- Week and jinx book -----
+            case "morning": // a new day's card: wake-up chime
+                b = Buffer(1.1f);
+                Bell(b, 0.00f, C5, 0.35f);
+                Bell(b, 0.12f, E5, 0.35f);
+                Bell(b, 0.24f, G5, 0.35f);
+                Bell(b, 0.36f, C6, 0.4f);
+                break;
+
+            case "ominous": // Friday the 13th: low tritone sting with a rumble
+                b = Buffer(1.6f);
+                Tone(b, 0f, 1.5f, 110f, 104f, Wave.Saw, 0.35f, decay: 1.2f, attack: 0.02f, vibrato: 0.01f, vibratoRate: 5f);
+                Tone(b, 0f, 1.5f, 155.56f, 147f, Wave.Saw, 0.3f, decay: 1.2f, attack: 0.02f, vibrato: 0.01f, vibratoRate: 4.3f);
+                Tone(b, 0f, 1.2f, 55f, 50f, Wave.Sine, 0.5f, decay: 1f, attack: 0.02f);
+                Noise(b, 0f, 0.5f, 0.25f, smooth: 0.95f);
+                LowPass(b, 0.8f);
+                break;
+
+            case "discover": // a jinx is new to the book
+                b = Buffer(0.5f);
+                Tone(b, 0.00f, 0.15f, G5, G5, Wave.Square, 0.2f, decay: 1.5f);
+                Tone(b, 0.07f, 0.40f, G5 * 2f, G5 * 2f, Wave.Triangle, 0.4f, decay: 2.5f);
+                Tone(b, 0.07f, 0.40f, G5 * 3f, G5 * 3f, Wave.Sine, 0.15f, decay: 3f);
+                LowPass(b, 0.25f);
+                break;
+
+            case "page": // turning a page of the jinx book
+                b = Buffer(0.22f);
+                for (int i = 0; i < b.Length; i++)
+                {
+                    float k = i / (float)b.Length;
+                    // Papery swish: noise that rises then falls, with a soft flutter.
+                    b[i] = Random.Range(-1f, 1f) * Mathf.Sin(Mathf.PI * k) * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 30f * k));
+                }
+                LowPass(b, 0.6f);
+                break;
+
             // ----- Lottery ending -----
             case "land": // a lottery digit lands
                 b = Buffer(0.3f);
