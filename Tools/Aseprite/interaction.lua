@@ -101,20 +101,23 @@ local function matRoll()
 end
 
 local function finger()
-  -- A pointing hand like a hand cursor: the index finger stands up on the LEFT of the fist, the other
-  -- three fingers fold over as knuckle bumps along the top right, the thumb tucks in on the left.
-  -- (A lone finger up from the middle of the fist reads as a rude gesture.)
+  -- A pointing hand seen from the BACK (like a hand cursor): the index finger stands on the left with its
+  -- nail showing, the other three fingers fold away so only their knuckles show as bumps along the top,
+  -- and the thumb wraps round on the left. (A lone finger up from the middle reads as a rude gesture.)
   local c = canvas(16, 20)
+  local nail, nail_l, shine = C"ffc4c0", C"fff0ec", C"fff4ea"
   c:capsule(5, 2, 5, 10, 1.9, K.skin)                                      -- index finger, left of centre
-  c:ell(9, 14, 5.2, 4.2, K.skin)                                           -- palm / fist
-  for _, k in ipairs({ { 8.4, 9.6 }, { 10.9, 9.6 }, { 13.2, 10.6 } }) do    -- folded fingers' knuckles
+  c:ell(9, 14, 5.2, 4.2, K.skin)                                           -- back of the hand
+  for _, k in ipairs({ { 8.4, 9.6 }, { 10.9, 9.6 }, { 13.2, 10.6 } }) do    -- knuckles of the folded fingers
     c:ell(k[1], k[2], 1.5, 1.7, K.skin)
   end
-  c:ell(3.1, 13.8, 1.5, 1.9, K.skin)                                       -- short thumb tucked on the left
+  c:ell(3.1, 13.8, 1.5, 1.9, K.skin)                                       -- thumb wrapping round on the left
   c:shape(function(x, y) return c:opaque(x, y) and (not c:opaque(x + 1, y) or not c:opaque(x, y + 1)) end, K.skin_d)
-  c:vl(9, 8, 11, K.skin_d); c:vl(12, 9, 11, K.skin_d)                      -- gaps between the knuckles
-  c:hl(7, 13, 12, K.skin_d)                                                -- folded fingertips' line
-  c:px(4, 13, K.skin_d)                                                    -- where the thumb joins
+  c:vl(9, 8, 9, K.skin_d); c:vl(12, 9, 10, K.skin_d)                       -- dips between the knuckles
+  for _, p in ipairs({ { 7, 9 }, { 10, 9 }, { 12, 11 } }) do c:px(p[1], p[2], shine) end   -- knuckle shine
+  c:rect(4, 2, 2, 2, nail); c:px(4, 2, nail_l)                             -- fingernail
+  c:hl(4, 5, 7, K.skin_d)                                                  -- finger joint wrinkle
+  c:px(4, 13, K.skin_d)                                                    -- where the thumb meets the hand
   c:rect(6, 18, 6, 2, P.w)                                                 -- a bit of white cuff
   c:selout()
   return c
