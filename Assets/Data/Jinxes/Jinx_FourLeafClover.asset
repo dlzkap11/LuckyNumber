@@ -29,3 +29,8 @@ MonoBehaviour:
   dropOnSelf: 0
   dropAtProtagonist: 0
   fallDistance: 0
+  motion: 4
+  travel: 0
+  hopRange: 1.2
+  peekFrom: {x: 0, y: -1.6}
+  shyRadius: 0

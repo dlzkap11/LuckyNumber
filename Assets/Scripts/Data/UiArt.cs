@@ -32,11 +32,15 @@ public class UiArt : ScriptableObject
     public Sprite iconCommute;
     public Sprite iconDaytime;
     public Sprite iconLuck;
-    [Tooltip("Fairy's Rest upgrade icons, by upgrade id: bighand, wings, eye, charm.")]
+    [Tooltip("Fairy's Rest upgrade icons, by upgrade id: bighand, wings, eye, charm, pouch, streak, horseshoe, palm.")]
     public Sprite upBigHand;
     public Sprite upWings;
     public Sprite upEye;
     public Sprite upCharm;
+    public Sprite upPouch;
+    public Sprite upStreak;
+    public Sprite upHorseshoe;
+    public Sprite upPalm;
     [Tooltip("The lottery ticket on the ending (128 x 48; GameUI.ShowEnding places the numbers and stamp on it) " +
              "and the red grade stamp.")]
     public Sprite ticket;
@@ -59,16 +63,20 @@ public class UiArt : ScriptableObject
         }
     }
 
-    /// <summary>Icon for a Fairy's Rest upgrade id; null when there is none.</summary>
+    /// <summary>Icon for a Fairy's Rest item (an <see cref="UpgradeId"/>); null when there is none.</summary>
     public Sprite UpgradeIcon(string id)
     {
         switch (id)
         {
-            case "bighand": return upBigHand;
-            case "wings": return upWings;
-            case "eye": return upEye;
-            case "charm": return upCharm;
-            case "sparecharm": return upCharm;   // the same charm, one more use
+            case UpgradeId.BigHand: return upBigHand;
+            case UpgradeId.Wings: return upWings;
+            case UpgradeId.Eye: return upEye;
+            case UpgradeId.Charm: return upCharm;
+            case UpgradeId.SpareCharm: return upCharm;   // the same charm, one more use
+            case UpgradeId.Pouch: return upPouch;
+            case UpgradeId.Streak: return upStreak;
+            case UpgradeId.Horseshoe: return upHorseshoe;
+            case UpgradeId.Palm: return upPalm;
             default: return null;
         }
     }

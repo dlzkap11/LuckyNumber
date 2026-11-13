@@ -144,7 +144,7 @@ public class Protagonist : MonoBehaviour
         if (!poof) return;
         var at = transform.position + BodyOffset + new Vector3(0, -0.4f, 0);
         Juice.Burst(at, Color.white, 12, 1.1f, 0.26f, 60);
-        Sfx.Play("page", 0.5f, 1.2f);
+        Sfx.Play("page", Sfx.Level.Feedback, 1.2f);
     }
 
     /// <summary>Back to standing, idle, full size at <paramref name="position"/>.</summary>

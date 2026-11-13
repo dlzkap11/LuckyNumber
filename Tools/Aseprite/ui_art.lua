@@ -5,6 +5,7 @@
 --   UI_Icon_Luck                            a gold horseshoe next to the luck meter
 --   UI_BarFill                              the luck meter fill (greys, tinted by code; 9-slice)
 --   UI_Up_BigHand / _Wings / _Eye / _Charm  Fairy's Rest upgrade icons
+--   UI_Up_Pouch / _Streak / _Horseshoe / _Palm
 --   UI_Ticket                               the lottery ticket on the ending (numbers and stamp drawn by code)
 --   UI_Stamp                                the red grade stamp on the ticket
 --   UI_Title_Hero / UI_Title_Fairy          the two characters on the title card (composited from their parts)
@@ -129,6 +130,85 @@ local function upCharm()
   return c.img
 end
 
+-- Four-leaf clover of 2 x 2 leaves around (cx, cy), as on the Clover Charm.
+local function clover(c, cx, cy, leaf, heart)
+  for _, d in ipairs({ { -2, -2 }, { 1, -2 }, { -2, 1 }, { 1, 1 } }) do c:rect(cx + d[1], cy + d[2], 2, 2, leaf) end
+  c:px(cx, cy, heart)
+end
+
+-- Clover Pouch: a drawstring pouch with a clover on it.
+local function upPouch()
+  local c = canvas(18, 18)
+  local cloth, clothL, clothD = C"d2a46a", C"ecc994", C"a87a45"
+  c:ell(9, 12, 6.5, 5, cloth)                                   -- body
+  c:rect(6, 5, 6, 3, cloth)                                     -- neck
+  c:ell(9, 3.5, 4.5, 2, clothL)                                 -- gathered top
+  c:shape(function(x, y) return c:opaque(x, y) and y > 6 and (not c:opaque(x + 1, y) or not c:opaque(x, y + 1)) end, clothD)
+  c:shape(function(x, y) return c:opaque(x, y) and y > 7 and (not c:opaque(x - 1, y) or not c:opaque(x, y - 1)) end, clothL)
+  c:hl(6, 11, 6, GOLD_D); c:px(12, 7, GOLD_D); c:px(13, 8, GOLD)  -- drawstring and tassel
+  clover(c, 9, 12, LEAF, LEAF_D)
+  c:selout(C"5a3d2e")
+  for _, s in ipairs({ { 1, 1 }, { 16, 2 } }) do c:px(s[1], s[2], GOLD_L) end
+  return c.img
+end
+
+-- Lucky Streak: three clovers climbing to the top right, brighter each step.
+local function upStreak()
+  local c = canvas(18, 18)
+  clover(c, 3, 14, LEAF_D, C"2e5a2e")
+  clover(c, 9, 9, LEAF, LEAF_D)
+  clover(c, 15, 4, LEAF_L, LEAF)
+  c:px(6, 11, GOLD_L); c:px(12, 6, GOLD_L)                      -- the trail between them
+  c:selout(C"2e5a2e")
+  for _, s in ipairs({ { 1, 1 }, { 16, 16 } }) do c:px(s[1], s[2], GOLD_L) end
+  return c.img
+end
+
+-- Horseshoe: an iron horseshoe (the gold one is the luck meter's icon), with a lucky sparkle in its cup.
+local function upHorseshoe()
+  local c = canvas(18, 18)
+  local function inShoe(x, y)
+    local d = math.sqrt((x - 9) ^ 2 + (y - 9) ^ 2)
+    if y >= 9 then return d <= 8 and d >= 4.5 end
+    return y >= 1 and ((x >= 1 and x <= 5) or (x >= 13 and x <= 17))
+  end
+  c:shape(inShoe, P.iron)
+  c:shape(function(x, y) return inShoe(x, y) and (not inShoe(x + 1, y) or not inShoe(x, y + 1)) end, P.iron_d)
+  c:shape(function(x, y) return inShoe(x, y) and (not inShoe(x - 1, y) or not inShoe(x, y - 1)) end, P.iron_l)
+  for _, h in ipairs({ { 2, 3 }, { 2, 6 }, { 15, 3 }, { 15, 6 }, { 3, 12 }, { 14, 12 } }) do c:px(h[1], h[2], P.iron_d) end
+  c:sparkle(9, 5)
+  c:selout(C"2a2d38")
+  return c.img
+end
+
+-- Steady Palm: the fairy's open hand (as on Big Hand, smaller) already held up in front of a red jinx.
+local function upPalm()
+  local c = canvas(18, 18)
+  local function capsule(x, y, ax, ay, bx, by, r)
+    local vx, vy = bx - ax, by - ay
+    local t = math.max(0, math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy)))
+    local dx, dy = ax + vx * t - x, ay + vy * t - y
+    return dx * dx + dy * dy <= r * r
+  end
+  local function inHand(x, y)
+    if ((x - 9.5) / 4.6) ^ 2 + ((y - 13) / 3.6) ^ 2 <= 1 then return true end
+    for i, fx in ipairs({ 6.5, 8.8, 11.1, 13.3 }) do
+      if capsule(x, y, fx, ({ 6.5, 5, 5.5, 7.5 })[i], fx, 12, 1.15) then return true end
+    end
+    return capsule(x, y, 3.5, 11, 5.5, 14, 1.15)                -- thumb
+  end
+  -- the jinx box behind the hand, lit from the top
+  local function inBox(x, y) return x >= 1 and x <= 16 and y >= 2 and y <= 12 and not inHand(x, y) end
+  c:shape(inBox, P.r)
+  c:shape(function(x, y) return inBox(x, y) and (y < 3 or x < 2) end, P.r_l)
+  c:shape(function(x, y) return inBox(x, y) and (y >= 12 or x >= 16) end, P.r_d)
+  c:shape(inHand, C"e8ffc6")
+  c:shape(function(x, y) return inHand(x, y) and (not inHand(x + 1, y) or not inHand(x, y + 1)) end, C"b6ec84")
+  c:selout()
+  for _, s in ipairs({ { 0, 0 }, { 17, 0 } }) do c:px(s[1], s[2], GOLD_L) end
+  return c.img
+end
+
 -- ---------------------------------------------------------------- ending
 -- The lottery ticket, one 128 x 48 illustration shown at 6 canvas units per pixel. Layout (image px),
 -- mirrored in GameUI.ShowEnding:
@@ -235,6 +315,10 @@ add("UI_Up_BigHand", upBigHand())
 add("UI_Up_Wings", upWings())
 add("UI_Up_Eye", upEye())
 add("UI_Up_Charm", upCharm())
+add("UI_Up_Pouch", upPouch())
+add("UI_Up_Streak", upStreak())
+add("UI_Up_Horseshoe", upHorseshoe())
+add("UI_Up_Palm", upPalm())
 add("UI_Ticket", ticket())
 add("UI_Stamp", stamp())
 add("UI_Title_Hero", titleHero())

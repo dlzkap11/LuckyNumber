@@ -35,6 +35,9 @@ local P = {
   iron_d = C"4e525d", iron = C"7f8492", iron_l = C"b8bcc7",
   green = C"6cc46f", yellow = C"f6e27a", note = C"fff7c2",
   ceramic_d = C"3f6f86", ceramic = C"5b93ab", ceramic_l = C"86b9cd",
+  -- Read-at-a-glance cue shared by look-alike pairs (6:44 / 7:07, $6.66 / $7.77 ...):
+  -- a jinx shows its number in red, a lucky sign in green with a gold sparkle (Cv:sparkle).
+  jinx = C"ff5a5a", luck = C"6fe08a",
 }
 
 -- ---------------------------------------------------------------- canvas
@@ -171,6 +174,13 @@ function Cv:selout(ink)
       end
     end
   end
+end
+
+-- Small four-point gold sparkle centred on (x, y): the mark of a lucky sign. Draw it before selout.
+function Cv:sparkle(x, y)
+  self:px(x, y - 2, P.sun); self:px(x, y + 2, P.sun); self:px(x - 2, y, P.sun); self:px(x + 2, y, P.sun)
+  self:px(x, y - 1, P.sun_l); self:px(x, y + 1, P.sun_l); self:px(x - 1, y, P.sun_l); self:px(x + 1, y, P.sun_l)
+  self:px(x, y, P.w_l)
 end
 
 -- ---------------------------------------------------------------- pixel font (3x5)

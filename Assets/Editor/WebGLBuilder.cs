@@ -21,6 +21,10 @@ public static class WebGLBuilder
         PlayerSettings.defaultWebScreenWidth = 960;
         PlayerSettings.defaultWebScreenHeight = 540;
         PlayerSettings.runInBackground = true;
+        // The browser tab and loader show the product name; "LuckyNumber" was the project's working title.
+        PlayerSettings.productName = "Jinx Fairy";
+        // Assets/WebGLTemplates/ItchFit: fills the itch.io frame (and its fullscreen) at 16:9 with a loading bar.
+        PlayerSettings.WebGL.template = "PROJECT:ItchFit";
 
         var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

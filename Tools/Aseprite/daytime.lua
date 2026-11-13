@@ -308,13 +308,16 @@ end
 
 -- ---------------------------------------------------------------- jinxes (22 x 22)
 
-local function elevatorButton(num)
+-- The lit ring is red for a jinx floor and green, with a sparkle, for a lucky one (see P.jinx / P.luck).
+local function elevatorButton(num, lucky)
   local c = canvas(22, 22)
+  local ring = lucky and P.luck or P.jinx
   c:bevel(1, 0, 20, 22, O.steel, O.steel_l, O.steel_d)
   c:ell(11, 11, 8.5, 8.5, O.steel_d)
-  c:ell(11, 10.5, 7.5, 7.5, O.lit)
-  c:ell(11, 10.5, 5.5, 5.5, mix(O.lit, P.w_l, 0.45))
-  c:text(11 - textWidth(num) // 2 - (#num == 1 and 0 or 0), 8, num, P.scr)
+  c:ell(11, 10.5, 7.5, 7.5, ring)
+  c:ell(11, 10.5, 5.5, 5.5, mix(ring, P.w_l, 0.6))
+  c:text(11 - textWidth(num) // 2, 8, num, P.scr)
+  if lucky then c:sparkle(18, 3) end
   c:selout()
   return c
 end
@@ -360,11 +363,12 @@ local function luckyCat()
   return c
 end
 
-local function priceTag(price)
+local function priceTag(price, lucky)
   local c = canvas(22, 22)
   c:bevel(0, 5, 22, 12, P.scr, P.scr_l, P.scr_d)
   c:rect(2, 7, 18, 8, O.led_bg)
-  c:text(2 + (18 - textWidth(price)) // 2, 8, price, O.led)
+  c:text(2 + (18 - textWidth(price)) // 2, 8, price, lucky and P.luck or P.jinx)
+  if lucky then c:sparkle(19, 3) end
   c:selout()
   return c
 end
@@ -420,12 +424,12 @@ add("Prop_Exit_Door", exitDoor())
 
 add("Jinx_Elevator_13", elevatorButton("13"))
 add("Jinx_Elevator_4", elevatorButton("4"))
-add("Jinx_Elevator_7", elevatorButton("7"))
+add("Jinx_Elevator_7", elevatorButton("7", true))
 add("Jinx_KnockOnWood", bragBubble())
 add("Jinx_RedPen", redPen())
 add("Jinx_LuckyCat", luckyCat())
 add("Jinx_Vending_666", priceTag("6.66"))
-add("Jinx_Vending_777", priceTag("7.77"))
+add("Jinx_Vending_777", priceTag("7.77", true))
 add("Jinx_Sneeze", sneeze())
 add("Jinx_Seats_13", seats13())
 add("Jinx_Sales_888", sales888())

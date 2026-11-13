@@ -7,17 +7,28 @@ no code changes needed.
 Everything here is original 8-bit audio made in code (2026-11-13) with one set of NES-style voices: PolyBLEP pulse
 waves, a 4-bit stepped triangle and LFSR noise. Sources live outside the Unity project in `D:\Git\Yeah\music_test`:
 `sfx8.py` (effects), `chip.py` (title, day3, ending, ending_week), `day_test.py` (day). Edit a recipe or a bar string
-there, re-render, level it (below) and copy the file here.
+there, re-render and copy the file here (effects are leveled automatically, below; music is leveled by hand to -20 LUFS).
 
 # Sound effects (`Resources/Sfx`)
 
 ## Loudness
 
-The call-site volumes (`Sfx.Play("tap", 0.2f)` ...) were tuned by ear against the `SfxSynth` placeholders, so each
-file is level-matched to its placeholder: the mean of the K-weighted 100 ms and 400 ms maximum loudness. 22 of 23
-land within 0.1 dB; a smooth lookahead peak limiter at -1 dBFS was needed only on `ui_click` (2 dB), `morning`
-(3.4 dB) and `jackpot` (0.3 dB). `sparkle` is 1.6 dB under its placeholder (it is not played at the moment).
-`tension` is matched on integrated loudness to the placeholder loop. 44.1 kHz, 24-bit WAV.
+`Sfx` levels every clip when it first loads: it measures the mean of the clip's loudest K-weighted 100 ms and
+400 ms windows (LUFS-style; short clips count as padded with silence) and scales it to -16 at volume 1. So a file's
+own level doesn't matter, and a replacement needs no leveling. Keep peaks at or below -1 dBFS.
+
+Where a sound sits in the mix comes only from the tier passed at the call site (`Sfx.Play("tap", Sfx.Level.Soft)`):
+
+| tier | level (Master 1) | used for |
+|---|---|---|
+| `Big` | -16 | jackpot (S grade, Fever Time), day card (`morning` / `ominous`) |
+| `Event` | -19 | block, jinxed, lucky, oops, discover, buy, start, lottery miss (`sad`, with music duck) |
+| `Feedback` | -22 | knock, cover, grab, clover, spawn, page, land, ui_click, B-grade oops |
+| `Soft` | -26 | cursor tap, ui_hover, countdown tick, cover release, gaze drone at full |
+| `Faint` | -30 | lottery spin ticks, jinx hops |
+
+Master starts at 0.7 (-3 dB), so by default effects play 3 dB under these numbers and music at about -27.5 LUFS
+(files at -20, `MusicVolume` 0.6): `Big` ~8 dB over the music, `Feedback` ~2 dB over, `Soft` just under. 44.1 kHz, 24-bit WAV.
 
 | id | what it is | role |
 |---|---|---|

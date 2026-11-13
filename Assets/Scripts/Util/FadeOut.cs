@@ -7,6 +7,7 @@ public class FadeOut : MonoBehaviour
     public float growth;
     SpriteRenderer sr;
     Vector3 startScale;
+    float startAlpha = 1f;
     float age;
 
     public static void Spawn(Vector3 pos, float diameter, Color color, int order, float life, float growth = -1f)
@@ -27,6 +28,7 @@ public class FadeOut : MonoBehaviour
     void Start()
     {
         startScale = transform.localScale;
+        startAlpha = sr.color.a; // fade from the tint's own alpha, not from opaque
     }
 
     void Update()
@@ -35,7 +37,7 @@ public class FadeOut : MonoBehaviour
         float t = Mathf.Clamp01(age / life);
         transform.localScale = startScale * Mathf.Max(0f, 1f + growth * t);
         var c = sr.color;
-        c.a = 1f - t;
+        c.a = startAlpha * (1f - t);
         sr.color = c;
         if (age >= life) Destroy(gameObject);
     }

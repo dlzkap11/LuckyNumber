@@ -14,7 +14,7 @@ public class ClickBlock : JinxBlock, IPointerDownHandler
 
     public void OnPointerDown(PointerEventData e)
     {
-        if (!resolved) Resolve(true);
+        if (AcceptsInput) Resolve(true);
     }
 }
 
@@ -27,10 +27,10 @@ public class MashBlock : JinxBlock, IPointerDownHandler
 
     public void OnPointerDown(PointerEventData e)
     {
-        if (resolved) return;
+        if (!AcceptsInput) return;
         count++;
         Punch();
-        Sfx.Play("knock", 0.9f, 1f + 0.05f * count);
+        Sfx.Play("knock", Sfx.Level.Feedback, 1f + 0.05f * count);
         Refresh();
         FloatingText.Spawn(transform.position + new Vector3(Random.Range(-0.5f, 0.5f), 0.6f), "KNOCK!", new Color(0.45f, 0.28f, 0.12f), 0.3f);
         if (count >= Data.mashCount) Resolve(true);
@@ -45,6 +45,12 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
     bool holding;
     bool looking;
     float lookLeft;
+
+    /// <summary>
+    /// Steady Palm: a jinx already covered when the gaze arrives counts as blocked at once, without holding
+    /// through the look. Lucky signs are unaffected (covering one is still a mistake).
+    /// </summary>
+    public bool PreCoverBlocks { get; set; }
     SpriteRenderer cover;
     Vector3 coverScale;
 
@@ -72,9 +78,9 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
 
     void SetHolding(bool value)
     {
-        if (resolved || holding == value) return;
+        if (resolved || holding == value || (value && !AcceptsInput)) return;
         holding = value;
-        Sfx.Play("cover", value ? 0.8f : 0.3f, value ? 1f : 1.6f);
+        Sfx.Play("cover", value ? Sfx.Level.Feedback : Sfx.Level.Soft, value ? 1f : 1.6f);
         cover.transform.DOKill();
         if (value)
         {
@@ -92,6 +98,11 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
 
     protected override void OnGazeArrived()
     {
+        if (!looking && holding && PreCoverBlocks && !Data.isLucky)
+        {
+            Resolve(true);
+            return;
+        }
         if (!looking)
         {
             looking = true;
@@ -133,6 +144,35 @@ public class DragBlock : JinxBlock
     Transform zoneVisual;
     Vector3 dropPoint;
     bool hovering;
+    bool grabbed;
+
+    /// <summary>An object dragged by itself (the ladder) stops its own motion once grabbed: the drag moves it now.</summary>
+    protected override bool HeldInPlace => grabbed && handle == transform;
+
+    /// <summary>
+    /// Where a jinx placed at <paramref name="at"/> puts its separate drag handle, or null if it has none.
+    /// See <see cref="HandleSide"/> for how it keeps clear of the jinx's motion.
+    /// </summary>
+    public static Vector3? HandleSpot(JinxData data, Vector3 at) =>
+        data && data.interaction == InteractionType.Drag && !string.IsNullOrEmpty(data.dragLabel)
+            ? at + Vector3.right * (HandleSide(data) * Clearance(data))
+            : (Vector3?)null;
+
+    /// <summary>The jinx travels along x (crossing, rolling in), so its handle and drop zone both go behind it.</summary>
+    static bool TravelsAlongX(JinxData data) =>
+        (data.motion == MotionType.Cross || data.motion == MotionType.Roll) && data.travel != 0f;
+
+    /// <summary>
+    /// -1 = handle on the left, +1 = on the right. By default the handle is on the left and the drop zone on the
+    /// right. A crossing or rolling jinx has both behind it instead, opposite its travel (a crossing cat walks away
+    /// from them, a rolling coin comes in from the other side), so its body never passes over them.
+    /// </summary>
+    static float HandleSide(JinxData data) => TravelsAlongX(data) ? -Mathf.Sign(data.travel) : -1f;
+
+    /// <summary>How far the handle, or the zone on the other side, sits from the spot: past a hopping jinx's reach.</summary>
+    static float Clearance(JinxData data) => Offset + (data.motion == MotionType.Hop ? Mathf.Abs(data.hopRange) : 0f);
+
+    public override Vector3? HandlePosition => handle && handle != transform ? handle.position : (Vector3?)null;
 
     protected override void OnInit()
     {
@@ -141,7 +181,7 @@ public class DragBlock : JinxBlock
         if (separateHandle)
         {
             var go = new GameObject("DragHandle");
-            go.transform.position = transform.position + Vector3.left * Offset;
+            go.transform.position = HandleSpot(Data, transform.position).Value;
             var art = new GameObject("Art").transform;
             art.SetParent(go.transform, false);
             var handleArt = InteractionArt.Current ? InteractionArt.Current.Handle(Data.dragLabel) : null;
@@ -174,7 +214,11 @@ public class DragBlock : JinxBlock
         }
         else
         {
-            dropPoint = Data.dropAtProtagonist ? shoulder : transform.position + Vector3.right * Offset;
+            // Opposite the handle; behind a travelling jinx, past its handle (see HandleSide).
+            Vector3 zoneOffset = TravelsAlongX(Data)
+                ? Vector3.right * (HandleSide(Data) * (separateHandle ? Offset * 2f : Offset))
+                : Vector3.right * Clearance(Data);
+            dropPoint = Data.dropAtProtagonist ? shoulder : transform.position + zoneOffset;
             var zone = new GameObject("DropZone");
             zone.transform.position = dropPoint;
             zoneVisual = new GameObject("Art").transform;
@@ -192,9 +236,12 @@ public class DragBlock : JinxBlock
 
     public void DragTo(Vector3 world)
     {
-        if (resolved || !handle) return;
+        if (!AcceptsInput || !handle) return;
         world.z = 0;
         handle.position = world;
+        grabbed = true;
+        // A handle dropped onto the object follows the object if it moves.
+        if (Data.dropOnSelf && handle != transform) dropPoint = transform.position;
 
         float distance = Vector2.Distance(world, dropPoint);
         bool near = distance <= DropRadius * 2f;
@@ -225,6 +272,8 @@ public class DragBlock : JinxBlock
         foreach (var go in extras)
         {
             if (!go) continue;
+            // Not children of the jinx, so Resolve did not switch these off: a shrinking handle must not take clicks.
+            foreach (var c in go.GetComponentsInChildren<Collider2D>()) c.enabled = false;
             go.transform.DOKill();
             go.transform.DOScale(0f, 0.2f).SetEase(Ease.InBack).SetLink(go);
         }
@@ -236,7 +285,7 @@ public class DragHandle : MonoBehaviour, IPointerDownHandler, IBeginDragHandler,
 {
     public DragBlock Owner;
 
-    public void OnPointerDown(PointerEventData e) => Sfx.Play("grab", 0.6f);
+    public void OnPointerDown(PointerEventData e) => Sfx.Play("grab", Sfx.Level.Feedback);
     public void OnBeginDrag(PointerEventData e) => Move(e);
     public void OnDrag(PointerEventData e) => Move(e);
 

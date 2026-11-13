@@ -43,23 +43,16 @@ public static class PrototypeSetup
     [MenuItem("LuckyNumber/Rebuild Prototype Data and Scene")]
     public static void Build()
     {
+        // The scene is replaced at the end: let the user save (or cancel) unsaved edits in the open scene first.
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
         pending.Clear();
         EnsureFolder("Assets/Data");
         EnsureFolder(JinxDir);
         EnsureFolder(SlotDir);
         EnsureFolder("Assets/Scenes");
 
-        var morning = BuildMorning();
-        var commute = BuildCommute();
-
-        var daytime = BuildDaytime();
-
-        var slots = new[]
-        {
-            morning,
-            commute,
-            daytime,
-        };
+        var slots = new[] { BuildMorning(), BuildCommute(), BuildDaytime() };
 
         var savedSlots = CommitAssets();
         for (int i = 0; i < slots.Length; i++) slots[i] = savedSlots[slots[i]];
@@ -141,6 +134,15 @@ public static class PrototypeSetup
         WithArt(shoeDown, "Jinx_Horseshoe_Down");
         WithArt(shoeUp, "Jinx_Horseshoe_Up");
 
+        // A shy lucky sign: it peeks out from behind the window frame and hides again if the fairy comes close.
+        var ladybug = Jinx("Ladybug", "Ladybug", "Europe",
+            "A ladybug crawling by is a sign of good luck - never shoo one away.",
+            InteractionType.Click, 3.2f, true, new Color(0.85f, 0.25f, 0.2f), "LADY\nBUG", "CLICK to shoo");
+        ladybug.motion = MotionType.Peek;
+        ladybug.peekFrom = new Vector2(-1.6f, 0f); // from behind the window's right edge
+        ladybug.shyRadius = 1.7f;
+        WithArt(ladybug, "Jinx_Ladybug");
+
         var wood = new Color(0.6f, 0.42f, 0.28f);
         var white = new Color(0.95f, 0.95f, 0.96f);
         var glass = new Color(0.72f, 0.86f, 1f);
@@ -156,7 +158,9 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Bedroom"),
                 startSpot = new Vector2(-6.0f, -2.2f), heroSpot = new Vector2(-1.3f, -2.3f),
                 duration = 20f, spawnInterval = 5f,
-                jinxes = new[] { At(phone644, 1.6f, -1.75f), At(calendar, 5.8f, 1.2f, 2, V(3.6f, 1.4f)),At(phone707, 1.6f, -1.75f) },
+                // The ladybug's spots hug the window's right edge (x = -2.94): its peek mask starts right there.
+                jinxes = new[] { At(phone644, 1.6f, -1.75f), At(calendar, 5.8f, 1.2f, 2, V(3.6f, 1.4f)), At(phone707, 1.6f, -1.75f),
+                                 At(ladybug, -2.1f, 2.5f, 1, V(-2.1f, 1.55f)) },
                 props = new[]
                 {
                     Prop("WINDOW", -4.5f, 2.0f, 3.2f, 2.4f, glass, "Prop_Bedroom_Window"),
@@ -227,12 +231,17 @@ public static class PrototypeSetup
             InteractionType.Drag, 4.5f, false, new Color(0.12f, 0.12f, 0.15f), "BLACK\nCAT", "DRAG the yarn away");
         cat.dragLabel = "YARN";
         cat.dropLabel = "LURE\nHERE";
+        cat.motion = MotionType.Cross; // it walks across the protagonist's path; yarn and lure stay behind it
+        cat.travel = -2f;
         var magpie = Jinx("Magpie_One", "A Single Magpie", "UK",
             "From the rhyme: \"One for sorrow, two for joy.\"",
             InteractionType.Click, 3f, false, new Color(0.2f, 0.25f, 0.35f), "MAGPIE\nx1", "CLICK to call a friend");
         var magpies = Jinx("Magpie_Two", "Two Magpies", "UK",
             "\"...two for joy.\" A pair of magpies is a good sign.",
             InteractionType.Click, 3f, true, new Color(0.2f, 0.25f, 0.35f), "MAGPIE\nx2", "CLICK to call a friend");
+        // Both hop up and down the wire, so the single one is a moving target.
+        magpie.motion = magpies.motion = MotionType.Hop;
+        magpie.hopRange = magpies.hopRange = 1.2f;
 
         // Construction sidewalk: a ladder over the path, a coin on the ground.
         var ladder = Jinx("Ladder", "Walking Under a Ladder", "Western",
@@ -245,6 +254,9 @@ public static class PrototypeSetup
         var heads = Jinx("Coin_Heads", "Heads-up Coin", "Western",
             "Find a penny, pick it up, all day long you'll have good luck.",
             InteractionType.Click, 3f, true, new Color(0.55f, 0.45f, 0.15f), "COIN\nheads", "CLICK to flip");
+        // Dropped somewhere up the street, the coin rolls in from the right before it settles.
+        tails.motion = heads.motion = MotionType.Roll;
+        tails.travel = heads.travel = 3f;
 
         // Bus stop: the number on the arriving bus.
         var bus44 = Jinx("Bus_44", "Bus No. 44", "East Asia",
@@ -264,6 +276,8 @@ public static class PrototypeSetup
             "Only about 1 in 5,000 clovers has four leaves - finding one is pure luck.",
             InteractionType.Click, 3.2f, true, new Color(0.3f, 0.6f, 0.3f), "", "CLICK to pick");
         clover.sprite = LoadSprite(CloverArtPath);
+        clover.motion = MotionType.Peek; // sprouts up out of the planter (its top is at y = -3.0)
+        clover.peekFrom = new Vector2(0f, -1.6f);
 
         var sky = new Color(0.72f, 0.86f, 0.95f);
         var brick = new Color(0.7f, 0.45f, 0.38f);
@@ -498,16 +512,9 @@ public static class PrototypeSetup
 
     static Vector2 V(float x, float y) => new Vector2(x, y);
 
-    static PropBox Prop(string label, float x, float y, float w, float h, Color color) =>
-        new PropBox { label = label, position = new Vector2(x, y), size = new Vector2(w, h), color = color };
-
     /// <summary>A prop with slot art; falls back to the placeholder box if the art is missing.</summary>
-    static PropBox Prop(string label, float x, float y, float w, float h, Color color, string artName)
-    {
-        var prop = Prop(label, x, y, w, h, color);
-        prop.sprite = SlotArt(artName);
-        return prop;
-    }
+    static PropBox Prop(string label, float x, float y, float w, float h, Color color, string artName) =>
+        new PropBox { label = label, position = new Vector2(x, y), size = new Vector2(w, h), color = color, sprite = SlotArt(artName) };
 
     /// <summary>A sprite from the current slot's art folder (see <see cref="artFolder"/>).</summary>
     static Sprite SlotArt(string name) => LoadSprite(ArtRoot + artFolder + "/" + name + ".aseprite");
@@ -537,10 +544,6 @@ public static class PrototypeSetup
     }
 
     static TimeSlotData Slot(string file, string name, string place, Color background, float interval,
-        int concurrent, string monologue, params JinxData[] jinxes)
-        => Slot(file, name, place, background, interval, concurrent, monologue, null, jinxes);
-
-    static TimeSlotData Slot(string file, string name, string place, Color background, float interval,
         int concurrent, string monologue, Station[] stations, JinxData[] jinxes)
     {
         var s = ScriptableObject.CreateInstance<TimeSlotData>();
@@ -564,7 +567,7 @@ public static class PrototypeSetup
     /// Assets are written only after every field is set (fallDistance, dragLabel, stations ...).
     /// An existing asset is updated in place (same GUID, so .meta files and references stay stable);
     /// a new one is created. Jinxes go first and the time slots are re-pointed at the saved jinx
-    /// assets. Finally any generated asset that wasn't produced this run is deleted.
+    /// assets. Finally any asset in those folders that wasn't produced this run is offered for deletion.
     /// </remarks>
     /// <returns>Each time slot instance mapped to the asset it was saved as.</returns>
     static Dictionary<TimeSlotData, TimeSlotData> CommitAssets()
@@ -607,13 +610,39 @@ public static class PrototypeSetup
             return asset;
         }
 
+        DeleteStaleAssets(keep);
+        pending.Clear();
+        return savedSlots;
+    }
+
+    /// <summary>
+    /// Assets in the jinx and slot folders that this rebuild did not produce (renamed or removed entries, or
+    /// ones made by hand). They are deleted only after the user confirms; batch mode keeps them and warns.
+    /// </summary>
+    static void DeleteStaleAssets(HashSet<string> keep)
+    {
+        var stale = new List<string>();
         foreach (var guid in AssetDatabase.FindAssets("", new[] { JinxDir, SlotDir }))
         {
             var path = AssetDatabase.GUIDToAssetPath(guid);
-            if (!keep.Contains(path) && !AssetDatabase.IsValidFolder(path)) AssetDatabase.DeleteAsset(path);
+            if (!keep.Contains(path) && !AssetDatabase.IsValidFolder(path)) stale.Add(path);
         }
-        pending.Clear();
-        return savedSlots;
+        if (stale.Count == 0) return;
+
+        const int Listed = 10;
+        string list = string.Join("\n", stale.GetRange(0, Mathf.Min(Listed, stale.Count)));
+        if (stale.Count > Listed) list += $"\n... and {stale.Count - Listed} more";
+
+        if (Application.isBatchMode)
+        {
+            Debug.LogWarning($"[PrototypeSetup] Kept {stale.Count} asset(s) this rebuild did not produce:\n{list}");
+            return;
+        }
+        if (!EditorUtility.DisplayDialog("Delete unused data assets?",
+                $"These assets were not produced by this rebuild (renamed, removed or made by hand):\n\n{list}",
+                "Delete", "Keep"))
+            return;
+        foreach (var path in stale) AssetDatabase.DeleteAsset(path);
     }
 
     static void BuildScene(TimeSlotData[] slots)
@@ -654,12 +683,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the protagonist's sprite set (Tools/Aseprite/protagonist.lua).</summary>
     static ProtagonistArt BuildHeroArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<ProtagonistArt>(HeroArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<ProtagonistArt>();
-            AssetDatabase.CreateAsset(art, HeroArtAssetPath);
-        }
+        var art = LoadOrCreate<ProtagonistArt>(HeroArtAssetPath);
 
         Sprite Hero(string name) => LoadSprite(HeroArtDir + "Hero_" + name + ".aseprite");
         art.body = Hero("Base");
@@ -688,12 +712,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the fairy cursor's sprite set (Tools/Aseprite/fairy.lua).</summary>
     static FairyArt BuildFairyArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<FairyArt>(FairyArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<FairyArt>();
-            AssetDatabase.CreateAsset(art, FairyArtAssetPath);
-        }
+        var art = LoadOrCreate<FairyArt>(FairyArtAssetPath);
 
         Sprite Fairy(string name) => LoadSprite(FairyArtDir + "Fairy_" + name + ".aseprite");
         art.wingsUp = Fairy("Up");
@@ -723,12 +742,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the interaction sprites (Tools/Aseprite/interaction.lua).</summary>
     static InteractionArt BuildInteractionArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<InteractionArt>(InteractionArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<InteractionArt>();
-            AssetDatabase.CreateAsset(art, InteractionArtAssetPath);
-        }
+        var art = LoadOrCreate<InteractionArt>(InteractionArtAssetPath);
 
         Sprite Load(string name) => LoadSprite(InteractionArtDir + name + ".aseprite");
         art.cover = Load("Ui_Cover");
@@ -747,12 +761,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the effect sprites (Tools/Aseprite/effects.lua).</summary>
     static EffectArt BuildEffectArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<EffectArt>(EffectArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<EffectArt>();
-            AssetDatabase.CreateAsset(art, EffectArtAssetPath);
-        }
+        var art = LoadOrCreate<EffectArt>(EffectArtAssetPath);
 
         Sprite Load(string name) => LoadSprite(EffectArtDir + name + ".aseprite");
         art.sparkle = Load("Fx_Sparkle");
@@ -769,12 +778,7 @@ public static class PrototypeSetup
     /// </summary>
     public static UiArt BuildUiArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<UiArt>(UiArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<UiArt>();
-            AssetDatabase.CreateAsset(art, UiArtAssetPath);
-        }
+        var art = LoadOrCreate<UiArt>(UiArtAssetPath);
 
         // Raster glyphs at their native size: crisp font pixels instead of anti-aliased blur.
         if (AssetImporter.GetAtPath(UiFontPath) is TrueTypeFontImporter fontImporter
@@ -801,6 +805,10 @@ public static class PrototypeSetup
         art.upWings = Ui("UI_Up_Wings");
         art.upEye = Ui("UI_Up_Eye");
         art.upCharm = Ui("UI_Up_Charm");
+        art.upPouch = Ui("UI_Up_Pouch");
+        art.upStreak = Ui("UI_Up_Streak");
+        art.upHorseshoe = Ui("UI_Up_Horseshoe");
+        art.upPalm = Ui("UI_Up_Palm");
         art.ticket = Ui("UI_Ticket");
         art.stamp = Ui("UI_Stamp");
         art.titleHero = Ui("UI_Title_Hero");
@@ -809,6 +817,16 @@ public static class PrototypeSetup
         EditorUtility.SetDirty(art);
         AssetDatabase.SaveAssets();
         return art;
+    }
+
+    /// <summary>The asset at <paramref name="path"/>, created empty the first time.</summary>
+    static T LoadOrCreate<T>(string path) where T : ScriptableObject
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+        if (asset) return asset;
+        asset = ScriptableObject.CreateInstance<T>();
+        AssetDatabase.CreateAsset(asset, path);
+        return asset;
     }
 
     /// <summary>First sprite generated from an asset (the Aseprite importer names it after the frame).</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -22,6 +23,8 @@ public class SparkleSpawner : MonoBehaviour
 
     float timer;
     Sparkle star;   // the Fever Star on screen, if any (one at a time)
+    /// <summary>Reused by <see cref="ClearCovered"/>, which may run every frame while a jinx moves.</summary>
+    readonly List<Collider2D> overlaps = new List<Collider2D>();
 
     void OnEnable() => timer = 1f;
 
@@ -30,6 +33,13 @@ public class SparkleSpawner : MonoBehaviour
         var gm = GameManager.I;
         bool fever = gm && gm.InFever;
         if (fever) timer = Mathf.Min(timer, feverMaxInterval); // the flood starts at once
+
+        // Time's up: a Fever Star still waiting could no longer start a fever, so it fades away.
+        if (star && !star.Collected && gm && !gm.SlotTimeLeft)
+        {
+            star.Dismiss();
+            star = null;
+        }
 
         timer -= Time.deltaTime;
         if (timer > 0f) return;
@@ -63,7 +73,7 @@ public class SparkleSpawner : MonoBehaviour
         {
             star = sparkle;
             FloatingText.Spawn(pos + Vector3.up * 1.1f, "FEVER STAR!", StarInk, 0.34f);
-            Sfx.Play("discover", 0.5f, 1.3f, 0f);
+            Sfx.Play("discover", Sfx.Level.Event, 1.3f, 0f);
         }
     }
 
@@ -73,8 +83,8 @@ public class SparkleSpawner : MonoBehaviour
     }
 
     /// <summary>
-    /// Removes uncollected sparkles that something else now covers: call after a jinx appears, so neither
-    /// the jinx nor its drag handle ends up underneath a sparkle that was already there.
+    /// Fades out uncollected sparkles that something else now covers: call after a jinx appears (so neither the
+    /// jinx nor its drag handle ends up underneath a sparkle that was already there) and while one moves.
     /// </summary>
     public void ClearCovered()
     {
@@ -82,10 +92,11 @@ public class SparkleSpawner : MonoBehaviour
         {
             var sparkle = child.GetComponent<Sparkle>();
             if (!sparkle || sparkle.Collected) continue;
-            foreach (var hit in Physics2D.OverlapCircleAll(child.position, sparkle.Radius + Margin))
+            int count = Physics2D.OverlapCircle(child.position, sparkle.Radius + Margin, ContactFilter2D.noFilter, overlaps);
+            for (int i = 0; i < count; i++)
             {
-                if (hit.GetComponent<Sparkle>()) continue; // itself, or a neighbour
-                Destroy(child.gameObject);
+                if (overlaps[i].GetComponent<Sparkle>()) continue; // itself, or a neighbour
+                sparkle.Dismiss(); // its collider is off at once, so it can't take the jinx's click
                 break;
             }
         }
@@ -178,12 +189,31 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
         halo.DOFade(0.25f, 0.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
     }
 
-    public void OnPointerDown(PointerEventData e)
+    /// <summary>Shrinks away uncollected (e.g. a Fever Star when the slot's time runs out).</summary>
+    public void Dismiss()
     {
-        if (collected) return;
+        if (TakeOffBoard()) ShrinkAway(0.3f);
+    }
+
+    /// <summary>
+    /// Ends the sparkle's life on the board: no more clicks (its collider is off at once) and no fade of its own.
+    /// False when it was already taken.
+    /// </summary>
+    bool TakeOffBoard()
+    {
+        if (collected) return false;
         collected = true;
         GetComponent<Collider2D>().enabled = false;
         life.Kill();
+        return true;
+    }
+
+    void ShrinkAway(float seconds) =>
+        transform.DOScale(0f, seconds).SetEase(Ease.InBack).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
+
+    public void OnPointerDown(PointerEventData e)
+    {
+        if (!TakeOffBoard()) return;
         var gm = GameManager.I;
 
         if (golden)
@@ -191,20 +221,20 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
             // The star bursts and Fever Time begins.
             foreach (Transform child in transform) child.DOKill();
             gm.StartFever(transform.position);
-            transform.DOScale(0f, 0.2f).SetEase(Ease.InBack).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
+            ShrinkAway(0.2f);
             return;
         }
 
         art.localScale = Vector3.one;
-        gm.CollectSparkle(transform.position);
+        int clover = gm.CollectSparkle(transform.position);
         Juice.Burst(transform.position, Gold, 6, 0.6f, 0.12f);
         // The clover note sounds on the click itself (quick clicks climb the scale), not when it lands.
         Sfx.Clover();
 
         if (gm.cloverSprite)
         {
-            // The sparkle bursts into a clover that flies to the counter.
-            gm.FlyClovers(transform.position, 1, chimeOnLanding: false);
+            // The sparkle bursts into its clover (one per clover it gave), flying to the counter.
+            gm.FlyClovers(transform.position, clover, chimeOnLanding: false);
             art.DOScale(0f, 0.12f).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
             return;
         }
