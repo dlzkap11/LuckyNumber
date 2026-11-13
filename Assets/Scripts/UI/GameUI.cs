@@ -440,7 +440,8 @@ public class GameUI : MonoBehaviour
 
         var back = MakeButton(p, "GOT IT", () => ShowTitle(onStart));
         Place((RectTransform)back.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -385), new Vector2(360, 100));
-        StaggerIn(p);
+        // The rules card has ~20 pieces: a quicker cascade so the last row lands in about half a second.
+        StaggerIn(p, 0.25f, 0.015f);
     }
 
     /// <summary>One rule: an icon on the left and the text beside it. Returns the text's left edge.</summary>
@@ -1039,7 +1040,7 @@ public class GameUI : MonoBehaviour
     void OnDestroy() => MenuOpen = CardOpen = false;
 
     /// <summary>Children of a freshly opened panel drop in one after another.</summary>
-    static void StaggerIn(RectTransform panelRoot)
+    static void StaggerIn(RectTransform panelRoot, float duration = 0.4f, float step = 0.04f)
     {
         int i = 0;
         foreach (RectTransform child in panelRoot)
@@ -1047,7 +1048,7 @@ public class GameUI : MonoBehaviour
             if (!child.gameObject.activeSelf) continue;
             var end = child.anchoredPosition;
             child.anchoredPosition = end + new Vector2(0, 40);
-            child.DOAnchorPos(end, 0.4f).SetEase(Ease.OutBack).SetDelay(0.04f * i).SetLink(child.gameObject);
+            child.DOAnchorPos(end, duration).SetEase(Ease.OutBack).SetDelay(step * i).SetLink(child.gameObject);
             i++;
         }
     }
