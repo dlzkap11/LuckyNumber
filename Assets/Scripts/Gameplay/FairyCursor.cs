@@ -5,7 +5,8 @@ using UnityEngine.InputSystem;
 /// <summary>
 /// The mouse cursor is the fairy: hides the OS cursor and follows the pointer with a sparkly tail.
 /// With <see cref="FairyArt"/> it is a glowing orb that flaps its wings and pulls a face after each jinx
-/// (<see cref="React"/>); without art it is a pair of placeholder dots.
+/// (<see cref="React"/>); without art it is a placeholder dot. It draws no halo: at cursor size a soft
+/// halo reads as a leftover square around the fairy.
 /// </summary>
 public class FairyCursor : MonoBehaviour
 {
@@ -21,11 +22,9 @@ public class FairyCursor : MonoBehaviour
 
     FairyArt art;
     Transform visual;            // reactions animate this child; the root follows the pointer
-    SpriteRenderer body, face, glow;
+    SpriteRenderer body, face;
     float flapTimer;
     bool wingsUp;
-    Color glowTint = Color.white; // mood tint of the halo
-    float glowFade = 1f;          // drops to 0 over menu cards, where added light only greys the dark panel
     Tween moodReset, moodTween;
 
     public static FairyCursor Create(FairyArt art)
@@ -46,18 +45,13 @@ public class FairyCursor : MonoBehaviour
 
         if (!art)
         {
-            Placeholder.Dot(visual, "Glow", 0.6f, new Color(0.7f, 1f, 0.6f, 0.35f), 1000);
             Placeholder.Dot(visual, "Body", 0.3f, new Color(0.85f, 1f, 0.55f), 1001);
             return;
         }
 
-        glow = Part("Glow", art.glow, 1000);
-        if (art.glowMaterial) glow.sharedMaterial = art.glowMaterial;
         body = Part("Body", art.wingsUp, 1001);
         face = Part("Face", art.calm, 1002);
         wingsUp = true;
-        // The halo breathes slowly.
-        glow.transform.DOScale(1.12f, 0.7f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
     }
 
     SpriteRenderer Part(string name, Sprite sprite, int order)
@@ -77,7 +71,6 @@ public class FairyCursor : MonoBehaviour
         moodTween?.Complete();
         visual.localPosition = Vector3.zero;
         body.color = Color.white;
-        glowTint = Color.white;
 
         switch (mood)
         {
@@ -87,7 +80,6 @@ public class FairyCursor : MonoBehaviour
             case FairyMood.Sad:
                 // The light dims and droops a little.
                 body.color = SadTint;
-                glowTint = new Color(SadTint.r, SadTint.g, SadTint.b, 0.4f);
                 moodTween = visual.DOLocalMoveY(-0.15f * Scale, 0.25f).SetEase(Ease.OutQuad).SetLink(gameObject);
                 break;
             case FairyMood.Oops:
@@ -100,7 +92,6 @@ public class FairyCursor : MonoBehaviour
         {
             face.sprite = art.calm;
             body.color = Color.white;
-            glowTint = Color.white;
             visual.DOLocalMove(Vector3.zero, 0.2f).SetLink(gameObject);
         }).SetLink(gameObject);
     }
@@ -119,11 +110,6 @@ public class FairyCursor : MonoBehaviour
                 wingsUp = !wingsUp;
                 body.sprite = wingsUp ? art.wingsUp : art.wingsDown;
             }
-
-            glowFade = Mathf.MoveTowards(glowFade, GameUI.MenuOpen ? 0f : 1f, Time.unscaledDeltaTime * 4f);
-            var tint = glowTint;
-            tint.a *= glowFade;
-            glow.color = tint;
         }
 
         var pointer = Pointer.current;
