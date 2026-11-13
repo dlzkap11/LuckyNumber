@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -13,6 +14,10 @@ public class GameUI : MonoBehaviour
     static readonly Color Gold = new Color(1f, 0.9f, 0.35f);
     static readonly Color Mint = new Color(0.8f, 1f, 0.6f);
     static readonly Color Danger = new Color(0.85f, 0.25f, 0.2f);
+    static readonly Color JinxRed = new Color(1f, 0.55f, 0.5f);      // the night card's JINXES heading
+    static readonly Color ListInk = new Color(0.9f, 0.9f, 0.95f);   // names in the night card's lists
+    const int ListRows = 8;          // names per column that fit at full size on the night card
+    const float ListWidth = 1700f;   // width shared by the night card's list columns
     static readonly Color ChipColor = new Color(1f, 0.97f, 0.88f);
     static readonly Color ButtonColor = new Color(0.85f, 0.95f, 0.7f);
     static readonly Color Dim = new Color(0.07f, 0.06f, 0.1f, 0.72f);
@@ -575,10 +580,12 @@ public class GameUI : MonoBehaviour
     /// A night's lottery: the ticket rolls, the grade stamps, then the day's stats and jinxes appear.
     /// </summary>
     /// <param name="heading">Ticket band, e.g. "MONDAY NIGHT'S DRAW" or "THIS WEEK'S BIG DRAW".</param>
-    /// <param name="bookLine">Jinx book progress shown beside the jinx list, e.g. "Jinx book 21/33 (+5 new)".</param>
+    /// <param name="met">The jinxes and lucky signs met today, in the order they appeared.</param>
+    /// <param name="fresh">Those of them that joined the jinx book today (marked NEW); may be null.</param>
+    /// <param name="bookLine">Jinx book progress shown under the lists, e.g. "Jinx book 21/33 (+5 new)".</param>
     /// <param name="buttonLabel">"ON TO WEDNESDAY", or "PLAY AGAIN" on the last night.</param>
-    public void ShowEnding(string numbers, string resultLine, string stats, string codex, string grade,
-        string heading, string bookLine, string buttonLabel, Action onButton)
+    public void ShowEnding(string numbers, string resultLine, string stats, IList<JinxData> met,
+        ICollection<JinxData> fresh, string grade, string heading, string bookLine, string buttonLabel, Action onButton)
     {
         var p = OpenPanel(new Vector2(1840, 1040), 5);
 
@@ -616,23 +623,63 @@ public class GameUI : MonoBehaviour
         var statsText = MakeText(p, "", 38, TextAnchor.MiddleCenter, Color.white);
         Place(statsText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 150 + lowerShift), new Vector2(1600, 60));
 
-        var codexColor = new Color(0.9f, 0.9f, 0.95f);
-        var codexTitle = MakeText(p, "", 26, TextAnchor.UpperLeft, Gold);
-        Place(codexTitle.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850, 90 + lowerShift), new Vector2(1700, 40));
-        // A full day can list 30+ jinxes: two columns that shrink to fit inside the card.
-        var codexColumns = new Text[2];
-        for (int i = 0; i < 2; i++)
+        // Today's jinxes by name only, lucky signs on the left and jinxes on the right.
+        // What each one means is in the jinx book; a sentence per entry made a wall of small text.
+        var lucky = new List<JinxData>();
+        var unlucky = new List<JinxData>();
+        foreach (var j in met) if (j) (j.isLucky ? lucky : unlucky).Add(j);
+
+        // Two columns per side; a side that would run past ListRows rows gets a third column, the
+        // columns narrowing to share the card's width, so a busy day stays at full size.
+        int[] cols =
         {
-            var column = MakeText(p, "", 26, TextAnchor.UpperLeft, codexColor);
-            Place(column.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(-850 + i * 870, 45 + lowerShift), new Vector2(830, 430 + lowerShift));
-            column.rectTransform.pivot = new Vector2(0, 1);
-            column.resizeTextForBestFit = true;
-            column.resizeTextMaxSize = column.fontSize;
-            column.resizeTextMinSize = Placeholder.PixelFont ? Placeholder.FontPixel : 14;
-            column.verticalOverflow = VerticalWrapMode.Truncate;
-            codexColumns[i] = column;
+            Mathf.Max(2, Mathf.CeilToInt(lucky.Count / (float)ListRows)),
+            Mathf.Max(2, Mathf.CeilToInt(unlucky.Count / (float)ListRows)),
+        };
+        float colWidth = ListWidth / (cols[0] + cols[1]);
+
+        var listTexts = new List<Text>();   // faded in together once the stats are up
+        var listContent = new List<string>();
+        var columns = new List<Text>();
+        float x = -ListWidth / 2f;
+        for (int s = 0; s < 2; s++)
+        {
+            var names = s == 0 ? lucky : unlucky;
+            var head = MakeText(p, "", 39, TextAnchor.UpperLeft, s == 0 ? Mint : JinxRed);
+            Place(head.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, 95 + lowerShift), new Vector2(colWidth * cols[s], 50));
+            head.rectTransform.pivot = new Vector2(0, 1);
+            listTexts.Add(head);
+            listContent.Add($"{(s == 0 ? "LUCKY SIGNS" : "JINXES")}  {names.Count}");
+
+            int perColumn = Mathf.Max(1, Mathf.CeilToInt(names.Count / (float)cols[s]));
+            for (int c = 0; c < cols[s]; c++, x += colWidth)
+            {
+                var column = MakeText(p, "", 28, TextAnchor.UpperLeft, ListInk);
+                Place(column.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, 35 + lowerShift), new Vector2(colWidth - 20, 370 + lowerShift));
+                column.rectTransform.pivot = new Vector2(0, 1);
+                column.lineSpacing = 1.15f;
+                // Shrinks only if a column would still overflow; Reveal then gives every column that size.
+                column.resizeTextForBestFit = true;
+                column.resizeTextMaxSize = column.fontSize;
+                column.resizeTextMinSize = Placeholder.PixelFont ? Placeholder.FontPixel : 14;
+                column.verticalOverflow = VerticalWrapMode.Truncate;
+                listTexts.Add(column);
+                columns.Add(column);
+
+                var lines = new List<string>();
+                for (int k = c * perColumn; k < Mathf.Min(names.Count, (c + 1) * perColumn); k++)
+                    lines.Add(fresh != null && fresh.Contains(names[k]) ? $"{names[k].displayName} <color=#FFE659>NEW</color>" : names[k].displayName);
+                listContent.Add(lines.Count > 0 ? string.Join("\n", lines) : (c == 0 ? "-" : ""));
+            }
         }
-        codexTitle.rectTransform.pivot = new Vector2(0, 1);
+
+        // Book progress and where the explanations went, centred above the buttons.
+        var bookText = MakeText(p, "", 26, TextAnchor.MiddleCenter, Gold);
+        Place(bookText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -372), new Vector2(1600, 40));
+        listTexts.Add(bookText);
+        listContent.Add(string.IsNullOrEmpty(bookLine)
+            ? "Open the JINX BOOK to read about each one."
+            : $"{bookLine}   -   open the JINX BOOK to read about each one.");
 
         // The next day (or PLAY AGAIN), with the jinx book beside it.
         bool pressed = false;
@@ -718,17 +765,28 @@ public class GameUI : MonoBehaviour
             Pop(statsText.rectTransform);
             yield return new WaitForSeconds(0.3f);
 
-            var entries = codex.Replace("\r", "").TrimEnd().Split('\n');
-            int half = (entries.Length + 1) / 2;
-            codexTitle.text = string.IsNullOrEmpty(bookLine) ? "TODAY'S JINXES" : $"TODAY'S JINXES   -   {bookLine}";
-            codexColumns[0].text = string.Join("\n", entries, 0, half);
-            codexColumns[1].text = string.Join("\n", entries, half, entries.Length - half);
-            foreach (var t in new[] { codexTitle, codexColumns[0], codexColumns[1] })
+            for (int i = 0; i < listTexts.Count; i++)
             {
+                var t = listTexts[i];
+                t.text = listContent[i];
                 var c = t.color;
                 t.color = new Color(c.r, c.g, c.b, 0f);
                 t.DOFade(1f, 0.6f).SetLink(t.gameObject);
             }
+
+            // If any column had to shrink, give all of them its size so the lists read as one block.
+            Canvas.ForceUpdateCanvases();
+            int listSize = int.MaxValue;
+            foreach (var col in columns)
+                if (col.text.Length > 0) listSize = Mathf.Min(listSize, col.cachedTextGenerator.fontSizeUsedForBestFit);
+            if (Placeholder.PixelFont && listSize != int.MaxValue)
+                listSize = Mathf.Max(Placeholder.FontPixel, listSize / Placeholder.FontPixel * Placeholder.FontPixel); // stay crisp
+            if (listSize != int.MaxValue && listSize > 0)
+                foreach (var col in columns)
+                {
+                    col.resizeTextForBestFit = false;
+                    col.fontSize = listSize;
+                }
             yield return new WaitForSeconds(0.4f);
 
             restart.gameObject.SetActive(true);

@@ -622,9 +622,9 @@ public class GameManager : MonoBehaviour
             default: numbers = "666"; line = final ? "...what a week." : "...oh no."; break;
         }
 
-        var list = new System.Text.StringBuilder();
-        foreach (var j in encountered)
-            list.AppendLine($"{(j.isLucky ? "[LUCKY] " : "")}{j.displayName} ({j.origin}) - {j.codexLine}");
+        // The entries that joined the book today are the last ones Codex recorded.
+        int newCount = Mathf.Clamp(newInBook, 0, Codex.NewThisRun.Count);
+        var fresh = new HashSet<JinxData>(Codex.NewThisRun.GetRange(Codex.NewThisRun.Count - newCount, newCount));
 
         var pages = ui.CodexPages;
         int bookTotal = 0;
@@ -655,7 +655,7 @@ public class GameManager : MonoBehaviour
             onButton = onNextDay;
         }
         string heading = final ? "THIS WEEK'S BIG DRAW" : $"{Today.name} NIGHT'S DRAW";
-        ui.ShowEnding(numbers, line, stats, list.ToString(), grade, heading, book, button, onButton);
+        ui.ShowEnding(numbers, line, stats, encountered, fresh, grade, heading, book, button, onButton);
     }
 
     string GradeFor(float luck) => luck >= gradeS ? "S" : luck >= gradeA ? "A" : luck >= gradeB ? "B" : "C";
