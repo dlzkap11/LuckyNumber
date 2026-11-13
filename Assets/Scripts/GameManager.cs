@@ -624,14 +624,14 @@ public class GameManager : MonoBehaviour
 
         // The entries that joined the book today are the last ones Codex recorded.
         int newCount = Mathf.Clamp(newInBook, 0, Codex.NewThisRun.Count);
-        var fresh = new HashSet<JinxData>(Codex.NewThisRun.GetRange(Codex.NewThisRun.Count - newCount, newCount));
+        var fresh = Codex.NewThisRun.GetRange(Codex.NewThisRun.Count - newCount, newCount);
 
         var pages = ui.CodexPages;
         int bookTotal = 0;
         var all = new List<JinxData>();
         foreach (var page in pages) foreach (var j in page.entries) if (!all.Contains(j)) all.Add(j);
         bookTotal = all.Count;
-        string book = $"Jinx book {Codex.CountFound(all)}/{bookTotal}" + (newInBook > 0 ? $" (+{newInBook} new)" : "");
+        string book = $"Jinx book {Codex.CountFound(all)}/{bookTotal}"; // today's new entries are the card's tiles
 
         string stats = final
             ? $"Week: {string.Join(" / ", dayGrades)}   Week luck {luck:0}%"

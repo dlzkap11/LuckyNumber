@@ -14,10 +14,9 @@ public class GameUI : MonoBehaviour
     static readonly Color Gold = new Color(1f, 0.9f, 0.35f);
     static readonly Color Mint = new Color(0.8f, 1f, 0.6f);
     static readonly Color Danger = new Color(0.85f, 0.25f, 0.2f);
-    static readonly Color JinxRed = new Color(1f, 0.55f, 0.5f);      // the night card's JINXES heading
-    static readonly Color ListInk = new Color(0.9f, 0.9f, 0.95f);   // names in the night card's lists
-    const int ListRows = 8;          // names per column that fit at full size on the night card
-    const float ListWidth = 1700f;   // width shared by the night card's list columns
+    static readonly Color ListInk = new Color(0.9f, 0.9f, 0.95f);   // the night card's summary line
+    const int NewPerRow = 8;         // night card: new jinx book entries per row
+    const int NewMaxCards = 16;      // night card: two rows; more than this shows "+N more"
     static readonly Color ChipColor = new Color(1f, 0.97f, 0.88f);
     static readonly Color ButtonColor = new Color(0.85f, 0.95f, 0.7f);
     static readonly Color Dim = new Color(0.07f, 0.06f, 0.1f, 0.72f);
@@ -580,12 +579,12 @@ public class GameUI : MonoBehaviour
     /// A night's lottery: the ticket rolls, the grade stamps, then the day's stats and jinxes appear.
     /// </summary>
     /// <param name="heading">Ticket band, e.g. "MONDAY NIGHT'S DRAW" or "THIS WEEK'S BIG DRAW".</param>
-    /// <param name="met">The jinxes and lucky signs met today, in the order they appeared.</param>
-    /// <param name="fresh">Those of them that joined the jinx book today (marked NEW); may be null.</param>
-    /// <param name="bookLine">Jinx book progress shown under the lists, e.g. "Jinx book 21/33 (+5 new)".</param>
+    /// <param name="met">The jinxes and lucky signs met today (counted in the summary line).</param>
+    /// <param name="fresh">Those of them that joined the jinx book today, in order: shown as cards. May be null.</param>
+    /// <param name="bookLine">Jinx book progress at the end of the summary line, e.g. "Jinx book 21/33".</param>
     /// <param name="buttonLabel">"ON TO WEDNESDAY", or "PLAY AGAIN" on the last night.</param>
     public void ShowEnding(string numbers, string resultLine, string stats, IList<JinxData> met,
-        ICollection<JinxData> fresh, string grade, string heading, string bookLine, string buttonLabel, Action onButton)
+        IList<JinxData> fresh, string grade, string heading, string bookLine, string buttonLabel, Action onButton)
     {
         var p = OpenPanel(new Vector2(1840, 1040), 5);
 
@@ -623,63 +622,54 @@ public class GameUI : MonoBehaviour
         var statsText = MakeText(p, "", 38, TextAnchor.MiddleCenter, Color.white);
         Place(statsText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 150 + lowerShift), new Vector2(1600, 60));
 
-        // Today's jinxes by name only, lucky signs on the left and jinxes on the right.
-        // What each one means is in the jinx book; a sentence per entry made a wall of small text.
-        var lucky = new List<JinxData>();
-        var unlucky = new List<JinxData>();
-        foreach (var j in met) if (j) (j.isLucky ? lucky : unlucky).Add(j);
+        // Only what joined the jinx book today, each with its picture and name. Everything met today is
+        // summed up in one line; the full list and what each one means are in the book.
+        int newCount = fresh != null ? fresh.Count : 0;
+        var newHeading = MakeText(p, newCount > 0 ? $"NEW IN THE JINX BOOK  {newCount}" : "Nothing new for the jinx book today.",
+            39, TextAnchor.MiddleCenter, newCount > 0 ? Gold : new Color(1f, 1f, 1f, 0.6f));
+        float newTop = 95 + lowerShift, newBottom = -340f;
+        const float HeadingH = 55f;
+        Place(newHeading.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, (newTop + newBottom) / 2f), new Vector2(1600, 50));
 
-        // Two columns per side; a side that would run past ListRows rows gets a third column, the
-        // columns narrowing to share the card's width, so a busy day stays at full size.
-        int[] cols =
+        var newCards = new List<RectTransform>();   // shown one by one in Reveal
+        if (newCount > 0)
         {
-            Mathf.Max(2, Mathf.CeilToInt(lucky.Count / (float)ListRows)),
-            Mathf.Max(2, Mathf.CeilToInt(unlucky.Count / (float)ListRows)),
-        };
-        float colWidth = ListWidth / (cols[0] + cols[1]);
+            // Up to two rows of eight; past that the last card says how many more are in the book.
+            int shown = Mathf.Min(newCount, NewMaxCards);
+            bool overflow = newCount > NewMaxCards;
+            if (overflow) shown = NewMaxCards - 1;
+            int cells = shown + (overflow ? 1 : 0);
+            int rows = cells > NewPerRow ? 2 : 1;
+            int perRow = Mathf.CeilToInt(cells / (float)rows);
+            float cellW = Mathf.Min(230f, 1700f / perRow);
+            float cellH = (newTop - HeadingH - newBottom) / rows;
+            float icon = Mathf.Min(130f, cellH - 66f, cellW - 40f);
+            cellH = Mathf.Min(cellH, icon + 84f);   // no taller than a tile needs
 
-        var listTexts = new List<Text>();   // faded in together once the stats are up
-        var listContent = new List<string>();
-        var columns = new List<Text>();
-        float x = -ListWidth / 2f;
-        for (int s = 0; s < 2; s++)
-        {
-            var names = s == 0 ? lucky : unlucky;
-            var head = MakeText(p, "", 39, TextAnchor.UpperLeft, s == 0 ? Mint : JinxRed);
-            Place(head.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, 95 + lowerShift), new Vector2(colWidth * cols[s], 50));
-            head.rectTransform.pivot = new Vector2(0, 1);
-            listTexts.Add(head);
-            listContent.Add($"{(s == 0 ? "LUCKY SIGNS" : "JINXES")}  {names.Count}");
-
-            int perColumn = Mathf.Max(1, Mathf.CeilToInt(names.Count / (float)cols[s]));
-            for (int c = 0; c < cols[s]; c++, x += colWidth)
+            // The heading and the tiles as one block, centred in the space between the stats and the buttons.
+            float blockTop = (newTop + newBottom) / 2f + (HeadingH + rows * cellH) / 2f;
+            newHeading.rectTransform.anchoredPosition = new Vector2(0, blockTop - HeadingH / 2f);
+            for (int i = 0; i < cells; i++)
             {
-                var column = MakeText(p, "", 28, TextAnchor.UpperLeft, ListInk);
-                Place(column.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(x, 35 + lowerShift), new Vector2(colWidth - 20, 370 + lowerShift));
-                column.rectTransform.pivot = new Vector2(0, 1);
-                column.lineSpacing = 1.15f;
-                // Shrinks only if a column would still overflow; Reveal then gives every column that size.
-                column.resizeTextForBestFit = true;
-                column.resizeTextMaxSize = column.fontSize;
-                column.resizeTextMinSize = Placeholder.PixelFont ? Placeholder.FontPixel : 14;
-                column.verticalOverflow = VerticalWrapMode.Truncate;
-                listTexts.Add(column);
-                columns.Add(column);
-
-                var lines = new List<string>();
-                for (int k = c * perColumn; k < Mathf.Min(names.Count, (c + 1) * perColumn); k++)
-                    lines.Add(fresh != null && fresh.Contains(names[k]) ? $"{names[k].displayName} <color=#FFE659>NEW</color>" : names[k].displayName);
-                listContent.Add(lines.Count > 0 ? string.Join("\n", lines) : (c == 0 ? "-" : ""));
+                int row = i / perRow, col = i % perRow;
+                int inRow = Mathf.Min(perRow, cells - row * perRow);   // the last row may be shorter: centre it
+                var at = new Vector2((col - (inRow - 1) / 2f) * cellW, blockTop - HeadingH - cellH * (row + 0.5f));
+                newCards.Add(i < shown
+                    ? NewCard(p, fresh[i], at, new Vector2(cellW, cellH), icon)
+                    : MoreCard(p, newCount - shown, at, new Vector2(cellW, cellH), icon));
             }
         }
 
-        // Book progress and where the explanations went, centred above the buttons.
-        var bookText = MakeText(p, "", 26, TextAnchor.MiddleCenter, Gold);
-        Place(bookText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -372), new Vector2(1600, 40));
-        listTexts.Add(bookText);
-        listContent.Add(string.IsNullOrEmpty(bookLine)
-            ? "Open the JINX BOOK to read about each one."
-            : $"{bookLine}   -   open the JINX BOOK to read about each one.");
+        // Everything met today in one line, coloured like the cards, then the book's progress.
+        int luckyMet = 0, jinxMet = 0;
+        foreach (var j in met) if (j) { if (j.isLucky) luckyMet++; else jinxMet++; }
+        string summary = $"Today: <color=#FFE659>{luckyMet} lucky sign{(luckyMet == 1 ? "" : "s")}</color>, " +
+                         $"<color=#FF8C80>{jinxMet} jinx{(jinxMet == 1 ? "" : "es")}</color>";
+        if (!string.IsNullOrEmpty(bookLine)) summary += $"   -   {bookLine}";
+        var summaryText = MakeText(p, summary, 26, TextAnchor.MiddleCenter, ListInk);
+        Place(summaryText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -372), new Vector2(1600, 40));
+        newHeading.color = new Color(newHeading.color.r, newHeading.color.g, newHeading.color.b, 0f);
+        summaryText.color = new Color(summaryText.color.r, summaryText.color.g, summaryText.color.b, 0f);
 
         // The next day (or PLAY AGAIN), with the jinx book beside it.
         bool pressed = false;
@@ -765,29 +755,23 @@ public class GameUI : MonoBehaviour
             Pop(statsText.rectTransform);
             yield return new WaitForSeconds(0.3f);
 
-            for (int i = 0; i < listTexts.Count; i++)
+            foreach (var t in new[] { newHeading, summaryText })
             {
-                var t = listTexts[i];
-                t.text = listContent[i];
                 var c = t.color;
                 t.color = new Color(c.r, c.g, c.b, 0f);
-                t.DOFade(1f, 0.6f).SetLink(t.gameObject);
+                t.DOFade(1f, 0.4f).SetLink(t.gameObject);
             }
 
-            // If any column had to shrink, give all of them its size so the lists read as one block.
-            Canvas.ForceUpdateCanvases();
-            int listSize = int.MaxValue;
-            foreach (var col in columns)
-                if (col.text.Length > 0) listSize = Mathf.Min(listSize, col.cachedTextGenerator.fontSizeUsedForBestFit);
-            if (Placeholder.PixelFont && listSize != int.MaxValue)
-                listSize = Mathf.Max(Placeholder.FontPixel, listSize / Placeholder.FontPixel * Placeholder.FontPixel); // stay crisp
-            if (listSize != int.MaxValue && listSize > 0)
-                foreach (var col in columns)
-                {
-                    col.resizeTextForBestFit = false;
-                    col.fontSize = listSize;
-                }
-            yield return new WaitForSeconds(0.4f);
+            // Today's new entries pop in one after another, a little faster when there are many.
+            if (newCards.Count > 0) Sfx.Play("discover", 0.6f, 1f, 0.05f);
+            float gap = Mathf.Clamp(0.9f / newCards.Count, 0.03f, 0.1f);
+            foreach (var card in newCards)
+            {
+                card.gameObject.SetActive(true);
+                Pop(card);
+                yield return new WaitForSeconds(gap);
+            }
+            yield return new WaitForSeconds(0.3f);
 
             restart.gameObject.SetActive(true);
             Pop((RectTransform)restart.transform);
@@ -908,6 +892,61 @@ public class GameUI : MonoBehaviour
         var group = codexLayer.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.DOFade(1f, 0.2f).SetLink(codexLayer);
+    }
+
+    /// <summary>
+    /// The night card's tile for a jinx new to the book: its picture over its name, gold for a lucky sign and
+    /// red for a jinx. Starts hidden; Reveal shows it.
+    /// </summary>
+    static RectTransform NewCard(RectTransform parent, JinxData jinx, Vector2 at, Vector2 cell, float icon)
+    {
+        var tile = CardTile(parent, at, cell);
+        var slot = MakeFrame(tile, Art ? Art.chip : null, jinx.isLucky ? new Color(0.24f, 0.34f, 0.26f) : new Color(0.36f, 0.22f, 0.26f));
+        Place(slot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cell.y / 2f - 4f - icon / 2f), new Vector2(icon, icon));
+        if (jinx.sprite)
+        {
+            var picture = MakeImage(slot.transform, Color.white);
+            picture.sprite = jinx.sprite;
+            picture.preserveAspect = true;
+            Place(picture.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(icon - 16f, icon - 16f));
+        }
+        else
+        {
+            Stretch(MakeText(slot.transform, "!", 39, TextAnchor.MiddleCenter, Gold).rectTransform);
+        }
+        CardName(tile, jinx.displayName, jinx.isLucky ? Gold : new Color(1f, 0.55f, 0.5f), cell, icon);
+        return tile;
+    }
+
+    /// <summary>The last night-card tile when there are more new entries than fit: "+N more" in the book.</summary>
+    static RectTransform MoreCard(RectTransform parent, int more, Vector2 at, Vector2 cell, float icon)
+    {
+        var tile = CardTile(parent, at, cell);
+        var slot = MakeFrame(tile, Art ? Art.chip : null, new Color(0.24f, 0.22f, 0.32f));
+        Place(slot.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cell.y / 2f - 4f - icon / 2f), new Vector2(icon, icon));
+        Stretch(MakeText(slot.transform, $"+{more}", 39, TextAnchor.MiddleCenter, Gold).rectTransform);
+        CardName(tile, "more in the JINX BOOK", ListInk, cell, icon);
+        return tile;
+    }
+
+    static RectTransform CardTile(RectTransform parent, Vector2 at, Vector2 cell)
+    {
+        var tile = (RectTransform)new GameObject("NewCard", typeof(RectTransform)).transform;
+        tile.SetParent(parent, false);
+        Place(tile, new Vector2(0.5f, 0.5f), at, cell);
+        tile.gameObject.SetActive(false);
+        return tile;
+    }
+
+    /// <summary>A tile's name under its picture: up to two lines, shrinking only if a long name needs it.</summary>
+    static void CardName(RectTransform tile, string name, Color color, Vector2 cell, float icon)
+    {
+        var label = MakeText(tile, name, 26, TextAnchor.UpperCenter, color);
+        Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cell.y / 2f - icon - 12f - 30f), new Vector2(cell.x - 10f, 60f));
+        label.resizeTextForBestFit = true;
+        label.resizeTextMaxSize = label.fontSize;
+        label.resizeTextMinSize = Placeholder.PixelFont ? Placeholder.FontPixel : 14;
+        label.verticalOverflow = VerticalWrapMode.Truncate;
     }
 
     /// <summary>One line of the book: the jinx's picture, its name and where the superstition comes from.</summary>
