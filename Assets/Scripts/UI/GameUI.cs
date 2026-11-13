@@ -52,6 +52,9 @@ public class GameUI : MonoBehaviour
     public CodexPage[] CodexPages { get; set; }
     bool HasCodex => CodexPages != null && CodexPages.Length > 0;
     GameObject codexLayer;
+    RectTransform codexEntries;   // the open tab's entries, swapped when the tab changes
+    Button[] codexTabs;
+    int codexPage = -1;
     Coroutine messageRoutine;
     int shownClover;
     Tween cloverCount, luckTween;
@@ -826,20 +829,17 @@ public class GameUI : MonoBehaviour
         else Sfx.Play("morning", 0.7f, 1f, 0f);
     }
 
-    /// <summary>Opens the jinx book on its first tab, over whatever screen is showing.</summary>
-    public void ShowCodex() => ShowCodexPage(0);
-
     /// <summary>
+    /// Opens the jinx book on its first tab, over whatever screen is showing.
     /// The jinx book: a tab per time slot, every jinx it can show in two columns. Unmet ones are dark
     /// silhouettes marked "???". Lives on its own layer above the current menu, so CLOSE returns to it.
+    /// Switching tabs keeps the layer and only swaps the entries, so the book does not blink.
     /// </summary>
-    void ShowCodexPage(int pageIndex)
+    public void ShowCodex()
     {
         if (!HasCodex) return;
         if (codexLayer) Destroy(codexLayer);
         Sfx.UI("page", 0.7f);
-        pageIndex = Mathf.Clamp(pageIndex, 0, CodexPages.Length - 1);
-        var page = CodexPages[pageIndex];
 
         bool framed = Art && Art.card;
         var dim = MakeImage(root, framed ? Dim : PanelColor);
@@ -861,15 +861,57 @@ public class GameUI : MonoBehaviour
         Place(heading.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 425), new Vector2(1600, 100));
 
         // One tab per time slot; the open one is gold.
+        codexTabs = new Button[CodexPages.Length];
         for (int i = 0; i < CodexPages.Length; i++)
         {
             int index = i;
             var tab = MakeButton(p, $"{CodexPages[i].title}  {Codex.CountFound(CodexPages[i].entries)}/{CodexPages[i].entries.Count}",
                 () => ShowCodexPage(index));
-            tab.image.color = i == pageIndex ? Gold : SecondaryButton;
+            // The open tab is made non-interactable; keep it looking the same instead of greyed out.
+            var colors = tab.colors;
+            colors.disabledColor = colors.normalColor;
+            tab.colors = colors;
             float x = (i - (CodexPages.Length - 1) / 2f) * 440f;
             Place((RectTransform)tab.transform, new Vector2(0.5f, 0.5f), new Vector2(x, 320), new Vector2(420, 84));
+            codexTabs[i] = tab;
         }
+
+        var close = MakeButton(p, "CLOSE", () =>
+        {
+            Sfx.Play("page", 0.5f, 0.8f, 0.05f, Sfx.Bus.UI);
+            if (codexLayer) Destroy(codexLayer);
+            codexLayer = null;
+        });
+        Place((RectTransform)close.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -440), new Vector2(360, 90));
+
+        codexEntries = null;
+        codexPage = -1;
+        ShowCodexPage(0, false);
+
+        var group = codexLayer.AddComponent<CanvasGroup>();
+        group.alpha = 0f;
+        group.DOFade(1f, 0.2f).SetLink(codexLayer);
+    }
+
+    /// <summary>Opens a tab of the open book: recolours the tabs and swaps in that slot's entries.</summary>
+    void ShowCodexPage(int pageIndex, bool animate = true)
+    {
+        if (!codexLayer || codexTabs == null) return;
+        pageIndex = Mathf.Clamp(pageIndex, 0, CodexPages.Length - 1);
+        if (pageIndex == codexPage) return;   // already on this tab
+        codexPage = pageIndex;
+        var page = CodexPages[pageIndex];
+
+        for (int i = 0; i < codexTabs.Length; i++)
+        {
+            codexTabs[i].image.color = i == pageIndex ? Gold : SecondaryButton;
+            codexTabs[i].interactable = i != pageIndex;
+        }
+
+        if (codexEntries) Destroy(codexEntries.gameObject);
+        codexEntries = (RectTransform)new GameObject("Entries", typeof(RectTransform)).transform;
+        codexEntries.SetParent(codexLayer.transform, false);
+        Stretch(codexEntries);
 
         // Entries in two columns.
         int rows = Mathf.Max(1, Mathf.CeilToInt(page.entries.Count / 2f));
@@ -881,20 +923,14 @@ public class GameUI : MonoBehaviour
             int row = column == 0 ? i : i - rows;
             float left = column == 0 ? -870f : 25f;
             float y = top - rowHeight * (row + 0.5f);
-            CodexEntry(p, page.entries[i], new Vector2(left, y), rowHeight);
+            CodexEntry(codexEntries, page.entries[i], new Vector2(left, y), rowHeight);
         }
 
-        var close = MakeButton(p, "CLOSE", () =>
-        {
-            Sfx.Play("page", 0.5f, 0.8f, 0.05f, Sfx.Bus.UI);
-            if (codexLayer) Destroy(codexLayer);
-            codexLayer = null;
-        });
-        Place((RectTransform)close.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -440), new Vector2(360, 90));
-
-        var group = codexLayer.AddComponent<CanvasGroup>();
+        if (!animate) return;
+        Sfx.UI("page", 0.7f);
+        var group = codexEntries.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
-        group.DOFade(1f, 0.2f).SetLink(codexLayer);
+        group.DOFade(1f, 0.15f).SetLink(codexEntries.gameObject);
     }
 
     /// <summary>
