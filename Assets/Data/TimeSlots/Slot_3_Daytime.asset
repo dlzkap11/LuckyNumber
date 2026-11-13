@@ -66,12 +66,19 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: a3c66ba64c0abc843a86f4b7d763915f, type: 2}
       position: {x: 4.8, y: -2}
+      extraSpots:
+      - {x: 1.3, y: -2}
       fromDay: 1
     - jinx: {fileID: 11400000, guid: f1b195df9892a26459907766161a8658, type: 2}
       position: {x: 1.3, y: -2}
+      extraSpots:
+      - {x: 5.2, y: -2}
       fromDay: 2
     - jinx: {fileID: 11400000, guid: b55a3f74b4b3dfd4fa6dc4bb0fd6dbe0, type: 2}
       position: {x: 6.5, y: 2.2}
+      extraSpots:
+      - {x: 5.5, y: 2.2}
+      - {x: 7.5, y: 2.2}
       fromDay: 1
     props:
     - label: WINDOW
@@ -143,9 +150,14 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: 2b676acb6863f964f843b2eff6d77198, type: 2}
       position: {x: 3.6, y: -1.9}
+      extraSpots:
+      - {x: 1.8, y: -1.9}
       fromDay: 1
     - jinx: {fileID: 11400000, guid: a275b6c2a1dd3ee4a856cf199f32dde2, type: 2}
       position: {x: -4.6, y: 1.4}
+      extraSpots:
+      - {x: -5.6, y: 1.4}
+      - {x: -3.6, y: 1.4}
       fromDay: 1
     props:
     - label: WHITEBOARD

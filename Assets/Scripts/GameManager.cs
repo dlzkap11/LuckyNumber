@@ -492,6 +492,9 @@ public class GameManager : MonoBehaviour
             var entries = station.jinxes == null
                 ? new StationJinx[0]
                 : System.Array.FindAll(station.jinxes, e => e != null && e.jinx && e.fromDay <= day + 1);
+            var objects = GroupVariants(entries);
+            var intro = IntroOrder(objects);
+            lastObject = null;
 
             float spawnTimer = 1.2f;
             int spawned = 0;
@@ -502,7 +505,7 @@ public class GameManager : MonoBehaviour
                 if (!InFever) spawnTimer -= Time.deltaTime;
                 if (spawnTimer <= 0f)
                 {
-                    bool ok = active.Count < MaxOnScreen(slot) && SpawnStation(entries, origin, spawned);
+                    bool ok = active.Count < MaxOnScreen(slot) && SpawnStation(objects, intro, origin);
                     if (ok) spawned++;
                     spawnTimer = NextSpawnDelay(station.spawnInterval, ok && active.Count < MaxOnScreen(slot));
                 }
@@ -569,24 +572,108 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>A jinx that belongs to this room, at its own spot (e.g. the phone on the nightstand).</summary>
-    /// <param name="entries">The room's jinxes that can appear today (never empty entries or missing data).</param>
-    bool SpawnStation(StationJinx[] entries, Vector3 origin, int index)
+    /// <summary>
+    /// The room's objects: entries that share a home spot are variants of one object (the phone at 6:44 or
+    /// 7:07, the bus numbered 44 or 77), and only one variant of an object is out at a time.
+    /// </summary>
+    static List<StationJinx[]> GroupVariants(StationJinx[] entries)
     {
-        if (entries.Length == 0) return false;
+        var objects = new List<List<StationJinx>>();
+        foreach (var e in entries)
+        {
+            var same = objects.Find(o => o[0].position == e.position);
+            if (same != null) same.Add(e);
+            else objects.Add(new List<StationJinx> { e });
+        }
+        return objects.ConvertAll(o => o.ToArray());
+    }
 
-        StationJinx entry = index < entries.Length ? entries[index] : null;
-        for (int tries = 0; tries < 10 && (entry == null || active.Exists(a => a.Data == entry.jinx)); tries++)
-            entry = entries[Random.Range(0, entries.Length)];
-        if (entry == null || active.Exists(a => a.Data == entry.jinx)) return false;
+    /// <summary>
+    /// The order the room shows each object once before repeating: random, except that objects with a variant
+    /// that joins today come first, so a new jinx still gets its moment early in the room.
+    /// </summary>
+    List<StationJinx[]> IntroOrder(List<StationJinx[]> objects)
+    {
+        var order = new List<StationJinx[]>(objects);
+        Shuffle(order);
+        // Stable partition: today's newcomers to the front, both halves keeping their shuffled order.
+        var fresh = order.FindAll(HasNewToday);
+        order.RemoveAll(HasNewToday);
+        order.InsertRange(0, fresh);
+        return order;
+    }
 
-        // Two entries can share a spot (6:44 and 7:07 both show up on the phone); never stack them.
-        var pos = origin + (Vector3)entry.position;
-        if (active.Exists(a => (a.transform.position - pos).sqrMagnitude < 0.5f)) return false;
+    bool HasNewToday(StationJinx[] obj) => System.Array.Exists(obj, e => e.fromDay == day + 1);
 
+    static void Shuffle<T>(List<T> list)
+    {
+        for (int i = list.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+    }
+
+    /// <summary>The object that showed up last in this room: not picked again while another one is free.</summary>
+    StationJinx[] lastObject;
+
+    bool OnScreen(StationJinx[] obj) => active.Exists(a => System.Array.Exists(obj, e => e.jinx == a.Data));
+
+    /// <summary>
+    /// A jinx that belongs to this room (e.g. the phone on the nightstand). First every object once in
+    /// <paramref name="intro"/> order, then any object not already out. The variant and the spot are drawn
+    /// each time, so the player has to read the object rather than remember the room.
+    /// </summary>
+    /// <param name="objects">The room's objects today (see <see cref="GroupVariants"/>).</param>
+    /// <param name="intro">Objects not shown yet in this room; consumed as they appear.</param>
+    bool SpawnStation(List<StationJinx[]> objects, List<StationJinx[]> intro, Vector3 origin)
+    {
+        if (objects.Count == 0) return false;
+
+        var obj = intro.Find(o => !OnScreen(o));
+        bool introducing = obj != null;
+        if (!introducing)
+        {
+            var idle = objects.FindAll(o => !OnScreen(o));
+            if (idle.Count > 1) idle.Remove(lastObject);
+            if (idle.Count == 0) return false;
+            obj = idle[Random.Range(0, idle.Count)];
+        }
+
+        // A variant that joins today goes first; after that, any variant (a lucky sign or its jinx twin).
+        var pool = introducing ? System.Array.FindAll(obj, e => e.fromDay == day + 1) : obj;
+        if (pool.Length == 0) pool = obj;
+        var entry = pool[Random.Range(0, pool.Length)];
+
+        if (!PickSpot(entry, origin, out var pos)) return false;
+
+        if (introducing) intro.Remove(obj);
+        lastObject = obj;
         SpawnAt(entry.jinx, pos, -1);
         hero.LookAt(pos);
         return true;
+    }
+
+    /// <summary>A random spot of the entry's (home or extra) that no jinx on screen overlaps.</summary>
+    bool PickSpot(StationJinx entry, Vector3 origin, out Vector3 pos)
+    {
+        var spots = new List<Vector2> { entry.position };
+        if (entry.extraSpots != null) spots.AddRange(entry.extraSpots);
+        Shuffle(spots);
+
+        var size = JinxBlock.BodySize;
+        foreach (var s in spots)
+        {
+            var p = origin + (Vector3)s;
+            if (!active.Exists(a => Mathf.Abs(a.transform.position.x - p.x) < size.x &&
+                                    Mathf.Abs(a.transform.position.y - p.y) < size.y))
+            {
+                pos = p;
+                return true;
+            }
+        }
+        pos = default;
+        return false;
     }
 
     /// <param name="anchor">Free-mode anchor index to release when resolved, or -1.</param>
