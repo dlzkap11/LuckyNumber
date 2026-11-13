@@ -87,9 +87,9 @@ public class GameManager : MonoBehaviour
     public int Clover { get; private set; }
     public readonly List<Upgrade> Upgrades = new List<Upgrade>
     {
-        new Upgrade { id = "bighand", name = "Big Hand", description = "Cover / grab area +30%", cost = 20 },
+        new Upgrade { id = "bighand", name = "Big Hand", description = "Click area on jinxes and handles +30%", cost = 20 },
         new Upgrade { id = "wings", name = "Swift Wings", description = "Gaze takes +0.5s to arrive", cost = 35 },
-        new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline", cost = 45 },
+        new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline today", cost = 25, consumable = true },
         new Upgrade { id = "charm", name = "Clover Charm", description = "Auto-blocks 1 jinx per time slot", cost = 60 },
         // Consumables: hidden from the shop while their effect is still running.
         new Upgrade { id = "coffee", name = "Morning Coffee", description = "Gaze 15% slower for the rest of today", cost = 15, consumable = true },
@@ -135,6 +135,7 @@ public class GameManager : MonoBehaviour
     bool shopOpen;
     int coffeeDay = -1;   // day the Morning Coffee was bought: slower gaze for the rest of that day
     int ticketDay = -1;   // day the Lucky Ticket was bought: luck bonus in that night's draw
+    int eyeDay = -1;      // day the Lucky Eye was bought: lucky signs outlined for the rest of that day
     int spareCharms;      // Spare Charm auto-blocks not used yet
 
     DayRule Today => days != null && days.Length > 0 ? days[Mathf.Clamp(day, 0, days.Length - 1)] : new DayRule { name = "", shortName = "" };
@@ -161,6 +162,7 @@ public class GameManager : MonoBehaviour
             case "coffee": return coffeeDay == day;
             case "sparecharm": return spareCharms > 0;
             case "ticket": return ticketDay == day;
+            case "eye": return eyeDay == day;
             default: return false;
         }
     }
@@ -543,7 +545,7 @@ public class GameManager : MonoBehaviour
         float limit = data.timeLimit * Today.gazeScale * (coffeeDay == day ? 1f + coffeeSlowdown : 1f)
                       + (Owns("wings") ? swiftWingsBonus : 0f);
         block.AnchorIndex = anchor;
-        block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), Owns("eye"));
+        block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), eyeDay == day);
         block.Resolved += OnResolved;
 
         active.Add(block);
@@ -659,6 +661,7 @@ public class GameManager : MonoBehaviour
             case "coffee": coffeeDay = day; break;
             case "sparecharm": spareCharms++; break;
             case "ticket": ticketDay = day; break;
+            case "eye": eyeDay = day; break;
         }
         RefreshHud();
         return true;
