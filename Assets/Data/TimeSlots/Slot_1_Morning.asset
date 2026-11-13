@@ -152,7 +152,7 @@ MonoBehaviour:
       fromDay: 1
     props:
     - label: DOOR
-      position: {x: 5.6, y: -1.4}
+      position: {x: 5.6, y: -1.15}
       size: {x: 2.8, y: 5.6}
       color: {r: 0.5, g: 0.32, b: 0.2, a: 1}
       sprite: {fileID: -4654239305721953280, guid: 137b33476e844dfaeb8e9cd18188b113, type: 3}

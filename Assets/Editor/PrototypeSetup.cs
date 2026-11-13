@@ -202,7 +202,7 @@ public static class PrototypeSetup
                 jinxes = new[] { At(umbrella, -5.0f, -1.3f, 2), At(shoeDown, 5.6f, 2.5f), At(shoeUp, 5.6f, 2.5f) },  // just above the door, hint clear of the HUD
                 props = new[]
                 {
-                    Prop("DOOR", 5.6f, -1.4f, 2.8f, 5.6f, new Color(0.5f, 0.32f, 0.2f), "Prop_Front_Door"),
+                    Prop("DOOR", 5.6f, -1.15f, 2.8f, 5.6f, new Color(0.5f, 0.32f, 0.2f), "Prop_Front_Door"),
                     Prop("SHOES", -1.2f, -3.9f, 2.4f, 0.6f, new Color(0.35f, 0.3f, 0.3f), "Prop_Shoes"),
                     Prop("STAND", -5.0f, -3.4f, 1.0f, 1.6f, new Color(0.55f, 0.5f, 0.45f), "Prop_Umbrella_Stand"),
                 },
@@ -316,10 +316,10 @@ public static class PrototypeSetup
                 background = SlotArt("Room_BusStop"),
                 heroSpot = new Vector2(-2.5f, -2.3f),
                 duration = 19f, spawnInterval = 5f,
-                jinxes = new[] { At(bus44, 4.8f, -0.1f), At(magpie, -6.5f, 2.4f, 2), At(bus77, 4.8f, -0.1f) },
+                jinxes = new[] { At(bus44, 4.8f, -1.3f), At(magpie, -6.5f, 2.4f, 2), At(bus77, 4.8f, -1.3f) },
                 props = new[]
                 {
-                    Prop("BUS", 5.2f, -1.3f, 8.4f, 5.4f, new Color(0.3f, 0.65f, 0.45f), "Prop_Bus"),
+                    Prop("BUS", 5.2f, -2.5f, 8.4f, 5.4f, new Color(0.3f, 0.65f, 0.45f), "Prop_Bus"),
                     Prop("BUS STOP", -5.0f, -0.2f, 0.3f, 8f, new Color(0.3f, 0.3f, 0.35f), "Prop_Bus_Stop"),
                     Prop("BENCH", -5.5f, -3.7f, 3f, 0.6f, new Color(0.55f, 0.4f, 0.3f), "Prop_Bench"),
                 },
@@ -431,11 +431,11 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Lobby"),
                 startSpot = new Vector2(-11f, -2.3f), heroSpot = new Vector2(-2.5f, -2.3f),
                 duration = 18f, spawnInterval = 4.5f,
-                jinxes = new[] { At(floor13, 3.2f, -0.6f), At(floor4, 3.2f, -0.6f, 2), At(floor7, 3.2f, -0.6f) },
+                jinxes = new[] { At(floor13, 3.2f, -0.35f), At(floor4, 3.2f, -0.35f, 2), At(floor7, 3.2f, -0.35f) },
                 props = new[]
                 {
-                    Prop("ELEVATOR", 4.7f, -1.4f, 6.4f, 5.6f, metal, "Prop_Elevator"),
-                    Prop("", 4.7f, 2.2f, 2.6f, 0.8f, new Color(0.2f, 0.2f, 0.25f), "Prop_Floor_Display"),
+                    Prop("ELEVATOR", 4.7f, -1.15f, 6.4f, 5.6f, metal, "Prop_Elevator"),
+                    Prop("", 4.7f, 2.45f, 2.6f, 0.8f, new Color(0.2f, 0.2f, 0.25f), "Prop_Floor_Display"),
                     Prop("PLANT", -7.2f, -3.0f, 1.2f, 2.4f, new Color(0.35f, 0.6f, 0.35f), "Prop_Plant"),
                 },
             },
@@ -479,7 +479,7 @@ public static class PrototypeSetup
                 {
                     Prop("WHITEBOARD", -4.6f, 1.2f, 4.6f, 3.0f, new Color(0.97f, 0.97f, 0.97f), "Prop_Whiteboard"),
                     Prop("TABLE", 2.4f, -3.5f, 7.2f, 1.4f, wood, "Prop_Meeting_Table"),
-                    Prop("EXIT", 7.6f, -1.4f, 2.4f, 5.6f, new Color(0.5f, 0.32f, 0.2f), "Prop_Exit_Door"),
+                    Prop("EXIT", 7.6f, -1.15f, 2.4f, 5.6f, new Color(0.5f, 0.32f, 0.2f), "Prop_Exit_Door"),
                 },
             },
         };

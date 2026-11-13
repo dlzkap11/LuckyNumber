@@ -464,8 +464,8 @@ local layouts = {
     { "Prop_Scaffold", 2.5, -0.45 }, { "Prop_Cone", -7.0, -3.6 }, { "Prop_Cone", 7.5, -3.6 },
     { "Jinx_Ladder", 1.0, -1.4 }, { "Jinx_Coin_Tails", 4.5, -3.5 }, { "HERO", -3.5, -2.3 } } },
   { "Room_BusStop", {
-    { "Prop_Bus", 5.2, -1.3 }, { "Prop_Bus_Stop", -5.0, -0.2 }, { "Prop_Bench", -5.5, -3.7 },
-    { "Jinx_Bus_44", 4.8, -0.1 }, { "Jinx_Magpie_Two", -6.5, 2.4 }, { "HERO", -2.5, -2.3 } } },
+    { "Prop_Bus", 5.2, -2.5 }, { "Prop_Bus_Stop", -5.0, -0.2 }, { "Prop_Bench", -5.5, -3.7 },
+    { "Jinx_Bus_44", 4.8, -1.3 }, { "Jinx_Magpie_Two", -6.5, 2.4 }, { "HERO", -2.5, -2.3 } } },
   { "Room_OfficePlaza", {
     { "Prop_Office_Building", 4.5, 0.6 }, { "Prop_Office_Sign", 5.5, 2.6 }, { "Prop_Glass_Door", 5.5, -1.4 }, { "Prop_Planter", -6.8, -3.6 },
     { "Jinx_Crack", 1.8, -3.5 }, { "CLOVER", -6.8, -2.2 }, { "HERO", -2.8, -2.3 } } },

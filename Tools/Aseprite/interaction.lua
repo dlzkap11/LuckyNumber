@@ -236,8 +236,8 @@ if bath and lobby then
   put(a, art["Ui_Cover"].img, -4.6, 2.2)
   local b = Image(lobby)
   local elev, btn = loadImage("Daytime/Prop_Elevator.aseprite"), loadImage("Daytime/Jinx_Elevator_13.aseprite")
-  if elev then put(b, elev, 4.7, -1.4) end
-  if btn then put(b, btn, 3.2, -0.6) end
+  if elev then put(b, elev, 4.7, -1.15) end
+  if btn then put(b, btn, 3.2, -0.35) end
   put(b, art["Handle_Finger"].img, 3.2 - 1.5, -0.6)
   put(b, art["Ui_DropZone"].img, 3.2 + 1.5, -0.6)
   both:drawImage(a, Point(0, 0)); both:drawImage(b, Point(324, 0))
