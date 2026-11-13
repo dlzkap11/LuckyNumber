@@ -356,8 +356,9 @@ public class GameManager : MonoBehaviour
             spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f)
             {
-                spawnTimer = slot.spawnInterval * Today.intervalScale * Random.Range(0.85f, 1.15f);
-                while (active.Count < MaxOnScreen(slot) && SpawnFree(slot, spawned)) spawned++;
+                bool ok = active.Count < MaxOnScreen(slot) && SpawnFree(slot, spawned);
+                if (ok) spawned++;
+                spawnTimer = NextSpawnDelay(slot.spawnInterval, ok && active.Count < MaxOnScreen(slot));
             }
             yield return null;
         }
@@ -447,8 +448,9 @@ public class GameManager : MonoBehaviour
                 spawnTimer -= Time.deltaTime;
                 if (spawnTimer <= 0f)
                 {
-                    spawnTimer = station.spawnInterval * Today.intervalScale * Random.Range(0.85f, 1.15f);
-                    while (active.Count < MaxOnScreen(slot) && SpawnStation(entries, origin, spawned)) spawned++;
+                    bool ok = active.Count < MaxOnScreen(slot) && SpawnStation(entries, origin, spawned);
+                    if (ok) spawned++;
+                    spawnTimer = NextSpawnDelay(station.spawnInterval, ok && active.Count < MaxOnScreen(slot));
                 }
                 yield return null;
             }
@@ -566,6 +568,14 @@ public class GameManager : MonoBehaviour
 
     /// <summary>How many jinxes the slot allows at once today.</summary>
     int MaxOnScreen(TimeSlotData slot) => slot.maxConcurrent + Today.extraConcurrent;
+
+    /// <summary>
+    /// Time until the next jinx. Jinxes arrive one at a time: while there is still room on screen (more are
+    /// allowed at once on later days) the next one follows after its own short random gap instead of all of them
+    /// appearing together; once the screen is full, the room's full interval.
+    /// </summary>
+    float NextSpawnDelay(float interval, bool roomLeft) =>
+        interval * Today.intervalScale * (roomLeft ? Random.Range(0.15f, 0.45f) : Random.Range(0.85f, 1.15f));
 
     void OnResolved(JinxBlock block, bool blockedByPlayer)
     {
