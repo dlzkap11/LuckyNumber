@@ -259,7 +259,7 @@ public class GameUI : MonoBehaviour
 
         // Last ten seconds: the timer turns red and throbs.
         bool warn = s <= 10 && s > 0;
-        if (warn && newSecond) Sfx.Play("tick", 0.35f, 1f, 0f);
+        if (warn && newSecond) Sfx.Play("tick", Sfx.Level.Soft, 1f, 0f);
         if (warn != timerWarned)
         {
             timerWarned = warn;
@@ -437,7 +437,7 @@ public class GameUI : MonoBehaviour
             started = true;
             start.interactable = howTo.interactable = false;
             if (book) book.interactable = false;
-            Sfx.UI("start");
+            Sfx.UI("start", Sfx.Level.Event);
             // Fade the title away over the bedroom, then the human wakes up in it.
             var group = panel.GetComponent<CanvasGroup>();
             group.DOKill();
@@ -605,7 +605,7 @@ public class GameUI : MonoBehaviour
         rt.localScale = Vector3.one * 2.4f;
         rt.localRotation = Quaternion.Euler(0, 0, -14f);
         rt.DOScale(1f, 0.22f).SetEase(Ease.InQuad).SetLink(stamp.gameObject)
-            .OnComplete(() => { Juice.Success(Vector3.zero); Sfx.Play("land", 0.9f, 0.7f, 0f); });
+            .OnComplete(() => { Juice.Success(Vector3.zero); Sfx.Play("land", Sfx.Level.Feedback, 0.7f, 0f); });
     }
 
     /// <summary>
@@ -658,7 +658,7 @@ public class GameUI : MonoBehaviour
             {
                 if (boughtHere.Contains(u) || !gm.TryBuy(u)) return;
                 boughtHere.Add(u);
-                Sfx.UI("buy");
+                Sfx.UI("buy", Sfx.Level.Event);
                 refresh();
                 var rt = (RectTransform)buttons[index].transform;
                 rt.DOKill(true);
@@ -825,7 +825,7 @@ public class GameUI : MonoBehaviour
                 for (float t = 0f; t < spin; )
                 {
                     digits[i].text = UnityEngine.Random.Range(0, 10).ToString();
-                    Sfx.Play("tick", 0.3f, 1.5f, 0.1f);
+                    Sfx.Play("tick", Sfx.Level.Faint, 1.5f, 0.1f);
                     float step = Mathf.Lerp(0.04f, 0.16f, t / spin);
                     t += step;
                     yield return new WaitForSeconds(step);
@@ -837,7 +837,7 @@ public class GameUI : MonoBehaviour
                 rt.DOScale(1f, 0.3f).SetEase(Ease.OutBounce).SetLink(rt.gameObject);
                 if (grade == "C") digits[i].DOColor(Danger, 0.2f).SetLink(rt.gameObject);
                 Juice.Success(Vector3.zero);
-                Sfx.Play("land", 0.8f, grade == "C" ? 0.8f : 1f + 0.12f * i, 0f);
+                Sfx.Play("land", Sfx.Level.Feedback, grade == "C" ? 0.8f : 1f + 0.12f * i, 0f);
                 yield return new WaitForSeconds(0.25f);
             }
 
@@ -848,10 +848,10 @@ public class GameUI : MonoBehaviour
 
             switch (grade)
             {
-                case "S": Sfx.Duck(2f); Sfx.Play("jackpot", 1f, 1f, 0f); break;
-                case "A": Sfx.Play("lucky", 0.9f, 1f, 0f); break;
-                case "B": Sfx.Play("oops", 0.6f, 1.1f, 0f); break;
-                default: Sfx.Duck(2.5f); Sfx.Play("sad", 0.9f, 1f, 0f); break;
+                case "S": Sfx.Duck(2f); Sfx.Play("jackpot", Sfx.Level.Big, 1f, 0f); break;
+                case "A": Sfx.Play("lucky", Sfx.Level.Event, 1f, 0f); break;
+                case "B": Sfx.Play("oops", Sfx.Level.Feedback, 1.1f, 0f); break;
+                default: Sfx.Duck(2.5f); Sfx.Play("sad", Sfx.Level.Event, 1f, 0f); break;
             }
 
             if (grade == "S")
@@ -884,7 +884,7 @@ public class GameUI : MonoBehaviour
             }
 
             // Today's new entries pop in one after another, a little faster when there are many.
-            if (newCards.Count > 0) Sfx.Play("discover", 0.6f, 1f, 0.05f);
+            if (newCards.Count > 0) Sfx.Play("discover", Sfx.Level.Event, 1f, 0.05f);
             float gap = Mathf.Clamp(0.9f / newCards.Count, 0.03f, 0.1f);
             foreach (var card in newCards)
             {
@@ -927,7 +927,7 @@ public class GameUI : MonoBehaviour
         {
             if (started) return;
             started = true;
-            Sfx.UI("start");
+            Sfx.UI("start", Sfx.Level.Event);
             ClosePanel();
             onStart();
         });
@@ -939,9 +939,9 @@ public class GameUI : MonoBehaviour
         {
             heading.rectTransform.DOShakeAnchorPos(0.6f, 10f, 20).SetDelay(0.5f).SetLink(heading.gameObject);
             // The sting lands with the shake.
-            DOVirtual.DelayedCall(0.5f, () => Sfx.Play("ominous", 0.9f, 1f, 0f)).SetLink(heading.gameObject);
+            DOVirtual.DelayedCall(0.5f, () => Sfx.Play("ominous", Sfx.Level.Big, 1f, 0f)).SetLink(heading.gameObject);
         }
-        else Sfx.Play("morning", 0.7f, 1f, 0f);
+        else Sfx.Play("morning", Sfx.Level.Big, 1f, 0f);
     }
 
     /// <summary>
@@ -954,7 +954,7 @@ public class GameUI : MonoBehaviour
     {
         if (!HasCodex) return;
         if (codexLayer) Destroy(codexLayer);
-        Sfx.UI("page", 0.7f);
+        Sfx.UI("page", Sfx.Level.Feedback);
 
         bool framed = Art && Art.card;
         var dim = MakeImage(root, framed ? Dim : PanelColor);
@@ -995,7 +995,7 @@ public class GameUI : MonoBehaviour
 
         var close = MakeButton(p, "CLOSE", () =>
         {
-            Sfx.Play("page", 0.5f, 0.8f, 0.05f, Sfx.Bus.UI);
+            Sfx.Play("page", Sfx.Level.Feedback, 0.8f, 0.05f, Sfx.Bus.UI);
             if (codexLayer) Destroy(codexLayer);
             codexLayer = null;
             bookOpen = false;
@@ -1045,7 +1045,7 @@ public class GameUI : MonoBehaviour
         }
 
         if (!animate) return;
-        Sfx.UI("page", 0.7f);
+        Sfx.UI("page", Sfx.Level.Feedback);
         var group = codexEntries.gameObject.AddComponent<CanvasGroup>();
         group.alpha = 0f;
         group.DOFade(1f, 0.15f).SetLink(codexEntries.gameObject);
@@ -1289,7 +1289,7 @@ public class GameUI : MonoBehaviour
         img.gameObject.name = "Button";
         var b = img.gameObject.AddComponent<Button>();
         b.targetGraphic = img;
-        b.onClick.AddListener(() => { Sfx.UI("ui_click", 0.7f); onClick(); });
+        b.onClick.AddListener(() => { Sfx.UI("ui_click", Sfx.Level.Feedback); onClick(); });
         img.gameObject.AddComponent<ButtonJuice>();
         var t = MakeText(img.transform, label, 34, TextAnchor.MiddleCenter, Ink);
         Stretch(t.rectTransform);
@@ -1317,7 +1317,7 @@ public class ButtonJuice : MonoBehaviour, IPointerEnterHandler, IPointerExitHand
     {
         if (!Usable) return;
         To(1.08f, 0.12f);
-        Sfx.UI("ui_hover", 0.5f);
+        Sfx.UI("ui_hover", Sfx.Level.Soft);
     }
     public void OnPointerExit(PointerEventData e) => To(1f, 0.12f);
     public void OnPointerDown(PointerEventData e) { if (Usable) To(0.92f, 0.06f); }

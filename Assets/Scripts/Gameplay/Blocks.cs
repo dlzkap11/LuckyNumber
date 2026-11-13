@@ -30,7 +30,7 @@ public class MashBlock : JinxBlock, IPointerDownHandler
         if (resolved) return;
         count++;
         Punch();
-        Sfx.Play("knock", 0.9f, 1f + 0.05f * count);
+        Sfx.Play("knock", Sfx.Level.Feedback, 1f + 0.05f * count);
         Refresh();
         FloatingText.Spawn(transform.position + new Vector3(Random.Range(-0.5f, 0.5f), 0.6f), "KNOCK!", new Color(0.45f, 0.28f, 0.12f), 0.3f);
         if (count >= Data.mashCount) Resolve(true);
@@ -80,7 +80,7 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
     {
         if (resolved || holding == value) return;
         holding = value;
-        Sfx.Play("cover", value ? 0.8f : 0.3f, value ? 1f : 1.6f);
+        Sfx.Play("cover", value ? Sfx.Level.Feedback : Sfx.Level.Soft, value ? 1f : 1.6f);
         cover.transform.DOKill();
         if (value)
         {
@@ -257,7 +257,7 @@ public class DragHandle : MonoBehaviour, IPointerDownHandler, IBeginDragHandler,
 {
     public DragBlock Owner;
 
-    public void OnPointerDown(PointerEventData e) => Sfx.Play("grab", 0.6f);
+    public void OnPointerDown(PointerEventData e) => Sfx.Play("grab", Sfx.Level.Feedback);
     public void OnBeginDrag(PointerEventData e) => Move(e);
     public void OnDrag(PointerEventData e) => Move(e);
 

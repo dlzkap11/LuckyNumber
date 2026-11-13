@@ -70,7 +70,7 @@ public class SparkleSpawner : MonoBehaviour
         {
             star = sparkle;
             FloatingText.Spawn(pos + Vector3.up * 1.1f, "FEVER STAR!", StarInk, 0.34f);
-            Sfx.Play("discover", 0.5f, 1.3f, 0f);
+            Sfx.Play("discover", Sfx.Level.Event, 1.3f, 0f);
         }
     }
 

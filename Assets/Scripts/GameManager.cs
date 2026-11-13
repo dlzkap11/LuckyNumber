@@ -744,7 +744,7 @@ public class GameManager : MonoBehaviour
         if (Codex.Discover(data))
         {
             FloatingText.Spawn(position + Vector3.up * 1.9f, "NEW in the jinx book!", new Color(0.85f, 0.65f, 0.1f), 0.3f);
-            Sfx.Play("discover", 0.55f, 1f, 0f);
+            Sfx.Play("discover", Sfx.Level.Event, 1f, 0f);
         }
     }
 
@@ -775,7 +775,7 @@ public class GameManager : MonoBehaviour
                 total--;
                 FloatingText.Spawn(pos, "Horseshoe! No harm done", new Color(0.55f, 0.55f, 0.7f));
                 ui.ShowMessage("The Horseshoe caught that one!", 1.5f);
-                Sfx.Play("cover", 0.6f, 0.8f);
+                Sfx.Play("cover", Sfx.Level.Feedback, 0.8f);
                 fairy.React(FairyMood.Oops);
             }
             else if (blockedByPlayer)
@@ -784,7 +784,7 @@ public class GameManager : MonoBehaviour
                 FloatingText.Spawn(pos, "That was LUCKY...", new Color(0.9f, 0.5f, 0.1f));
                 hero.React(Protagonist.Calm, false);
                 Juice.Fail(block.transform.position);
-                Sfx.Play("oops", 0.8f);
+                Sfx.Play("oops", Sfx.Level.Event);
                 fairy.React(FairyMood.Oops);
             }
             else
@@ -794,7 +794,7 @@ public class GameManager : MonoBehaviour
                 hero.React(Protagonist.Happy, false);
                 Juice.Ring(block.transform.position, new Color(0.4f, 0.95f, 0.45f, 0.8f), 3f);
                 Juice.Burst(block.transform.position, new Color(0.4f, 0.95f, 0.45f), 12, 1.6f);
-                Sfx.Play("lucky", 0.8f, 1f, 0f);
+                Sfx.Play("lucky", Sfx.Level.Event, 1f, 0f);
                 fairy.React(FairyMood.Happy);
             }
         }
@@ -821,7 +821,7 @@ public class GameManager : MonoBehaviour
                 Juice.Ring(block.transform.position, new Color(1f, 1f, 0.6f, 0.8f));
                 Juice.Burst(block.transform.position, new Color(1f, 0.9f, 0.35f));
                 Juice.Success(block.transform.position);
-                Sfx.Play("block", 0.8f);
+                Sfx.Play("block", Sfx.Level.Event);
                 fairy.React(FairyMood.Happy);
                 CountStreak(block.transform.position);
             }
@@ -832,7 +832,7 @@ public class GameManager : MonoBehaviour
                 FloatingText.Spawn(pos, "JINXED!", new Color(0.8f, 0.15f, 0.15f), 0.6f);
                 hero.React(Protagonist.Shocked, true);
                 Juice.Fail(block.transform.position);
-                Sfx.Play("jinxed", 0.9f);
+                Sfx.Play("jinxed", Sfx.Level.Event);
                 fairy.React(FairyMood.Sad);
             }
         }
@@ -850,7 +850,7 @@ public class GameManager : MonoBehaviour
         Clover += streakClover;
         FloatingText.Spawn(at + Vector3.up * 1.6f, $"STREAK x{streak}! +{streakClover}", new Color(0.85f, 0.6f, 0.1f), 0.4f);
         FlyClovers(at, streakClover);
-        Sfx.Play("lucky", 0.6f, 1.25f, 0f);
+        Sfx.Play("lucky", Sfx.Level.Event, 1.25f, 0f);
     }
 
     /// <summary>World position of the HUD clover counter (flying clovers land here).</summary>
@@ -888,7 +888,7 @@ public class GameManager : MonoBehaviour
         Juice.Ring(at, new Color(1f, 0.85f, 0.3f, 0.9f), 6f);
         Juice.Burst(at, gold, 24, 3f, 0.3f);
         Juice.Big();
-        Sfx.Play("jackpot", 0.7f, 1f, 0f);
+        Sfx.Play("jackpot", Sfx.Level.Big, 1f, 0f);
         Sfx.MusicPitch(1.12f);
         ui.ShowFever();
         ui.ShowMessage("FEVER TIME!  Time stops - grab every sparkle!", 2f);
@@ -902,7 +902,7 @@ public class GameManager : MonoBehaviour
         feverRest = feverCooldown;
         ui.HideFever();
         Sfx.MusicPitch(1f);
-        Sfx.Play("lucky", 0.6f, 1.2f, 0f);
+        Sfx.Play("lucky", Sfx.Level.Event, 1.2f, 0f);
         ui.ShowMessage(feverClover > 0 ? $"Fever over!  +{feverClover} clover" : "Fever over!", 1.6f);
     }
 
