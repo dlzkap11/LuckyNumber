@@ -134,12 +134,13 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
         var gm = GameManager.I;
         gm.CollectSparkle(transform.position);
         Juice.Burst(transform.position, Gold, 6, 0.6f, 0.12f);
-        Sfx.Play("sparkle", 0.5f, 1f, 0.08f);
+        // The clover note sounds on the click itself (quick clicks climb the scale), not when it lands.
+        Sfx.Clover();
 
         if (gm.cloverSprite)
         {
             // The sparkle bursts into a clover that flies to the counter.
-            gm.FlyClovers(transform.position, 1);
+            gm.FlyClovers(transform.position, 1, chimeOnLanding: false);
             art.DOScale(0f, 0.12f).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
             return;
         }

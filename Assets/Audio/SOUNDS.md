@@ -25,8 +25,8 @@ or the volumes in code will be off again.
 | knock | knock/desk | | 0 | +1 dB | knock on wood |
 | cover | pro_tap/soft | | 0 | 0 dB | hand covers |
 | grab | ui_pop/step | | 0 | 0 dB | grab |
-| sparkle | pro_notify/ding_2296 | | 1.1 dB | 0 dB | sparkle |
-| clover | mallet/celesta | pitch C5, -1.6 dB | 0 | 0 dB | clover pickup (code raises pitch up to +2 octaves) |
+| sparkle | pro_notify/ding_2296 | | 1.1 dB | 0 dB | not played since 2026-11-13: a sparkle click plays `clover` instead |
+| clover | pluck/kalimba_soft | pitch C5, dur 0.6, -5.6 dB | 0 | 0 dB | clover pickup (code raises pitch up to +1 octave) |
 | tick | toggle/off | | 4.2 dB | 0 dB | clock / reel tick |
 | ui_hover | click/soft | | 6 dB | -2 dB | UI hover |
 | ui_click | toggle/on | | 6 dB | -2.4 dB | UI click |
@@ -39,6 +39,14 @@ or the volumes in code will be off again.
 | land | pro_pop_in/knock | | 2.7 dB | 0 dB | lottery digit lands |
 | jackpot | logo_sting/spark | | 1.1 dB | ±1.5 dB | jackpot |
 | sad | downlifter/sub_sink | | 2.7 dB | 0 dB | lottery miss |
+
+`clover` was swapped on 2026-11-13 because the celesta read as a beep (earshot "a cheap synthesized beep" z +3.0;
+the soft kalimba scores +1.5 at C5 and stays at or below +2.3 up to +12 semitones, "a kalimba note" z +4.2). Above
++12 it climbs back toward a beep (+2.9 at +24), so `Sfx.CloverScale` stops at one octave.
+The beep players heard on a sparkle click was `sparkle` (ding_2296: "a cheap synthesized beep" z +3.0, AudioSet
+"Beep, bleep" / "Smoke detector"), which played on the click while the clover note came ~0.7 s later on landing.
+Now the click plays the clover note and the flying clover lands silently; a blocked jinx's clovers still chime as
+they land.
 
 Still placeholder:
 - `tension`: a seamless 1 s loop whose pitch and volume follow the gaze. The bank has no loop, so the synth stays.

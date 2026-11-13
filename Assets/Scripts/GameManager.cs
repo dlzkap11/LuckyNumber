@@ -631,12 +631,14 @@ public class GameManager : MonoBehaviour
     public Vector3 CloverTarget => ui.CloverIconPosition;
 
     /// <summary>Clover icons fly from <paramref name="from"/> into the HUD counter, which bumps as each lands.</summary>
-    public void FlyClovers(Vector3 from, int count)
+    /// <param name="chimeOnLanding">Play the clover note as each one lands. Off when the pickup already chimed
+    /// at the click (sparkles), so the player hears the clover the moment they get it.</param>
+    public void FlyClovers(Vector3 from, int count, bool chimeOnLanding = true)
     {
         Juice.FlyIcons(cloverSprite, from, CloverTarget, count, 0.55f, () =>
         {
             ui.BumpCloverIcon();
-            Sfx.Clover();
+            if (chimeOnLanding) Sfx.Clover();
         });
     }
 
