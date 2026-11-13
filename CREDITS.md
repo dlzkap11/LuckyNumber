@@ -10,3 +10,17 @@ material, no attribution required, so the title screen carries no music credit.
 
 Original 8-bit sound effects made in code with the same voices as the music: `D:\Git\Yeah\music_test\sfx8.py`.
 No third-party material, no attribution required. Details: Assets/Audio/SOUNDS.md.
+
+## Third-party assets
+
+| Asset | Author | Used for | Licence |
+| --- | --- | --- | --- |
+| Feel (incl. MMTools, Nice Vibrations) | More Mountains | Game-feel feedbacks | Unity Asset Store licence (built into the game, not redistributed) |
+| DOTween | Demigiant (Daniele Giardini) | Tweens and UI animation | Free DOTween licence |
+| Orange Kid font | Typodermic Fonts (Ray Larabie) | Pixel UI font (ships inside Feel's MMAchievements) | Bundled with Feel; Typodermic free font licence |
+
+Assets/Imports holds these and is kept out of git, so the source repository does not redistribute them.
+
+## Generative AI
+
+Disclosed on the itch.io page and in the jam submission, as the jam rules require.
