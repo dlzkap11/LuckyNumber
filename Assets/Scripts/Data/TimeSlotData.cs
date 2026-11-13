@@ -38,6 +38,9 @@ public class Station
     [Tooltip("Optional room art (320 x 174 px at 16 PPU). Replaces the wall, floor and doorway placeholders.")]
     public Sprite background;
     public StationAction action;
+    [Tooltip("The protagonist is still in pajamas here. He changes, in a puff, on the walk into the first " +
+             "room without it.")]
+    public bool pajamas;
     [Tooltip("Where the protagonist stands while busy, relative to the room centre.")]
     public Vector2 heroSpot = new Vector2(0f, -2.3f);
     [Tooltip("First station only. WakeUp: where the protagonist lies before getting up. " +

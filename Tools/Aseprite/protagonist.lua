@@ -69,8 +69,42 @@ local BODY = {
 }
 local function inBody(x, y) local r = BODY[y]; return r ~= nil and x >= r[1] and x <= r[2] end
 
-local function base()
+-- Pajamas (morning rooms): striped top with a round collar and buttons, elastic waistband, matching bottoms.
+-- Colourways for the candidate preview; PJ is the one exported.
+local PJ_COLORS = {
+  blue = { base = C"9ec4f0", light = C"d6e8ff", dark = C"7598d2" },
+  pink = { base = C"f5aabd", light = C"ffd9e2", dark = C"d27d98" },
+  mint = { base = C"9fdcc0", light = C"d4f5e4", dark = C"6fb497" },
+}
+local PJ = PJ_COLORS[app.params["pj"] or "pink"]
+
+local function pajamas(c, pj)
+  for y = 29, 45 do
+    for x = 11, 28 do
+      if inBody(x, y) then
+        local col
+        if x >= BODY[y][2] - 1 or y == 45 then col = pj.dark
+        elseif y == 39 then col = pj.dark                                 -- elastic waistband
+        elseif y == 38 then col = pj.base                                 -- hem of the top
+        elseif x % 4 == 2 then col = pj.light                             -- stripes
+        else col = pj.base end
+        c:px(x, y, col)
+      end
+    end
+  end
+  for x = 12, 26, 2 do c:px(x, 39, pj.base) end                           -- waistband ruching
+  -- round collar either side of a small V of skin, and a button placket
+  -- (the chin covers row 31, so the collar starts at row 32)
+  c:hl(14, 18, 32, H.white); c:hl(16, 18, 33, H.white); c:px(15, 33, pj.dark)
+  c:hl(21, 25, 32, H.white); c:hl(21, 23, 33, H.white); c:px(24, 33, pj.dark)
+  c:hl(19, 20, 32, H.skin); c:px(19, 33, H.skin); c:px(20, 33, H.skin_d)
+  c:vl(20, 34, 38, pj.dark)
+  for _, y in ipairs({ 35, 37 }) do c:px(19, y, H.white) end
+end
+
+local function base(pj)
   local c = canvas(40, 46)
+  if pj then pajamas(c, pj) else
   for y = 29, 45 do
     for x = 11, 28 do
       if inBody(x, y) then
@@ -89,6 +123,7 @@ local function base()
   c:rect(19, 31, 2, 2, H.tie)
   c:rect(19, 33, 2, 2, H.tie); c:rect(18, 35, 4, 2, H.tie); c:rect(19, 37, 2, 1, H.tie)
   c:px(21, 35, H.tie_d); c:px(21, 36, H.tie_d); c:px(20, 37, H.tie_d)
+  end
   -- head: skin with a 1 px shade on the right and under the chin
   for y = 6, 31 do
     for x = 4, 35 do
@@ -327,6 +362,7 @@ local parts = {}
 local function add(name, c) parts[#parts + 1] = { name, c } end
 local baseC, armL, armR = base(), arm(true), arm(false)
 add("Hero_Base", baseC); add("Hero_ArmL", armL); add("Hero_ArmR", armR)
+add("Hero_Base_Pajamas", base(PJ))
 local faceOrder = { "calm", "shocked", "happy", "asleep", "chew", "alert", "content", "whistle" }
 for _, k in ipairs(faceOrder) do add("Hero_Face_" .. k:sub(1, 1):upper() .. k:sub(2), faces[k]) end
 local heldOrder = { "Toothbrush", "Bread", "Watch", "Keyboard", "Mug", "Pointer", "Tie" }
@@ -367,4 +403,21 @@ for i, pose in ipairs(poses) do
   sheet:drawImage(img, Point(((i - 1) % cols) * CELL_W, ((i - 1) // cols) * (BH + 8) + 4))
 end
 lib.scaled(sheet, 4):saveAs(previewDir .. "/hero_sheet.png")
+
+-- Pajama colourways on the three morning room colours (bedroom, bathroom, kitchen), suit first for reference.
+local ways = { false, PJ_COLORS.blue, PJ_COLORS.pink, PJ_COLORS.mint }
+local walls = { C"d9d2f0", C"cdeaf2", C"f6e4c2" }
+local pjSheet = Image(CELL_W * #ways, (BH + 8) * #walls, ColorMode.RGB)
+for r, wall in ipairs(walls) do
+  for i, way in ipairs(ways) do
+    local img = Image(CELL_W, BH + 8, ColorMode.RGB)
+    img:clear(wall)
+    local ox, oy = 15, 4
+    local function put(src, lx, ly) local p = at(src, lx, ly); img:drawImage(src, Point(p.x + ox, p.y + oy)) end
+    put(base(way or nil).img, 0, BASE_Y); put(armL.img, 0, BASE_Y); put(armR.img, 0, BASE_Y)
+    put(faces[r == 1 and "asleep" or "calm"].img, 0, FACE_Y)
+    pjSheet:drawImage(img, Point((i - 1) * CELL_W, (r - 1) * (BH + 8)))
+  end
+end
+lib.scaled(pjSheet, 4):saveAs(previewDir .. "/hero_pajamas.png")
 print("preview in " .. previewDir)

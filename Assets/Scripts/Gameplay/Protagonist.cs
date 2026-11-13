@@ -27,7 +27,7 @@ public class Protagonist : MonoBehaviour
     ProtagonistArt art;
     TextMesh face;               // placeholder face
     SpriteRenderer faceSprite;   // art face
-    SpriteRenderer armLeft, armRight, hiddenArm;
+    SpriteRenderer bodySprite, armLeft, armRight, hiddenArm;
     Transform rig;
     SpriteRenderer heldProp;
     Tween reaction, faceReset, busy, walkBob, snore;
@@ -54,7 +54,7 @@ public class Protagonist : MonoBehaviour
 
         if (p.art)
         {
-            p.Part("Body", p.art.body, BodyOffset, 2);
+            p.bodySprite = p.Part("Body", p.art.body, BodyOffset, 2);
             p.armLeft = p.Part("ArmLeft", p.art.armLeft, BodyOffset, 3);
             p.armRight = p.Part("ArmRight", p.art.armRight, BodyOffset, 3);
             p.faceSprite = p.Part("Face", p.art.calm, FaceOffset, 4);
@@ -124,6 +124,25 @@ public class Protagonist : MonoBehaviour
     }
 
     // ---------- Day script ----------
+
+    /// <summary>True while wearing pajamas (the morning rooms before heading out).</summary>
+    public bool InPajamas { get; private set; }
+
+    /// <summary>
+    /// Pajamas or the work shirt and tie. With <paramref name="poof"/> the change happens in a little
+    /// puff (used when he dresses on the way to the door). No effect without art.
+    /// </summary>
+    public void SetPajamas(bool on, bool poof = false)
+    {
+        if (InPajamas == on && !poof) return;
+        InPajamas = on;
+        if (!bodySprite) return;
+        bodySprite.sprite = on && art.pajamas ? art.pajamas : art.body;
+        if (!poof) return;
+        var at = transform.position + BodyOffset + new Vector3(0, -0.4f, 0);
+        Juice.Burst(at, Color.white, 12, 1.1f, 0.26f, 60);
+        Sfx.Play("page", 0.5f, 1.2f);
+    }
 
     /// <summary>Back to standing, idle, full size at <paramref name="position"/>.</summary>
     public void ResetPose(Vector3 position)

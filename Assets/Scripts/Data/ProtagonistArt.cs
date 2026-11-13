@@ -11,6 +11,8 @@ public class ProtagonistArt : ScriptableObject
     public Sprite body;
     public Sprite armLeft;
     public Sprite armRight;
+    [Tooltip("The body in pajamas (same canvas as body), worn in stations marked pajamas.")]
+    public Sprite pajamas;
 
     [Header("Faces")]
     public Sprite calm;

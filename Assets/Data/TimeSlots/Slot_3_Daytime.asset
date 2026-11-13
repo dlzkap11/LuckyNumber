@@ -21,6 +21,7 @@ MonoBehaviour:
     roomColor: {r: 0.82, g: 0.82, b: 0.86, a: 1}
     background: {fileID: 8700501192514235204, guid: 00fc616dcb895c8b671c47cf279368a9, type: 3}
     action: 7
+    pajamas: 0
     heroSpot: {x: -2.5, y: -2.3}
     startSpot: {x: -11, y: -2.3}
     exitSpot: {x: 0, y: 0}
@@ -56,6 +57,7 @@ MonoBehaviour:
     roomColor: {r: 0.86, g: 0.88, b: 0.84, a: 1}
     background: {fileID: -4222524606017992522, guid: a892cfdf43ce3747cde22a1ddcdbe9b0, type: 3}
     action: 9
+    pajamas: 0
     heroSpot: {x: -0.6, y: -2.3}
     startSpot: {x: 0, y: 0}
     exitSpot: {x: 0, y: 0}
@@ -96,6 +98,7 @@ MonoBehaviour:
     roomColor: {r: 0.95, g: 0.88, b: 0.8, a: 1}
     background: {fileID: -9173372586956414632, guid: 7a80454a91494571c2c3f90e77458c60, type: 3}
     action: 10
+    pajamas: 0
     heroSpot: {x: -1.5, y: -2.3}
     startSpot: {x: 0, y: 0}
     exitSpot: {x: 0, y: 0}
@@ -131,6 +134,7 @@ MonoBehaviour:
     roomColor: {r: 0.84, g: 0.86, b: 0.92, a: 1}
     background: {fileID: -1549436300172881139, guid: 36d22658035691e44c439d314e1134e7, type: 3}
     action: 11
+    pajamas: 0
     heroSpot: {x: -1.4, y: -2.3}
     startSpot: {x: 0, y: 0}
     exitSpot: {x: 7.6, y: -2.3}

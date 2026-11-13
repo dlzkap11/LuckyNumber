@@ -15,6 +15,7 @@ MonoBehaviour:
   body: {fileID: -3873798931130052639, guid: d61800f7a4135ce0dd614df81db15c65, type: 3}
   armLeft: {fileID: 3581365104264178285, guid: 5c9fdce17625853f439a87d8dcc61b66, type: 3}
   armRight: {fileID: -4849349718251186749, guid: 9584c9b1457e865188631d4101059c2c, type: 3}
+  pajamas: {fileID: -2281008246932963663, guid: d409553e651f71e4e9afe6dfe1bcc239, type: 3}
   calm: {fileID: 3961889700457422475, guid: 6bae42da6c3da6ca71a2154770e48ad8, type: 3}
   shocked: {fileID: 6270102838635727913, guid: e08aa48687d81335e4f8822ac753b499, type: 3}
   happy: {fileID: -872671702048018009, guid: 2b442f740ddaa811c626bee2a676b9d1, type: 3}

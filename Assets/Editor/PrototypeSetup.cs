@@ -152,7 +152,7 @@ public static class PrototypeSetup
         {
             new Station
             {
-                name = "WAKE UP", action = StationAction.WakeUp, roomColor = new Color(0.86f, 0.83f, 0.95f),
+                name = "WAKE UP", action = StationAction.WakeUp, pajamas = true, roomColor = new Color(0.86f, 0.83f, 0.95f),
                 background = SlotArt("Room_Bedroom"),
                 startSpot = new Vector2(-6.0f, -2.2f), heroSpot = new Vector2(-1.3f, -2.3f),
                 duration = 20f, spawnInterval = 5f,
@@ -166,7 +166,7 @@ public static class PrototypeSetup
             },
             new Station
             {
-                name = "BRUSH TEETH", action = StationAction.BrushTeeth, roomColor = new Color(0.8f, 0.92f, 0.95f),
+                name = "BRUSH TEETH", action = StationAction.BrushTeeth, pajamas = true, roomColor = new Color(0.8f, 0.92f, 0.95f),
                 background = SlotArt("Room_Bathroom"),
                 heroSpot = new Vector2(2.0f, -2.3f),
                 duration = 18f, spawnInterval = 5f,
@@ -181,7 +181,7 @@ public static class PrototypeSetup
             },
             new Station
             {
-                name = "BREAKFAST", action = StationAction.EatBread, roomColor = new Color(0.98f, 0.9f, 0.75f),
+                name = "BREAKFAST", action = StationAction.EatBread, pajamas = true, roomColor = new Color(0.98f, 0.9f, 0.75f),
                 background = SlotArt("Room_Kitchen"),
                 heroSpot = new Vector2(-0.3f, -2.3f),
                 duration = 20f, spawnInterval = 5f,
@@ -659,6 +659,7 @@ public static class PrototypeSetup
         art.body = Hero("Base");
         art.armLeft = Hero("ArmL");
         art.armRight = Hero("ArmR");
+        art.pajamas = Hero("Base_Pajamas");
         art.calm = Hero("Face_Calm");
         art.shocked = Hero("Face_Shocked");
         art.happy = Hero("Face_Happy");
