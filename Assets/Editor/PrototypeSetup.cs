@@ -144,6 +144,15 @@ public static class PrototypeSetup
         WithArt(shoeDown, "Jinx_Horseshoe_Down");
         WithArt(shoeUp, "Jinx_Horseshoe_Up");
 
+        // A shy lucky sign: it peeks out from behind the window frame and hides again if the fairy comes close.
+        var ladybug = Jinx("Ladybug", "Ladybug", "Europe",
+            "A ladybug crawling by is a sign of good luck - never shoo one away.",
+            InteractionType.Click, 3.2f, true, new Color(0.85f, 0.25f, 0.2f), "LADY\nBUG", "CLICK to shoo");
+        ladybug.motion = MotionType.Peek;
+        ladybug.peekFrom = new Vector2(-1.6f, 0f); // from behind the window's right edge
+        ladybug.shyRadius = 1.7f;
+        WithArt(ladybug, "Jinx_Ladybug");
+
         var wood = new Color(0.6f, 0.42f, 0.28f);
         var white = new Color(0.95f, 0.95f, 0.96f);
         var glass = new Color(0.72f, 0.86f, 1f);
@@ -159,7 +168,9 @@ public static class PrototypeSetup
                 background = SlotArt("Room_Bedroom"),
                 startSpot = new Vector2(-6.0f, -2.2f), heroSpot = new Vector2(-1.3f, -2.3f),
                 duration = 20f, spawnInterval = 5f,
-                jinxes = new[] { At(phone644, 1.6f, -1.75f), At(calendar, 5.8f, 1.2f, 2, V(3.6f, 1.4f)),At(phone707, 1.6f, -1.75f) },
+                // The ladybug's spots hug the window's right edge (x = -2.94): its peek mask starts right there.
+                jinxes = new[] { At(phone644, 1.6f, -1.75f), At(calendar, 5.8f, 1.2f, 2, V(3.6f, 1.4f)), At(phone707, 1.6f, -1.75f),
+                                 At(ladybug, -2.1f, 2.5f, 1, V(-2.1f, 1.55f)) },
                 props = new[]
                 {
                     Prop("WINDOW", -4.5f, 2.0f, 3.2f, 2.4f, glass, "Prop_Bedroom_Window"),
@@ -230,12 +241,17 @@ public static class PrototypeSetup
             InteractionType.Drag, 4.5f, false, new Color(0.12f, 0.12f, 0.15f), "BLACK\nCAT", "DRAG the yarn away");
         cat.dragLabel = "YARN";
         cat.dropLabel = "LURE\nHERE";
+        cat.motion = MotionType.Cross; // it walks across the protagonist's path; yarn and lure stay behind it
+        cat.travel = -2f;
         var magpie = Jinx("Magpie_One", "A Single Magpie", "UK",
             "From the rhyme: \"One for sorrow, two for joy.\"",
             InteractionType.Click, 3f, false, new Color(0.2f, 0.25f, 0.35f), "MAGPIE\nx1", "CLICK to call a friend");
         var magpies = Jinx("Magpie_Two", "Two Magpies", "UK",
             "\"...two for joy.\" A pair of magpies is a good sign.",
             InteractionType.Click, 3f, true, new Color(0.2f, 0.25f, 0.35f), "MAGPIE\nx2", "CLICK to call a friend");
+        // Both hop up and down the wire, so the single one is a moving target.
+        magpie.motion = magpies.motion = MotionType.Hop;
+        magpie.hopRange = magpies.hopRange = 1.2f;
 
         // Construction sidewalk: a ladder over the path, a coin on the ground.
         var ladder = Jinx("Ladder", "Walking Under a Ladder", "Western",
@@ -248,6 +264,9 @@ public static class PrototypeSetup
         var heads = Jinx("Coin_Heads", "Heads-up Coin", "Western",
             "Find a penny, pick it up, all day long you'll have good luck.",
             InteractionType.Click, 3f, true, new Color(0.55f, 0.45f, 0.15f), "COIN\nheads", "CLICK to flip");
+        // Dropped somewhere up the street, the coin rolls in from the right before it settles.
+        tails.motion = heads.motion = MotionType.Roll;
+        tails.travel = heads.travel = 3f;
 
         // Bus stop: the number on the arriving bus.
         var bus44 = Jinx("Bus_44", "Bus No. 44", "East Asia",
@@ -267,6 +286,8 @@ public static class PrototypeSetup
             "Only about 1 in 5,000 clovers has four leaves - finding one is pure luck.",
             InteractionType.Click, 3.2f, true, new Color(0.3f, 0.6f, 0.3f), "", "CLICK to pick");
         clover.sprite = LoadSprite(CloverArtPath);
+        clover.motion = MotionType.Peek; // sprouts up out of the planter (its top is at y = -3.0)
+        clover.peekFrom = new Vector2(0f, -1.6f);
 
         var sky = new Color(0.72f, 0.86f, 0.95f);
         var brick = new Color(0.7f, 0.45f, 0.38f);
@@ -830,6 +851,10 @@ public static class PrototypeSetup
         art.upWings = Ui("UI_Up_Wings");
         art.upEye = Ui("UI_Up_Eye");
         art.upCharm = Ui("UI_Up_Charm");
+        art.upPouch = Ui("UI_Up_Pouch");
+        art.upStreak = Ui("UI_Up_Streak");
+        art.upHorseshoe = Ui("UI_Up_Horseshoe");
+        art.upPalm = Ui("UI_Up_Palm");
         art.ticket = Ui("UI_Ticket");
         art.stamp = Ui("UI_Stamp");
         art.titleHero = Ui("UI_Title_Hero");

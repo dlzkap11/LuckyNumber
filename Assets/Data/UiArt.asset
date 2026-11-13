@@ -27,6 +27,10 @@ MonoBehaviour:
   upWings: {fileID: 21300000, guid: 2ca1acc6d498e8c4cb1fb92281d43312, type: 3}
   upEye: {fileID: 21300000, guid: 8bd89cf56cadbce4b885fc4ca984b400, type: 3}
   upCharm: {fileID: 21300000, guid: 2b8866273aebac74a904cc15a93c53d4, type: 3}
+  upPouch: {fileID: 21300000, guid: 647162727f09f854e861dca86edba318, type: 3}
+  upStreak: {fileID: 21300000, guid: 13fc90adb282fec49a3d752dc8d9572b, type: 3}
+  upHorseshoe: {fileID: 21300000, guid: 7f90407203dfb7c46855fa83ed1356f8, type: 3}
+  upPalm: {fileID: 21300000, guid: 69e6262d96fab3f43ad4cac5d9190b61, type: 3}
   ticket: {fileID: 21300000, guid: 3e5a683d3ae621e459bc23ec9611f7d6, type: 3}
   stamp: {fileID: 21300000, guid: 1f77027dec6dad3459dbc20c1a2ec08a, type: 3}
   titleHero: {fileID: 21300000, guid: 9ec0638af106b4045b9196de19fb7838, type: 3}

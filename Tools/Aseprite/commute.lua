@@ -374,28 +374,34 @@ local function ladder()
   return c
 end
 
+-- Heads (lucky) is bright gold with a sparkle; tails (jinx) is a dull, tarnished copper.
 local function coin(heads)
   local c = canvas(22, 22)
-  c:ell(11, 11, 8, 8, P.g_d)
-  c:ell(11, 10.5, 7.5, 7.5, P.g)
-  c:ell(11, 10.5, 5.5, 5.5, P.g_l, function(x, y) return (x - 11) ^ 2 + (y - 10.5) ^ 2 > 20 end)
+  local d, m, l = P.g_d, P.g, P.g_l
+  if not heads then d, m, l = C"6e5a3e", C"9c8460", C"b8a07a" end
+  c:ell(11, 11, 8, 8, d)
+  c:ell(11, 10.5, 7.5, 7.5, m)
+  c:ell(11, 10.5, 5.5, 5.5, l, function(x, y) return (x - 11) ^ 2 + (y - 10.5) ^ 2 > 20 end)
   if heads then
     -- a little profile
-    c:ell(11.5, 9, 2.5, 3, P.g_d); c:rect(10, 11, 4, 3, P.g_d); c:px(9, 9, P.g_d)
+    c:ell(11.5, 9, 2.5, 3, d); c:rect(10, 11, 4, 3, d); c:px(9, 9, d)
+    c:px(7, 6, P.w_l); c:px(8, 5, P.w_l)
+    c:sparkle(18, 3)
   else
-    c:text(9, 8, "1", P.g_d)
-    c:px(7, 13, P.g_d); c:px(15, 13, P.g_d)
+    c:text(9, 8, "1", d)
+    c:px(7, 13, d); c:px(15, 13, d)
   end
-  c:px(7, 6, P.w_l); c:px(8, 5, P.w_l)
   c:selout()
   return c
 end
 
-local function routeSign(num)
+-- `lucky` lights the number green with a sparkle; otherwise it is red (see P.jinx / P.luck).
+local function routeSign(num, lucky)
   local c = canvas(22, 22)
   c:bevel(0, 4, 22, 14, P.scr, P.scr_l, P.scr_d)
   c:rect(2, 6, 18, 10, S.led_bg)
-  c:text(2 + (18 - textWidth(num, 2, 2)) // 2, 6, num, S.led, 2, 2)
+  c:text(2 + (18 - textWidth(num, 2, 2)) // 2, 6, num, lucky and P.luck or P.jinx, 2, 2)
+  if lucky then c:sparkle(19, 2) end
   c:selout()
   return c
 end
@@ -435,7 +441,7 @@ add("Jinx_Ladder", ladder())
 add("Jinx_Coin_Tails", coin(false))
 add("Jinx_Coin_Heads", coin(true))
 add("Jinx_Bus_44", routeSign("44"))
-add("Jinx_Bus_77", routeSign("77"))
+add("Jinx_Bus_77", routeSign("77", true))
 add("Jinx_Crack", crack())
 
 for _, name in ipairs(order) do lib.save(art[name], outDir, name) end

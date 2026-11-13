@@ -240,23 +240,26 @@ end
 
 -- ---------------------------------------------------------------- jinxes (22 x 22)
 -- Phone lying on its side (landscape) so the alarm time fits the screen.
-local function phone(time)
+-- `lucky` shows the time in green with a sparkle; otherwise it is red (see P.jinx / P.luck).
+local function phone(time, lucky)
   local c = canvas(22, 22)
   c:bevel(0, 5, 22, 13, P.scr, P.scr_l, P.scr_d); c:round(0, 5, 22, 13)
-  c:rect(2, 7, 18, 9, C"5b6cc0"); c:rect(2, 12, 18, 4, C"9a7fd6")
+  c:rect(2, 7, 18, 9, P.scr_d); c:rect(2, 13, 18, 3, C"5b6cc0")
   c:px(1, 11, P.scr_d)
-  c:text(2 + (18 - textWidth(time)) // 2 + 1, 8, time, P.w_l)
+  c:text(2 + (18 - textWidth(time)) // 2 + 1, 8, time, lucky and P.luck or P.jinx)
   c:hl(8, 14, 15, P.w_l)
+  if lucky then c:sparkle(19, 2) end
   c:selout()
   return c
 end
 
-local function wallClock(time)
+local function wallClock(time, lucky)
   local c = canvas(22, 22)
   c:line(11, 0, 5, 4, P.m_d); c:line(11, 0, 16, 4, P.m_d); c:rect(10, 0, 2, 1, P.g)
   c:bevel(0, 4, 22, 15, P.w, P.w_l, P.w_d); c:round(0, 4, 22, 15)
   c:rect(2, 6, 18, 10, P.scr_d)
-  c:text(2 + (18 - textWidth(time)) // 2 + 1, 8, time, C"ff5a5a")
+  c:text(2 + (18 - textWidth(time)) // 2 + 1, 8, time, lucky and P.luck or P.jinx)
+  if lucky then c:sparkle(19, 2) end
   c:selout()
   return c
 end
@@ -368,6 +371,29 @@ local function horseshoe(pointsUp)
     local y = pointsUp == false and 21 - y0 or y0
     c:px(4, y, P.iron_d); c:px(17, y, P.iron_d)
   end
+  if pointsUp then
+    c:sparkle(11, 7); c:px(8, 3, P.sun_l)                                   -- luck held in the cup
+  else
+    for _, r in ipairs({ { 3, 15 }, { 4, 16 }, { 5, 18 }, { 18, 13 }, { 17, 18 }, { 16, 14 } }) do
+      if c:opaque(r[1], r[2]) then c:px(r[1], r[2], C"9a5a3a") end           -- rust: its luck ran out
+    end
+  end
+  c:selout()
+  return c
+end
+
+-- Seen from above, heading right: it peeks out from behind the bedroom window frame.
+local function ladybug()
+  local c = canvas(22, 22)
+  local red, redL, black = C"e0453a", C"f58a70", C"2a2230"
+  for _, x in ipairs({ 7, 11, 15 }) do c:line(x, 4, x - 1, 1, black); c:line(x, 18, x - 1, 21, black) end -- legs
+  c:line(19, 9, 21, 6, black); c:line(19, 13, 21, 16, black)                -- antennae
+  c:ell(17, 11, 3.5, 3.5, black)                                            -- head
+  c:px(19, 9, P.w_l); c:px(19, 13, P.w_l)                                   -- eyes
+  c:ell(10, 11, 8, 7, red)                                                  -- shell
+  c:ell(8, 8, 4.5, 2.5, redL, function(x, y) return y < 8.5 end)           -- shine
+  c:hl(2, 17, 11, black)                                                    -- where the wings part
+  for _, s in ipairs({ { 6, 8 }, { 12, 7 }, { 6, 14 }, { 12, 15 } }) do c:ell(s[1], s[2], 1.6, 1.6, black) end
   c:selout()
   return c
 end
@@ -509,17 +535,18 @@ add("Prop_Shoes", shoes())
 add("Prop_Umbrella_Stand", umbrellaStand())
 
 add("Jinx_Phone_644", phone("6:44"))
-add("Jinx_Phone_707", phone("7:07"))
+add("Jinx_Phone_707", phone("7:07", true))
 add("Jinx_Calendar_Fri13", calendar())
 add("Jinx_Mirror", hangingMirror())
 add("Jinx_Clock_744", wallClock("7:44"))
-add("Jinx_Clock_711", wallClock("7:11"))
+add("Jinx_Clock_711", wallClock("7:11", true))
 add("Jinx_Salt", spilledSalt())
 add("Jinx_Knives", crossedKnives())
 add("Jinx_Coffee", coffeeMug())
 add("Jinx_Umbrella", openingUmbrella())
 add("Jinx_Horseshoe_Down", horseshoe(false))
 add("Jinx_Horseshoe_Up", horseshoe(true))
+add("Jinx_Ladybug", ladybug())
 
 for _, name in ipairs(order) do lib.save(art[name], outDir, name) end
 print("saved " .. #order .. " sprites to " .. outDir)
@@ -531,7 +558,7 @@ if not previewDir then return end
 local layouts = {
   { "Room_Bedroom", {
     { "Prop_Bedroom_Window", -4.5, 2.0 }, { "Prop_Bed", -4.5, -3.0 }, { "Prop_Nightstand", 1.6, -3.4 },
-    { "Jinx_Phone_644", 1.6, -1.75 }, { "Jinx_Calendar_Fri13", 5.8, 1.2 } } },
+    { "Jinx_Phone_644", 1.6, -1.75 }, { "Jinx_Calendar_Fri13", 5.8, 1.2 }, { "Jinx_Ladybug", -2.1, 2.3 } } },
   { "Room_Bathroom", {
     { "Prop_Bath_Mirror", 4.0, 0.2 }, { "Prop_Sink", 4.0, -3.3 }, { "Prop_Toilet", -6.5, -3.1 }, { "Prop_Towel", -2.6, 0.4 },
     { "Jinx_Clock_744", -4.6, 2.2 } } },

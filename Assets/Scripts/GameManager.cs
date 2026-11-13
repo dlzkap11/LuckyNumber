@@ -283,12 +283,8 @@ public class GameManager : MonoBehaviour
                 if (j.name == "Jinx_Coffee") Upgrades.Find(u => u.id == "coffee").icon = j.sprite;
                 if (j.name == "Jinx_Vending_777") Upgrades.Find(u => u.id == "ticket").icon = j.sprite;
                 if (j.name == "Jinx_Clock_711") Upgrades.Find(u => u.id == "hourglass").icon = j.sprite;
-                if (j.name == "Jinx_FourLeafClover") Upgrades.Find(u => u.id == "pouch").icon = j.sprite;
-                if (j.name == "Jinx_LuckyCat") Upgrades.Find(u => u.id == "streak").icon = j.sprite;
-                if (j.name == "Jinx_Horseshoe_Up") Upgrades.Find(u => u.id == "horseshoe").icon = j.sprite;
             }
         if (effectArt && effectArt.sparkle) Upgrades.Find(u => u.id == "goldstar").icon = effectArt.sparkle;
-        if (interactionArt && interactionArt.cover) Upgrades.Find(u => u.id == "palm").icon = interactionArt.cover;
         RefreshShopText();
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
@@ -389,6 +385,15 @@ public class GameManager : MonoBehaviour
             return;
         }
         if (feverRest > 0f) feverRest -= Time.deltaTime;
+
+        // A moving jinx (a rolling coin, a hopping magpie) can run into a sparkle that was clear of its spawn
+        // spot; the sparkle would then take the clicks meant for the jinx.
+        for (int i = 0; i < active.Count; i++)
+            if (active[i].Moving)
+            {
+                sparkles.ClearCovered();
+                break;
+            }
 
         if (!clockRunning) return;
         clockLeft -= Time.deltaTime;
@@ -768,7 +773,8 @@ public class GameManager : MonoBehaviour
 
         if (block.Data.isLucky)
         {
-            if (blockedByPlayer && horseshoeReady && horseshoeDay == day)
+            // Only a covered sign: a shy one the fairy scared off is not what the Horseshoe forgives.
+            if (blockedByPlayer && !block.ScaredAway && horseshoeReady && horseshoeDay == day)
             {
                 // The Horseshoe takes the blame: this one is left out of today's luck, and the streak goes on.
                 horseshoeReady = false;
@@ -781,7 +787,7 @@ public class GameManager : MonoBehaviour
             else if (blockedByPlayer)
             {
                 streak = 0;
-                FloatingText.Spawn(pos, "That was LUCKY...", new Color(0.9f, 0.5f, 0.1f));
+                FloatingText.Spawn(pos, block.ScaredAway ? "Scared it off..." : "That was LUCKY...", new Color(0.9f, 0.5f, 0.1f));
                 hero.React(Protagonist.Calm, false);
                 Juice.Fail(block.transform.position);
                 Sfx.Play("oops", Sfx.Level.Event);
@@ -868,13 +874,15 @@ public class GameManager : MonoBehaviour
         });
     }
 
-    public void CollectSparkle(Vector3 pos)
+    /// <returns>The clover it gave (more with the Clover Pouch), so the pickup can fly that many icons.</returns>
+    public int CollectSparkle(Vector3 pos)
     {
         int clover = SparkleClover;
         Clover += clover;
         if (InFever) feverClover += clover;
         FloatingText.Spawn(pos, $"+{clover}", new Color(0.2f, 0.6f, 0.2f), 0.32f);
         ui.SetClover(Clover); // sparkles never change luck: leave the luck meter alone
+        return clover;
     }
 
     /// <summary>A Fever Star was caught: stop game time and let the sparkles pour out.</summary>

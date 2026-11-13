@@ -80,8 +80,8 @@ public class SparkleSpawner : MonoBehaviour
     }
 
     /// <summary>
-    /// Removes uncollected sparkles that something else now covers: call after a jinx appears, so neither
-    /// the jinx nor its drag handle ends up underneath a sparkle that was already there.
+    /// Fades out uncollected sparkles that something else now covers: call after a jinx appears (so neither the
+    /// jinx nor its drag handle ends up underneath a sparkle that was already there) and while one moves.
     /// </summary>
     public void ClearCovered()
     {
@@ -89,14 +89,18 @@ public class SparkleSpawner : MonoBehaviour
         {
             var sparkle = child.GetComponent<Sparkle>();
             if (!sparkle || sparkle.Collected) continue;
-            foreach (var hit in Physics2D.OverlapCircleAll(child.position, sparkle.Radius + Margin))
+            int count = Physics2D.OverlapCircle(child.position, sparkle.Radius + Margin, ContactFilter2D.noFilter, overlaps);
+            for (int i = 0; i < count; i++)
             {
-                if (hit.GetComponent<Sparkle>()) continue; // itself, or a neighbour
-                Destroy(child.gameObject);
+                if (overlaps[i].GetComponent<Sparkle>()) continue; // itself, or a neighbour
+                sparkle.Dismiss(); // its collider is off at once, so it can't take the jinx's click
                 break;
             }
         }
     }
+
+    /// <summary>Reused by <see cref="ClearCovered"/>, which may run every frame while a jinx moves.</summary>
+    readonly System.Collections.Generic.List<Collider2D> overlaps = new System.Collections.Generic.List<Collider2D>();
 }
 
 public class Sparkle : MonoBehaviour, IPointerDownHandler
@@ -213,15 +217,15 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
         }
 
         art.localScale = Vector3.one;
-        gm.CollectSparkle(transform.position);
+        int clover = gm.CollectSparkle(transform.position);
         Juice.Burst(transform.position, Gold, 6, 0.6f, 0.12f);
         // The clover note sounds on the click itself (quick clicks climb the scale), not when it lands.
         Sfx.Clover();
 
         if (gm.cloverSprite)
         {
-            // The sparkle bursts into a clover that flies to the counter.
-            gm.FlyClovers(transform.position, 1, chimeOnLanding: false);
+            // The sparkle bursts into its clover (one per clover it gave), flying to the counter.
+            gm.FlyClovers(transform.position, clover, chimeOnLanding: false);
             art.DOScale(0f, 0.12f).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
             return;
         }

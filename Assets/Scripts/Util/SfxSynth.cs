@@ -91,6 +91,12 @@ public static class SfxSynth
                 Tone(b, 0f, 0.07f, 500f, 950f, Wave.Sine, 0.6f, decay: 1.5f);
                 break;
 
+            case "hop": // a moving jinx hops (the magpie on the wire): a soft wooden boop, unlike the cursor's tap
+                b = Buffer(0.1f);
+                Tone(b, 0f, 0.09f, 260f, 420f, Wave.Triangle, 0.5f, decay: 1.8f);
+                LowPass(b, 0.5f);
+                break;
+
             case "sparkle":
                 b = Buffer(0.2f);
                 Tone(b, 0.00f, 0.12f, 1800f, 2600f, Wave.Sine, 0.5f, decay: 2f);

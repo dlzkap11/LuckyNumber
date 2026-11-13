@@ -32,11 +32,15 @@ public class UiArt : ScriptableObject
     public Sprite iconCommute;
     public Sprite iconDaytime;
     public Sprite iconLuck;
-    [Tooltip("Fairy's Rest upgrade icons, by upgrade id: bighand, wings, eye, charm.")]
+    [Tooltip("Fairy's Rest upgrade icons, by upgrade id: bighand, wings, eye, charm, pouch, streak, horseshoe, palm.")]
     public Sprite upBigHand;
     public Sprite upWings;
     public Sprite upEye;
     public Sprite upCharm;
+    public Sprite upPouch;
+    public Sprite upStreak;
+    public Sprite upHorseshoe;
+    public Sprite upPalm;
     [Tooltip("The lottery ticket on the ending (128 x 48; GameUI.ShowEnding places the numbers and stamp on it) " +
              "and the red grade stamp.")]
     public Sprite ticket;
@@ -69,6 +73,10 @@ public class UiArt : ScriptableObject
             case "eye": return upEye;
             case "charm": return upCharm;
             case "sparecharm": return upCharm;   // the same charm, one more use
+            case "pouch": return upPouch;
+            case "streak": return upStreak;
+            case "horseshoe": return upHorseshoe;
+            case "palm": return upPalm;
             default: return null;
         }
     }

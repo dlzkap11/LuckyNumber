@@ -2,6 +2,21 @@ using UnityEngine;
 
 public enum InteractionType { Click, Hold, Drag, Mash }
 
+/// <summary>How a jinx moves while the gaze approaches. Any interaction can be combined with any motion.</summary>
+public enum MotionType
+{
+    /// <summary>Stays on its spot.</summary>
+    None,
+    /// <summary>Hops back and forth along x around its spot (a magpie on the wire).</summary>
+    Hop,
+    /// <summary>Walks steadily along x for its whole time limit (a black cat crossing your path).</summary>
+    Cross,
+    /// <summary>Rolls in from the side and comes to rest on its spot (a coin).</summary>
+    Roll,
+    /// <summary>Slides out from behind an edge; a shy one ducks back when the fairy comes close.</summary>
+    Peek,
+}
+
 /// <summary>One jinx (or lucky sign). New jinxes are added as data only.</summary>
 [CreateAssetMenu(menuName = "LuckyNumber/Jinx Data", fileName = "Jinx_")]
 public class JinxData : ScriptableObject
@@ -44,4 +59,17 @@ public class JinxData : ScriptableObject
     [Header("Click")]
     [Tooltip("The object falls this far while the gaze approaches (e.g. falling mirror).")]
     public float fallDistance;
+
+    [Header("Motion")]
+    public MotionType motion;
+    [Tooltip("Cross: how far it walks along x over its time limit. Roll: how far from its spot it starts " +
+             "rolling. Negative = to the left (Cross) / from the left (Roll).")]
+    public float travel;
+    [Tooltip("Hop: how far from its spot, along x, a hop may land.")]
+    public float hopRange = 1.2f;
+    [Tooltip("Peek: where it hides, relative to its spot. It slides out from there past the edge of its spot, " +
+             "so it seems to come out from behind whatever is drawn on that side.")]
+    public Vector2 peekFrom;
+    [Tooltip("Peek: if the fairy lingers this close it ducks back into hiding (a missed lucky sign). 0 = never shy.")]
+    public float shyRadius;
 }
