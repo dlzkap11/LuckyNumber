@@ -131,7 +131,8 @@ public abstract class JinxBlock : MonoBehaviour
 
     protected virtual void Update()
     {
-        if (resolved) return;
+        // Fever Time stops game time: the gaze (and a HOLD's look, a falling object) wait where they are.
+        if (resolved || GameManager.TimeStopped) return;
         elapsed += Time.deltaTime;
         float t = elapsed / timeLimit;
         gaze.SetProgress(t);

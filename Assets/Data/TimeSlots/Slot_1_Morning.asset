@@ -33,6 +33,8 @@ MonoBehaviour:
       fromDay: 1
     - jinx: {fileID: 11400000, guid: 7ed805da319049a40bd6285a66f7856d, type: 2}
       position: {x: 5.8, y: 1.2}
+      extraSpots:
+      - {x: 3.6, y: 1.4}
       fromDay: 2
     - jinx: {fileID: 11400000, guid: c0d5e6b389dcd8d48be334414affe41a, type: 2}
       position: {x: 1.6, y: -1.75}
@@ -69,9 +71,13 @@ MonoBehaviour:
       fromDay: 1
     - jinx: {fileID: 11400000, guid: 8c6875a8280719f40a39227c25a14f24, type: 2}
       position: {x: -4.6, y: 2.2}
+      extraSpots:
+      - {x: -0.4, y: 2.2}
       fromDay: 1
     - jinx: {fileID: 11400000, guid: fb7b6766d49ec914c99be749a59dde51, type: 2}
       position: {x: -4.6, y: 2.2}
+      extraSpots:
+      - {x: -0.4, y: 2.2}
       fromDay: 2
     props:
     - label: MIRROR
@@ -110,9 +116,13 @@ MonoBehaviour:
       fromDay: 1
     - jinx: {fileID: 11400000, guid: 34329a3078e5a7d47941d50ecb91837a, type: 2}
       position: {x: 6.6, y: -1.9}
+      extraSpots:
+      - {x: 4.5, y: -1.9}
       fromDay: 2
     - jinx: {fileID: 11400000, guid: 729608b8676633440b21595d53eeef36, type: 2}
       position: {x: 4.5, y: -1.9}
+      extraSpots:
+      - {x: 6.6, y: -1.9}
       fromDay: 1
     props:
     - label: FRIDGE
@@ -152,7 +162,7 @@ MonoBehaviour:
       fromDay: 1
     props:
     - label: DOOR
-      position: {x: 5.6, y: -1.4}
+      position: {x: 5.6, y: -1.15}
       size: {x: 2.8, y: 5.6}
       color: {r: 0.5, g: 0.32, b: 0.2, a: 1}
       sprite: {fileID: -4654239305721953280, guid: 137b33476e844dfaeb8e9cd18188b113, type: 3}

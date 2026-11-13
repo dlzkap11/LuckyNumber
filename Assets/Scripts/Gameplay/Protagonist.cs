@@ -30,6 +30,9 @@ public class Protagonist : MonoBehaviour
     SpriteRenderer bodySprite, armLeft, armRight, hiddenArm;
     Transform rig;
     SpriteRenderer heldProp;
+    Transform heldPivot;         // optional hand pivot the held prop swings about (pointer stick)
+    // Hero_Held_Pointer: the fist's centre is this far right of the sprite's centre (26 x 5 art, fist at x 23).
+    const float PointerFist = 10f / 16f;
     Tween reaction, faceReset, busy, walkBob, snore;
     string restFace = Calm;      // the face a reaction returns to (whistling while strolling, calm otherwise)
 
@@ -243,8 +246,9 @@ public class Protagonist : MonoBehaviour
         switch (action)
         {
             case StationAction.BrushTeeth:
-                heldProp = Hold(new Vector2(0.9f, 0.16f), new Color(0.3f, 0.75f, 0.95f), new Vector3(0.55f, -0.5f), art ? art.toothbrush : null);
-                busy = heldProp.transform.DOLocalMoveX(0.75f, 0.12f).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+                // Brush head at the corner of the mouth, the fist just outside the cheek.
+                heldProp = Hold(new Vector2(0.9f, 0.16f), new Color(0.3f, 0.75f, 0.95f), new Vector3(0.66f, -0.6f), art ? art.toothbrush : null);
+                busy = heldProp.transform.DOLocalMoveX(0.8f, 0.12f).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
                 break;
 
             case StationAction.EatBread:
@@ -290,11 +294,12 @@ public class Protagonist : MonoBehaviour
                 var watch = heldProp.transform;
                 busy = DOTween.Sequence()
                     .AppendInterval(0.8f)
-                    .Append(watch.DOLocalMove(new Vector3(0.6f, -0.35f), 0.2f).SetEase(Ease.OutQuad))
-                    .AppendCallback(() => SetFace(Alert))
+                    // Up to the chest, below the eye, and look down at it.
+                    .Append(watch.DOLocalMove(new Vector3(0.85f, -0.8f), 0.2f).SetEase(Ease.OutQuad))
+                    .AppendCallback(() => { SetFace(Alert); FaceT.localPosition = FaceOffset + new Vector3(LookShift, -LookShift); })
                     .AppendInterval(0.6f)
                     .Append(watch.DOLocalMove(new Vector3(0.7f, -1.3f), 0.2f))
-                    .AppendCallback(() => SetFace(Calm))
+                    .AppendCallback(() => { SetFace(Calm); FaceT.localPosition = FaceOffset; })
                     .SetLoops(-1)
                     .SetLink(gameObject);
                 break;
@@ -313,6 +318,8 @@ public class Protagonist : MonoBehaviour
             case StationAction.Typing:
                 // Hands hammering a keyboard, with the odd "clack".
                 heldProp = Hold(new Vector2(1.1f, 0.22f), new Color(0.85f, 0.85f, 0.9f), new Vector3(0.6f, -1.25f), art ? art.keyboard : null);
+                // The keyboard art has both fists on it, so both hands go (else three hands show).
+                if (art && art.keyboard) { armLeft.enabled = false; armRight.enabled = false; }
                 var keys = heldProp.transform;
                 busy = DOTween.Sequence()
                     .Append(keys.DOLocalMoveY(-1.17f, 0.06f))
@@ -335,7 +342,9 @@ public class Protagonist : MonoBehaviour
                 var mug = heldProp.transform;
                 busy = DOTween.Sequence()
                     .AppendInterval(1.0f)
-                    .Append(mug.DOLocalMove(new Vector3(0.45f, -0.5f), 0.25f).SetEase(Ease.OutQuad))
+                    // Up to the corner of the mouth and tipped toward it, not in front of the face.
+                    .Append(mug.DOLocalMove(new Vector3(0.62f, -0.66f), 0.25f).SetEase(Ease.OutQuad))
+                    .Join(mug.DOLocalRotate(new Vector3(0, 0, 28f), 0.25f))
                     .AppendCallback(() => SetFace(Chewing))
                     .AppendInterval(0.5f)
                     .AppendCallback(() =>
@@ -344,6 +353,7 @@ public class Protagonist : MonoBehaviour
                         FloatingText.Spawn(transform.position + new Vector3(0.9f, 1.2f), "ahh", new Color(0.45f, 0.3f, 0.15f), 0.28f);
                     })
                     .Append(mug.DOLocalMove(new Vector3(0.75f, -1.05f), 0.25f))
+                    .Join(mug.DOLocalRotate(Vector3.zero, 0.25f))
                     .AppendCallback(() => SetFace(Calm))
                     .SetLoops(-1)
                     .SetLink(gameObject);
@@ -353,8 +363,22 @@ public class Protagonist : MonoBehaviour
                 // Pointer stick tapping the whiteboard behind him (to his left).
                 FaceT.localPosition = FaceOffset - new Vector3(LookShift, 0);
                 heldProp = Hold(new Vector2(1.6f, 0.1f), new Color(0.3f, 0.25f, 0.2f), new Vector3(-1.15f, -0.75f), art ? art.pointer : null);
-                busy = heldProp.transform.DOLocalRotate(new Vector3(0, 0, -18f), 0.35f).SetEase(Ease.InOutSine)
-                    .SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+                if (art && art.pointer)
+                {
+                    // The fist sits where the left hand is, raised to the shoulder, and the stick swings
+                    // about the fist (a pivot at the hand) pointing up-left at the whiteboard.
+                    heldPivot = new GameObject("PointerHand").transform;
+                    heldPivot.SetParent(rig, false);
+                    heldPivot.localPosition = new Vector3(-0.8f, -1.0f);
+                    heldProp.transform.SetParent(heldPivot, false);
+                    heldProp.transform.localPosition = new Vector3(-PointerFist, 0f);
+                    heldPivot.localRotation = Quaternion.Euler(0, 0, -38f);
+                    busy = heldPivot.DOLocalRotate(new Vector3(0, 0, -50f), 0.35f).SetEase(Ease.InOutSine)
+                        .SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+                }
+                else
+                    busy = heldProp.transform.DOLocalRotate(new Vector3(0, 0, -18f), 0.35f).SetEase(Ease.InOutSine)
+                        .SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
                 break;
 
             case StationAction.FixTie:
@@ -371,8 +395,12 @@ public class Protagonist : MonoBehaviour
         busy = null;
         if (heldProp) Destroy(heldProp.gameObject);
         heldProp = null;
+        if (heldPivot) Destroy(heldPivot.gameObject);
+        heldPivot = null;
         if (hiddenArm) hiddenArm.enabled = true;
         hiddenArm = null;
+        if (armLeft) armLeft.enabled = true;
+        if (armRight) armRight.enabled = true;
         rig.DOKill(); // also stops a lean from PutOnShoes; restart breathing below
         rig.localRotation = Quaternion.identity;
         rig.localScale = Vector3.one;

@@ -4,11 +4,20 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>An item at the Fairy's Rest: a permanent upgrade, or a consumable that can be bought again.</summary>
 public class Upgrade
 {
     public string id, name, description;
     public int cost;
-    public bool owned;
+    public bool owned;       // permanent upgrades: bought once for the whole run
+    public bool consumable;  // offered again once its effect is over (GameManager.IsActive)
+    public Sprite icon;      // overrides UiArt.UpgradeIcon(id) when set
+
+    // Leveled upgrades (maxLevel > 0) can be bought again until maxed; each level costs costStep more.
+    public int level, maxLevel, costStep;
+    public bool Leveled => maxLevel > 0;
+    /// <summary>What the next purchase costs.</summary>
+    public int Price => cost + level * costStep;
 }
 
 /// <summary>One day of the week: how much harder it is than Monday.</summary>
@@ -84,11 +93,37 @@ public class GameManager : MonoBehaviour
     public int Clover { get; private set; }
     public readonly List<Upgrade> Upgrades = new List<Upgrade>
     {
-        new Upgrade { id = "bighand", name = "Big Hand", description = "Cover / grab area +30%", cost = 20 },
+        new Upgrade { id = "bighand", name = "Big Hand", description = "Click area on jinxes and handles +30%", cost = 20 },
         new Upgrade { id = "wings", name = "Swift Wings", description = "Gaze takes +0.5s to arrive", cost = 35 },
-        new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline", cost = 45 },
+        new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline today", cost = 25, consumable = true },
         new Upgrade { id = "charm", name = "Clover Charm", description = "Auto-blocks 1 jinx per time slot", cost = 60 },
+        // Fever Time: leveled, one level per visit until maxed (descriptions filled in by RefreshFeverText).
+        new Upgrade { id = "hourglass", name = "Fever Hourglass", cost = 30, costStep = 15, maxLevel = 3 },
+        new Upgrade { id = "goldstar", name = "Star Magnet", cost = 25, costStep = 15, maxLevel = 3 },
+        // Consumables: hidden from the shop while their effect is still running.
+        new Upgrade { id = "coffee", name = "Morning Coffee", description = "Gaze 15% slower for the rest of today", cost = 15, consumable = true },
+        new Upgrade { id = "sparecharm", name = "Spare Charm", description = "Auto-blocks 1 more jinx, kept until used", cost = 20, consumable = true },
+        new Upgrade { id = "ticket", name = "Lucky Ticket", description = "+5% luck in tonight's draw", cost = 40, consumable = true },
     };
+
+    [Tooltip("How many items the Fairy's Rest offers at a time, picked at random from what is still for sale.")]
+    public int shopOffers = 3;
+    [Tooltip("Morning Coffee: extra share of each jinx's time limit for the rest of the day.")]
+    public float coffeeSlowdown = 0.15f;
+    [Tooltip("Lucky Ticket: luck points added to that night's draw.")]
+    public float ticketLuck = 5f;
+
+    [Header("Fever Time")]
+    [Tooltip("Base length of Fever Time in seconds. The slot clock, jinx spawns and every gaze stop meanwhile.")]
+    public float feverDuration = 10f;
+    [Tooltip("Fever Hourglass: seconds added per level.")]
+    public float feverTimeStep = 3f;
+    [Tooltip("Chance that a sparkle spawns as a golden Fever Star instead (per sparkle).")]
+    [Range(0f, 0.2f)] public float feverStarChance = 0.012f;
+    [Tooltip("Star Magnet: Fever Star chance multiplier added per level (0.5 = x1.5, x2, x2.5).")]
+    public float feverChanceStep = 0.5f;
+    [Tooltip("No new Fever Star for this long after a fever ends.")]
+    public float feverCooldown = 8f;
 
     // Six spawn cells to the right of the protagonist; each leaves room for drag handles and drop zones.
     static readonly Vector3[] Anchors =
@@ -119,6 +154,10 @@ public class GameManager : MonoBehaviour
     int day;                                       // index into days
     bool charmAvailable;
     bool shopOpen;
+    int coffeeDay = -1;   // day the Morning Coffee was bought: slower gaze for the rest of that day
+    int ticketDay = -1;   // day the Lucky Ticket was bought: luck bonus in that night's draw
+    int eyeDay = -1;      // day the Lucky Eye was bought: lucky signs outlined for the rest of that day
+    int spareCharms;      // Spare Charm auto-blocks not used yet
 
     DayRule Today => days != null && days.Length > 0 ? days[Mathf.Clamp(day, 0, days.Length - 1)] : new DayRule { name = "", shortName = "" };
     bool LastDay => days == null || day >= days.Length - 1;
@@ -135,6 +174,54 @@ public class GameManager : MonoBehaviour
     float WeekLuck => (weekGood + 2f) / (weekTotal + 4f) * 100f;
 
     bool Owns(string id) => Upgrades.Exists(u => u.id == id && u.owned);
+    int Level(string id) => Upgrades.Find(u => u.id == id)?.level ?? 0;
+
+    // ---------- Fever Time ----------
+
+    float feverLeft, feverTotal, feverRest;
+    int feverClover;
+
+    /// <summary>Fever Time is running: the slot clock, jinx spawns and gazes are stopped, sparkles pour out.</summary>
+    public bool InFever => feverLeft > 0f;
+
+    /// <summary>True while game time is stopped for Fever Time (jinx timers check this).</summary>
+    public static bool TimeStopped => I && I.InFever;
+
+    public float FeverDuration => feverDuration + feverTimeStep * Level("hourglass");
+    float FeverMultiplier(int level) => 1f + feverChanceStep * level;
+    public float FeverStarChance => feverStarChance * FeverMultiplier(Level("goldstar"));
+
+    /// <summary>Whether a sparkle may spawn as a Fever Star right now.</summary>
+    public bool CanSpawnFeverStar => clockRunning && !InFever && feverRest <= 0f && !GameUI.MenuOpen;
+
+    /// <summary>Whether a consumable's effect is still running (so the shop does not offer it again yet).</summary>
+    public bool IsActive(Upgrade item)
+    {
+        switch (item.id)
+        {
+            case "coffee": return coffeeDay == day;
+            case "sparecharm": return spareCharms > 0;
+            case "ticket": return ticketDay == day;
+            case "eye": return eyeDay == day;
+            default: return false;
+        }
+    }
+
+    /// <summary>
+    /// The items one visit to the Fairy's Rest offers: up to <see cref="shopOffers"/>, picked at random from the
+    /// upgrades not owned yet and the consumables whose effect is over.
+    /// </summary>
+    List<Upgrade> PickShopOffers()
+    {
+        var forSale = Upgrades.FindAll(u => u.consumable ? !IsActive(u) : !u.owned);
+        for (int i = forSale.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (forSale[i], forSale[j]) = (forSale[j], forSale[i]);
+        }
+        if (forSale.Count > shopOffers) forSale.RemoveRange(shopOffers, forSale.Count - shopOffers);
+        return forSale;
+    }
 
     void Awake()
     {
@@ -164,6 +251,17 @@ public class GameManager : MonoBehaviour
     {
         Codex.BeginRun();
         ui.CodexPages = BuildCodexPages();
+        // Shop icons for the consumables that have no UI art of their own, borrowed from jinx entries:
+        // the coffee cup, and the triple-seven price display for the Lucky Ticket.
+        foreach (var page in ui.CodexPages)
+            foreach (var j in page.entries)
+            {
+                if (j.name == "Jinx_Coffee") Upgrades.Find(u => u.id == "coffee").icon = j.sprite;
+                if (j.name == "Jinx_Vending_777") Upgrades.Find(u => u.id == "ticket").icon = j.sprite;
+                if (j.name == "Jinx_Clock_711") Upgrades.Find(u => u.id == "hourglass").icon = j.sprite;
+            }
+        if (effectArt && effectArt.sparkle) Upgrades.Find(u => u.id == "goldstar").icon = effectArt.sparkle;
+        RefreshFeverText();
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
         StageTitle();
@@ -246,7 +344,7 @@ public class GameManager : MonoBehaviour
             if (i < slots.Length - 1)
             {
                 shopOpen = true;
-                ui.ShowShop(this, () => shopOpen = false);
+                ui.ShowShop(this, PickShopOffers(), () => shopOpen = false);
                 yield return new WaitUntil(() => !shopOpen);
             }
         }
@@ -254,30 +352,43 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        if (InFever)
+        {
+            // Game time is stopped: only the fever's own timer runs.
+            feverLeft -= Time.deltaTime;
+            ui.SetFever(Mathf.Max(0f, feverLeft), feverTotal);
+            if (feverLeft <= 0f) EndFever();
+            return;
+        }
+        if (feverRest > 0f) feverRest -= Time.deltaTime;
+
         if (!clockRunning) return;
         clockLeft -= Time.deltaTime;
         ui.SetSlot(clockSlot, clockIcon, clockPlace, clockLeft);
     }
 
-    void StartClock(TimeSlotData slot, string place, float seconds)
+    /// <summary>Sets the HUD slot clock and shows it at once; with <paramref name="running"/> false it waits, full.</summary>
+    void StartClock(TimeSlotData slot, string place, float seconds, bool running = true)
     {
         clockSlot = $"{Today.shortName} {slot.displayName}".Trim();
         clockIcon = slot.displayName; // the HUD icon is picked by the slot alone, without the day in front
         clockPlace = place;
         clockLeft = seconds;
-        clockRunning = true;
+        clockRunning = running;
+        ui.SetSlot(clockSlot, clockIcon, clockPlace, clockLeft);
     }
 
     IEnumerator RunSlot(TimeSlotData slot)
     {
         ApplyBackground(slot);
         charmAvailable = Owns("charm");
+        feverRest = 0f;
         sparkles.enabled = true;
 
         if (slot.IsScripted) yield return RunStations(slot);
         else yield return RunFree(slot);
 
-        yield return new WaitUntil(() => active.Count == 0);
+        yield return new WaitUntil(() => active.Count == 0 && !InFever);
         clockRunning = false;
         sparkles.enabled = false;
         sparkles.Clear();
@@ -296,11 +407,12 @@ public class GameManager : MonoBehaviour
         int spawned = 0;
         while (clockLeft > 0f)
         {
-            spawnTimer -= Time.deltaTime;
+            if (!InFever) spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f)
             {
-                spawnTimer = slot.spawnInterval * Today.intervalScale * Random.Range(0.85f, 1.15f);
-                while (active.Count < MaxOnScreen(slot) && SpawnFree(slot, spawned)) spawned++;
+                bool ok = active.Count < MaxOnScreen(slot) && SpawnFree(slot, spawned);
+                if (ok) spawned++;
+                spawnTimer = NextSpawnDelay(slot.spawnInterval, ok && active.Count < MaxOnScreen(slot));
             }
             yield return null;
         }
@@ -338,8 +450,11 @@ public class GameManager : MonoBehaviour
         else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
 
         ui.ShowMessage($"{Today.name} - {slot.displayName}".TrimStart(' ', '-'), 2f);
+        // The HUD is already up: fill the slot chip now (it was blank until the clock started) and start
+        // counting once the slot's title has had a moment on screen.
+        StartClock(slot, first.name, planned, running: false);
         yield return new WaitForSeconds(1.2f);
-        StartClock(slot, first.name, planned);
+        clockRunning = true;
 
         for (int i = 0; i < stations.Length; i++)
         {
@@ -377,6 +492,9 @@ public class GameManager : MonoBehaviour
             var entries = station.jinxes == null
                 ? new StationJinx[0]
                 : System.Array.FindAll(station.jinxes, e => e != null && e.jinx && e.fromDay <= day + 1);
+            var objects = GroupVariants(entries);
+            var intro = IntroOrder(objects);
+            lastObject = null;
 
             float spawnTimer = 1.2f;
             int spawned = 0;
@@ -384,11 +502,12 @@ public class GameManager : MonoBehaviour
             // (a room with nothing to show today must not hold the day up forever).
             while (planned - clockLeft < deadlines[i] || (spawned == 0 && entries.Length > 0))
             {
-                spawnTimer -= Time.deltaTime;
+                if (!InFever) spawnTimer -= Time.deltaTime;
                 if (spawnTimer <= 0f)
                 {
-                    spawnTimer = station.spawnInterval * Today.intervalScale * Random.Range(0.85f, 1.15f);
-                    while (active.Count < MaxOnScreen(slot) && SpawnStation(entries, origin, spawned)) spawned++;
+                    bool ok = active.Count < MaxOnScreen(slot) && SpawnStation(objects, intro, origin);
+                    if (ok) spawned++;
+                    spawnTimer = NextSpawnDelay(station.spawnInterval, ok && active.Count < MaxOnScreen(slot));
                 }
                 yield return null;
             }
@@ -453,24 +572,108 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>A jinx that belongs to this room, at its own spot (e.g. the phone on the nightstand).</summary>
-    /// <param name="entries">The room's jinxes that can appear today (never empty entries or missing data).</param>
-    bool SpawnStation(StationJinx[] entries, Vector3 origin, int index)
+    /// <summary>
+    /// The room's objects: entries that share a home spot are variants of one object (the phone at 6:44 or
+    /// 7:07, the bus numbered 44 or 77), and only one variant of an object is out at a time.
+    /// </summary>
+    static List<StationJinx[]> GroupVariants(StationJinx[] entries)
     {
-        if (entries.Length == 0) return false;
+        var objects = new List<List<StationJinx>>();
+        foreach (var e in entries)
+        {
+            var same = objects.Find(o => o[0].position == e.position);
+            if (same != null) same.Add(e);
+            else objects.Add(new List<StationJinx> { e });
+        }
+        return objects.ConvertAll(o => o.ToArray());
+    }
 
-        StationJinx entry = index < entries.Length ? entries[index] : null;
-        for (int tries = 0; tries < 10 && (entry == null || active.Exists(a => a.Data == entry.jinx)); tries++)
-            entry = entries[Random.Range(0, entries.Length)];
-        if (entry == null || active.Exists(a => a.Data == entry.jinx)) return false;
+    /// <summary>
+    /// The order the room shows each object once before repeating: random, except that objects with a variant
+    /// that joins today come first, so a new jinx still gets its moment early in the room.
+    /// </summary>
+    List<StationJinx[]> IntroOrder(List<StationJinx[]> objects)
+    {
+        var order = new List<StationJinx[]>(objects);
+        Shuffle(order);
+        // Stable partition: today's newcomers to the front, both halves keeping their shuffled order.
+        var fresh = order.FindAll(HasNewToday);
+        order.RemoveAll(HasNewToday);
+        order.InsertRange(0, fresh);
+        return order;
+    }
 
-        // Two entries can share a spot (6:44 and 7:07 both show up on the phone); never stack them.
-        var pos = origin + (Vector3)entry.position;
-        if (active.Exists(a => (a.transform.position - pos).sqrMagnitude < 0.5f)) return false;
+    bool HasNewToday(StationJinx[] obj) => System.Array.Exists(obj, e => e.fromDay == day + 1);
 
+    static void Shuffle<T>(List<T> list)
+    {
+        for (int i = list.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (list[i], list[j]) = (list[j], list[i]);
+        }
+    }
+
+    /// <summary>The object that showed up last in this room: not picked again while another one is free.</summary>
+    StationJinx[] lastObject;
+
+    bool OnScreen(StationJinx[] obj) => active.Exists(a => System.Array.Exists(obj, e => e.jinx == a.Data));
+
+    /// <summary>
+    /// A jinx that belongs to this room (e.g. the phone on the nightstand). First every object once in
+    /// <paramref name="intro"/> order, then any object not already out. The variant and the spot are drawn
+    /// each time, so the player has to read the object rather than remember the room.
+    /// </summary>
+    /// <param name="objects">The room's objects today (see <see cref="GroupVariants"/>).</param>
+    /// <param name="intro">Objects not shown yet in this room; consumed as they appear.</param>
+    bool SpawnStation(List<StationJinx[]> objects, List<StationJinx[]> intro, Vector3 origin)
+    {
+        if (objects.Count == 0) return false;
+
+        var obj = intro.Find(o => !OnScreen(o));
+        bool introducing = obj != null;
+        if (!introducing)
+        {
+            var idle = objects.FindAll(o => !OnScreen(o));
+            if (idle.Count > 1) idle.Remove(lastObject);
+            if (idle.Count == 0) return false;
+            obj = idle[Random.Range(0, idle.Count)];
+        }
+
+        // A variant that joins today goes first; after that, any variant (a lucky sign or its jinx twin).
+        var pool = introducing ? System.Array.FindAll(obj, e => e.fromDay == day + 1) : obj;
+        if (pool.Length == 0) pool = obj;
+        var entry = pool[Random.Range(0, pool.Length)];
+
+        if (!PickSpot(entry, origin, out var pos)) return false;
+
+        if (introducing) intro.Remove(obj);
+        lastObject = obj;
         SpawnAt(entry.jinx, pos, -1);
         hero.LookAt(pos);
         return true;
+    }
+
+    /// <summary>A random spot of the entry's (home or extra) that no jinx on screen overlaps.</summary>
+    bool PickSpot(StationJinx entry, Vector3 origin, out Vector3 pos)
+    {
+        var spots = new List<Vector2> { entry.position };
+        if (entry.extraSpots != null) spots.AddRange(entry.extraSpots);
+        Shuffle(spots);
+
+        var size = JinxBlock.BodySize;
+        foreach (var s in spots)
+        {
+            var p = origin + (Vector3)s;
+            if (!active.Exists(a => Mathf.Abs(a.transform.position.x - p.x) < size.x &&
+                                    Mathf.Abs(a.transform.position.y - p.y) < size.y))
+            {
+                pos = p;
+                return true;
+            }
+        }
+        pos = default;
+        return false;
     }
 
     /// <param name="anchor">Free-mode anchor index to release when resolved, or -1.</param>
@@ -487,9 +690,10 @@ public class GameManager : MonoBehaviour
             default: block = go.AddComponent<ClickBlock>(); break;
         }
 
-        float limit = data.timeLimit * Today.gazeScale + (Owns("wings") ? swiftWingsBonus : 0f);
+        float limit = data.timeLimit * Today.gazeScale * (coffeeDay == day ? 1f + coffeeSlowdown : 1f)
+                      + (Owns("wings") ? swiftWingsBonus : 0f);
         block.AnchorIndex = anchor;
-        block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), Owns("eye"));
+        block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), eyeDay == day);
         block.Resolved += OnResolved;
 
         active.Add(block);
@@ -505,6 +709,14 @@ public class GameManager : MonoBehaviour
 
     /// <summary>How many jinxes the slot allows at once today.</summary>
     int MaxOnScreen(TimeSlotData slot) => slot.maxConcurrent + Today.extraConcurrent;
+
+    /// <summary>
+    /// Time until the next jinx. Jinxes arrive one at a time: while there is still room on screen (more are
+    /// allowed at once on later days) the next one follows after its own short random gap instead of all of them
+    /// appearing together; once the screen is full, the room's full interval.
+    /// </summary>
+    float NextSpawnDelay(float interval, bool roomLeft) =>
+        interval * Today.intervalScale * (roomLeft ? Random.Range(0.15f, 0.45f) : Random.Range(0.85f, 1.15f));
 
     void OnResolved(JinxBlock block, bool blockedByPlayer)
     {
@@ -536,12 +748,15 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            if (!blockedByPlayer && charmAvailable)
+            // The Clover Charm's per-slot block goes first; a Spare Charm is kept for when it is spent.
+            if (!blockedByPlayer && (charmAvailable || spareCharms > 0))
             {
-                charmAvailable = false;
+                bool spare = !charmAvailable;
+                if (spare) spareCharms--;
+                else charmAvailable = false;
                 blockedByPlayer = true;
                 block.MarkBlocked(); // leave with the "blocked" pop, not the red jinxed shake
-                ui.ShowMessage("Clover Charm saved the day!", 1.5f);
+                ui.ShowMessage(spare ? "Spare Charm saved the day!" : "Clover Charm saved the day!", 1.5f);
             }
 
             if (blockedByPlayer)
@@ -574,27 +789,81 @@ public class GameManager : MonoBehaviour
     public Vector3 CloverTarget => ui.CloverIconPosition;
 
     /// <summary>Clover icons fly from <paramref name="from"/> into the HUD counter, which bumps as each lands.</summary>
-    public void FlyClovers(Vector3 from, int count)
+    /// <param name="chimeOnLanding">Play the clover note as each one lands. Off when the pickup already chimed
+    /// at the click (sparkles), so the player hears the clover the moment they get it.</param>
+    public void FlyClovers(Vector3 from, int count, bool chimeOnLanding = true)
     {
         Juice.FlyIcons(cloverSprite, from, CloverTarget, count, 0.55f, () =>
         {
             ui.BumpCloverIcon();
-            Sfx.Clover();
+            if (chimeOnLanding) Sfx.Clover();
         });
     }
 
     public void CollectSparkle(Vector3 pos)
     {
         Clover += cloverPerSparkle;
+        if (InFever) feverClover += cloverPerSparkle;
         FloatingText.Spawn(pos, $"+{cloverPerSparkle}", new Color(0.2f, 0.6f, 0.2f), 0.32f);
         RefreshHud();
     }
 
+    /// <summary>A Fever Star was caught: stop game time and let the sparkles pour out.</summary>
+    public void StartFever(Vector3 at)
+    {
+        if (InFever || !clockRunning) return;
+        feverTotal = feverLeft = FeverDuration;
+        feverClover = 0;
+
+        var gold = new Color(1f, 0.8f, 0.25f);
+        Juice.Ring(at, new Color(1f, 0.85f, 0.3f, 0.9f), 6f);
+        Juice.Burst(at, gold, 24, 3f, 0.3f);
+        Juice.Big();
+        Sfx.Play("jackpot", 0.7f, 1f, 0f);
+        Sfx.MusicPitch(1.12f);
+        ui.ShowFever();
+        ui.ShowMessage("FEVER TIME!  Time stops - grab every sparkle!", 2f);
+        hero.React(Protagonist.Happy, false);
+        fairy.React(FairyMood.Happy);
+    }
+
+    void EndFever()
+    {
+        feverLeft = 0f;
+        feverRest = feverCooldown;
+        ui.HideFever();
+        Sfx.MusicPitch(1f);
+        Sfx.Play("lucky", 0.6f, 1.2f, 0f);
+        ui.ShowMessage(feverClover > 0 ? $"Fever over!  +{feverClover} clover" : "Fever over!", 1.6f);
+    }
+
+    /// <summary>The leveled Fever items describe what their next level does.</summary>
+    void RefreshFeverText()
+    {
+        var hourglass = Upgrades.Find(u => u.id == "hourglass");
+        hourglass.description = $"Fever Time {FeverDuration:0}s -> {FeverDuration + feverTimeStep:0}s";
+        var star = Upgrades.Find(u => u.id == "goldstar");
+        star.description = $"Fever Stars x{FeverMultiplier(star.level):0.#} -> x{FeverMultiplier(star.level + 1):0.#} as often";
+    }
+
     public bool TryBuy(Upgrade upgrade)
     {
-        if (upgrade.owned || Clover < upgrade.cost) return false;
-        Clover -= upgrade.cost;
-        upgrade.owned = true;
+        if (upgrade.owned || IsActive(upgrade) || Clover < upgrade.Price) return false;
+        Clover -= upgrade.Price;
+        if (upgrade.Leveled)
+        {
+            upgrade.level++;
+            upgrade.owned = upgrade.level >= upgrade.maxLevel;
+            RefreshFeverText();
+        }
+        else if (!upgrade.consumable) upgrade.owned = true;
+        else switch (upgrade.id)
+        {
+            case "coffee": coffeeDay = day; break;
+            case "sparecharm": spareCharms++; break;
+            case "ticket": ticketDay = day; break;
+            case "eye": eyeDay = day; break;
+        }
         RefreshHud();
         return true;
     }
@@ -614,12 +883,14 @@ public class GameManager : MonoBehaviour
         weekGood += good;
         weekTotal += total;
 
-        float dayLuck = Luck;
+        // A Lucky Ticket bought today adds to tonight's draw (today's grade, and the week's on Friday).
+        float ticket = ticketDay == day ? ticketLuck : 0f;
+        float dayLuck = Mathf.Min(100f, Luck + ticket);
         string dayGrade = GradeFor(dayLuck);
         dayGrades.Add(dayGrade);
 
         bool final = LastDay;
-        float luck = final ? WeekLuck : dayLuck;
+        float luck = final ? Mathf.Min(100f, WeekLuck + ticket) : dayLuck;
         string grade = final ? GradeFor(luck) : dayGrade;
         string numbers, line;
         switch (grade)
@@ -645,9 +916,10 @@ public class GameManager : MonoBehaviour
         var weekGrades = new List<string>();
         for (int i = 0; i < dayGrades.Count; i++)
             weekGrades.Add(days != null && i < days.Length ? $"{days[i].shortName} {dayGrades[i]}" : dayGrades[i]);
+        string ticketNote = ticket > 0f ? $" (+{ticket:0} ticket)" : "";
         string stats = final
-            ? $"{string.Join(" / ", weekGrades)}   Week luck {luck:0}%"
-            : $"{Today.name}   Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
+            ? $"{string.Join(" / ", weekGrades)}   Week luck {luck:0}%{ticketNote}"
+            : $"{Today.name}   Grade {grade}   Luck {luck:0}%{ticketNote}   Blocked {blocked}   Missed {missed}";
 
         Sfx.Music(final ? "ending_week" : "ending", "ending");
         string button;

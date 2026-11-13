@@ -14,8 +14,9 @@ public class Sfx : MonoBehaviour
     const int VoiceCount = 16;
     const float DuckedMusic = 0.35f;
 
-    // Pentatonic steps for chained clover pickups: each one lands a note higher.
-    static readonly int[] CloverScale = { 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24 };
+    // Pentatonic steps for chained clover pickups: each one lands a note higher, up to one octave
+    // (higher than that the kalimba turns thin and beepy, so long streaks stay on the top note).
+    static readonly int[] CloverScale = { 0, 2, 4, 7, 9, 12 };
 
     static Sfx I;
     static readonly Dictionary<string, AudioClip> Cache = new Dictionary<string, AudioClip>();
@@ -135,6 +136,12 @@ public class Sfx : MonoBehaviour
         I.music.clip = clip;
         I.music.volume = 0f;
         if (clip) I.music.Play();
+    }
+
+    /// <summary>Speeds the music up (Fever Time) or back to normal with 1.</summary>
+    public static void MusicPitch(float pitch)
+    {
+        if (I) I.music.pitch = I.musicOld.pitch = pitch;
     }
 
     /// <summary>Lower the music for a moment so a big sound cuts through.</summary>

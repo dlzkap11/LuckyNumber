@@ -212,12 +212,28 @@ local function shoes()
 end
 
 local function umbrellaStand()
+  -- Two folded umbrellas standing IN the stand: drawn over the dark opening and the back of the rim,
+  -- then cut off by the front lip of the rim so they read as going down inside it.
   local c = canvas(16, 26)
-  c:vl(10, 0, 6, P.scr); c:vl(11, 1, 6, P.scr_l); c:px(9, 0, P.scr)
-  c:vl(5, 2, 6, P.wood); c:px(4, 1, P.wood); c:px(3, 1, P.wood); c:px(2, 2, P.wood_d)
-  c:bevel(2, 6, 12, 20, P.ceramic, P.ceramic_l, P.ceramic_d)
-  c:ell(8, 6, 6.5, 1.8, P.ceramic_l); c:ell(8, 6, 4.5, 1, P.ceramic_d)
-  c:hl(3, 12, 12, P.ceramic_l); c:hl(3, 12, 20, P.ceramic_l)
+  local top = 8                                                            -- rim centre row
+  c:bevel(2, top, 12, 26 - top, P.ceramic, P.ceramic_l, P.ceramic_d)
+  c:ell(8, top, 6.5, 1.8, P.ceramic_l); c:ell(8, top, 4.5, 1, P.scr_d)     -- rim and dark opening
+  -- red umbrella: closed canopy tapering to a point, black tip on top
+  for y = 1, top + 1 do
+    local x0, x1 = 10, 10                                                   -- tip
+    if y >= 6 then x0, x1 = 9, 11 elseif y >= 3 then x0, x1 = 10, 11 end   -- widening folds
+    c:hl(x0, x1, y, P.r); c:px(x1, y, P.r_d)
+  end
+  c:px(10, 0, P.scr)
+  -- wooden crook handle of a second umbrella
+  c:vl(6, 1, top + 1, P.wood); c:px(5, 0, P.wood); c:px(4, 0, P.wood); c:px(3, 1, P.wood); c:px(3, 2, P.wood_d)
+  -- front lip of the rim over both shafts
+  c:shape(function(x, y)
+    local dx, dy = (x - 8) / 6.5, (y - top) / 1.8
+    local ix, iy = (x - 8) / 4.5, (y - top) / 1.0
+    return y > top and dx * dx + dy * dy <= 1 and ix * ix + iy * iy > 1
+  end, P.ceramic_l)
+  c:hl(3, 12, 14, P.ceramic_l); c:hl(3, 12, 21, P.ceramic_l)
   c:selout()
   return c
 end
@@ -467,8 +483,8 @@ local function entryway()
   for _, x in ipairs({ 27, 42, 57 }) do c:rect(x, 47, 2, 3, P.g) end
   baseboard(c, C"8a6a4a", C"a8866a", C"624a33")
   plankFloor(c, C"7f573c", C"9a6c4c", C"5b3d29", 19)
-  -- door mat just left of the door (door spans px 227..272)
-  c:rect(188, 148, 36, 4, C"a3392f"); c:hl(188, 223, 148, C"c85a4b"); c:hl(188, 223, 151, C"6e2620")
+  -- door mat on the floor right in front of the door (door spans px 227..272, its foot at FLOOR_Y)
+  c:rect(230, FLOOR_Y, 40, 4, C"a3392f"); c:hl(230, 269, FLOOR_Y, C"c85a4b"); c:hl(230, 269, FLOOR_Y + 3, C"6e2620")
   return c
 end
 
@@ -523,7 +539,7 @@ local layouts = {
     { "Prop_Fridge", -7.6, -1.6 }, { "Prop_Kitchen_Window", 3.0, 2.2 }, { "Prop_Kitchen_Table", 3.0, -3.5 },
     { "Jinx_Salt", 2.4, -1.9 }, { "Jinx_Coffee", 4.5, -1.9 }, { "Jinx_Knives", 6.6, -1.9 } } },
   { "Room_Entryway", {
-    { "Prop_Front_Door", 5.6, -1.4 }, { "Prop_Shoes", -1.2, -3.9 }, { "Prop_Umbrella_Stand", -5.0, -3.4 },
+    { "Prop_Front_Door", 5.6, -1.15 }, { "Prop_Shoes", -1.2, -3.9 }, { "Prop_Umbrella_Stand", -5.0, -3.4 },
     { "Jinx_Umbrella", -5.0, -1.3 }, { "Jinx_Horseshoe_Up", 5.6, 2.8 } } },
 }
 

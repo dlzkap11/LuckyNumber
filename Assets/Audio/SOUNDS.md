@@ -1,62 +1,71 @@
 # Sound list
 
 `Sfx` plays `Resources/Sfx/<id>` when the file exists and falls back to the synthesized placeholder in
-`SfxSynth` otherwise. To swap a sound, replace the file with the same name; no code changes needed.
+`SfxSynth` otherwise. Music plays `Resources/Music/<id>`. To swap a sound, replace the file with the same name;
+no code changes needed.
 
-The files below were rendered from the earshot sound bank (2026-11-12): 48 kHz, 24-bit WAV.
-They are designed sounds made in code, not recordings. `fit/...` sounds are fitted from CC0 recordings.
+Everything here is original 8-bit audio made in code (2026-11-13) with one set of NES-style voices: PolyBLEP pulse
+waves, a 4-bit stepped triangle and LFSR noise. Sources live outside the Unity project in `D:\Git\Yeah\music_test`:
+`sfx8.py` (effects), `chip.py` (title, day3, ending, ending_week), `day_test.py` (day). Edit a recipe or a bar string
+there, re-render, level it (below) and copy the file here.
+
+# Sound effects (`Resources/Sfx`)
 
 ## Loudness
 
 The call-site volumes (`Sfx.Play("tap", 0.2f)` ...) were tuned by ear against the `SfxSynth` placeholders, so each
-file is level-matched to its placeholder: the mean of the K-weighted 100 ms and 400 ms maximum loudness, within
-about ±2.5 dB (most within ±1.5 dB). Gain first, then a smooth lookahead peak limiter at -1 dBFS when needed
-(at most 6 dB of peak reduction). When you replace a file, match it to the one it replaces the same way,
-or the volumes in code will be off again.
+file is level-matched to its placeholder: the mean of the K-weighted 100 ms and 400 ms maximum loudness. 22 of 23
+land within 0.1 dB; a smooth lookahead peak limiter at -1 dBFS was needed only on `ui_click` (2 dB), `morning`
+(3.4 dB) and `jackpot` (0.3 dB). `sparkle` is 1.6 dB under its placeholder (it is not played at the moment).
+`tension` is matched on integrated loudness to the placeholder loop. 44.1 kHz, 24-bit WAV.
 
-| id | bank sound | edits | limiter | vs placeholder | role |
-|---|---|---|---|---|---|
-| block | mallet/up4 | | 0 | ±1 dB | fairy blocks a jinx (rising chime run) |
-| jinxed | downlifter/tape | dur 0.8 | 1.4 dB | ±2 dB | jinx lands |
-| lucky | notify/m2 | dur 1.2 | 0.9 dB | ±1.5 dB | lucky sign seen (bell) |
-| oops | pro_zip/down | -2.2 dB | 0 | ±1.5 dB | blocked a lucky sign |
-| spawn | ui_pop/soft | | 5.2 dB | 0 dB | jinx appears |
-| tap | pro_tap/finger | | 1.9 dB | 0 dB | fairy cursor click |
-| knock | knock/desk | | 0 | +1 dB | knock on wood |
-| cover | pro_tap/soft | | 0 | 0 dB | hand covers |
-| grab | ui_pop/step | | 0 | 0 dB | grab |
-| sparkle | pro_notify/ding_2296 | | 1.1 dB | 0 dB | sparkle |
-| clover | mallet/celesta | pitch C5, -1.6 dB | 0 | 0 dB | clover pickup (code raises pitch up to +2 octaves) |
-| tick | toggle/off | | 4.2 dB | 0 dB | clock / reel tick |
-| ui_hover | click/soft | | 6 dB | -2 dB | UI hover |
-| ui_click | toggle/on | | 6 dB | -2.4 dB | UI click |
-| buy | notify/m4 | dur 0.6 | 2.8 dB | 0 dB | purchase |
-| start | pro_logo_sting/taps_tone | | 0 | ±1.5 dB | game start |
-| morning | pluck/kalimba | dur 1.5 | 3.4 dB | ±1 dB | new day card |
-| ominous | impact/deep | dur 2.0 | 1.5 dB | ±0.5 dB | Friday the 13th |
-| discover | mallet/flourish | | 2.1 dB | 0 dB | new jinx in the book |
-| page | swipe/paper | dur 0.4, apex 0.1 | 6 dB | -2 to -3 dB | book page turn |
-| land | pro_pop_in/knock | | 2.7 dB | 0 dB | lottery digit lands |
-| jackpot | logo_sting/spark | | 1.1 dB | ±1.5 dB | jackpot |
-| sad | downlifter/sub_sink | | 2.7 dB | 0 dB | lottery miss |
+| id | what it is | role |
+|---|---|---|
+| block | quick C6-E6-G6 run into a C7/G6 shimmer, echo | fairy blocks a jinx |
+| jinxed | noise crunch + two "wah" notes bending down with vibrato | jinx lands |
+| lucky | G5 grace into a C major arpeggio shimmer over a triangle C5 | lucky sign seen (earshot: "a retro video game power-up sound" z +5.2) |
+| oops | E5 -> C5 "uh-oh" | blocked a lucky sign |
+| spawn | 50 % pulse sweeping 250 -> 780 Hz + a tiny noise tick | jinx appears |
+| tension | exactly 1 s loop: 220 Hz pulse with a slow duty sweep + 110 Hz triangle, 8 Hz tremolo; every voice an integer number of cycles, so it loops seamlessly | gaze drone (Sfx raises pitch and volume) |
+| tap | 30 ms pulse chirp 1.3 -> 0.7 kHz + noise tick | fairy cursor click |
+| knock | triangle 270 -> 150 Hz + noise click | knock on wood |
+| cover | low crunchy noise + triangle thump | hand covers |
+| grab | 50 % pulse sweep 420 -> 900 Hz | grab |
+| sparkle | fast C7-E7-G7 arpeggio, echo | not played (a sparkle click plays `clover`) |
+| clover | G4 grace into C5, pulse + triangle body | clover pickup; `Sfx.Clover()` raises it up to an octave (earshot: "a retro video game coin pickup" z +6.3) |
+| tick | short bright noise tick | clock / reel tick |
+| ui_hover | 25 ms pulse chirp 1.4 -> 1.7 kHz | UI hover |
+| ui_click | two-step 800 -> 1200 Hz blip | UI click |
+| buy | A5 into an E6/A6 shimmer | purchase (earshot: "a retro video game coin pickup" z +5.8) |
+| start | C5-E5-G5 run into a C major shimmer | game start |
+| morning | C5-E5-G5-C6 bell arpeggio, pulse + triangle, echo | new day card |
+| ominous | low pulse sliding C3 -> F#2 (a tritone) over a triangle drone and noise rumble | Friday the 13th |
+| discover | G5-C6-E6 into a held G6 with vibrato, echo | new jinx in the book |
+| page | noise swish whose rate rises and falls | book page turn |
+| land | triangle thunk + short C5 | lottery digit lands |
+| jackpot | C5-E5-G5 then a held C6 with vibrato over an E5/G5 shimmer and triangle C4 | jackpot |
+| sad | G4-F#4-F4-E4 descending 50 % pulse "trombone", vibrato on the last note, low-passed | lottery miss |
 
-Still placeholder:
-- `tension`: a seamless 1 s loop whose pitch and volume follow the gaze. The bank has no loop, so the synth stays.
+About "beeps": a 2026-11-13 note asked to avoid sounds players hear as a cheap beep. earshot reads every 8-bit tone
+as "a cheap synthesized beep" (clover z +4.0; a softer triangle-led clover scored higher, +4.5, so it was not
+used), but none reads as the smoke-detector-like ding that caused the complaint (clover +1.0, buy +1.7, lucky +0.6).
+Whether they fit is a listening call. The previous earshot-bank effects (incl. the kalimba clover) are backed up in
+the session scratchpad (`backup_bank_sfx`).
 
 # Music (`Resources/Music`)
 
-Kevin MacLeod (incompetech.com), CC BY 4.0: credit required, see `CREDITS.md` at the project root.
-Each file is a bar-aligned section of the track cut into a seamless loop (`AudioSource.loop` plays the whole clip):
-the last 0.25 s crossfades into the audio just before the loop start, so the end flows into the start.
-Leveled to -20 LUFS integrated, true peak <= -1 dBTP. OGG Vorbis q6, 44.1 kHz stereo, sample-exact length.
-Loops are 45-96 s instead of the full tracks to keep memory down (WebGL decodes every clip fully).
+All files: original chiptune, leveled to -20 LUFS integrated, true peak <= -1 dBTP, OGG Vorbis q6, 44.1 kHz stereo,
+sample-exact length, played with `AudioSource.loop`. Each is written to loop: the file is the middle of three
+rendered passes, so tails and echoes at the end carry into the start; the loop point measures no larger than the
+track's own section starts. The day theme is the leitmotif: the title opens with its first arpeggio slowed down,
+Friday quotes it in C harmonic minor, the week ending reprises it in D major.
 
-| file | track | source section | loop | notes |
+| file | music | key / tempo | loop | notes |
 |---|---|---|---|---|
-| title.ogg | Teddy Bear Waltz | 3.83 - 93.42 s | 89.6 s | |
-| day.ogg | Investigations | 5.74 - 56.26 s | 50.5 s | weakest match of the five (feature similarity 0.78 vs 0.93-0.97); listen to the seam |
-| day3.ogg | Scheming Weasel (faster version) | 10.43 - 56.14 s | 45.7 s | Friday the 13th (`day3`); falls back to `day` if removed |
-| ending.ogg | Carefree | 4.11 - 84.11 s | 80.0 s | |
-| ending_week.ogg | Daily Beetle | 13.84 - 109.83 s | 96.0 s | falls back to `ending` if removed |
+| title.ogg | morning theme | C major, 100 BPM, 24 bars | 57.6 s | slow arpeggios, alarm-clock ticks; earshot "a music box melody" z +3.2 |
+| day.ogg | day theme | C major, 132 BPM, 32 bars | 58.2 s | A A' B A'' |
+| day3.ogg | day theme in minor | C harmonic minor, 138 BPM | 55.7 s | Friday the 13th; lead an octave down, creeping half-step bass and ostinato. Falls back to `day` if removed |
+| ending.ogg | night theme | F major, 92 BPM, 24 bars | 62.6 s | slow arpeggios, clock-tick hats, echo on the lead |
+| ending_week.ogg | day theme reprise | D major, 140 BPM | 54.9 s | octave-doubled lead, driving drums. Falls back to `ending` if removed |
 
 `day1` / `day2` are not set, so Monday and Wednesday play `day`.

@@ -68,6 +68,7 @@ public class UiArt : ScriptableObject
             case "wings": return upWings;
             case "eye": return upEye;
             case "charm": return upCharm;
+            case "sparecharm": return upCharm;   // the same charm, one more use
             default: return null;
         }
     }

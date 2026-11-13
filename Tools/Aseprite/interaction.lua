@@ -101,12 +101,17 @@ local function matRoll()
 end
 
 local function finger()
+  -- A cute, chunky pointing hand seen from the back: a round index finger with a little nail, a bit
+  -- left of the centre of a round fist, a small thumb bump, and one soft crease for the folded fingers.
+  -- (A lone finger up from the middle of the fist reads as a rude gesture, so the finger sits off-centre.)
   local c = canvas(16, 20)
-  c:capsule(8, 2, 8, 10, 2, K.skin)                                        -- index finger pointing up
-  c:ell(8, 13, 6, 5, K.skin)                                               -- fist
+  c:capsule(7.5, 3.5, 7.5, 10, 1.9, K.skin)                                -- index finger, a little left of centre
+  c:ell(9.5, 13.5, 5.6, 4.6, K.skin)                                       -- round fist
+  c:ell(4.7, 13.6, 1.8, 1.8, K.skin)                                       -- little round thumb, tucked in
   c:shape(function(x, y) return c:opaque(x, y) and (not c:opaque(x + 1, y) or not c:opaque(x, y + 1)) end, K.skin_d)
-  c:hl(4, 7, 12, K.skin_d); c:hl(4, 7, 15, K.skin_d)                       -- curled fingers
-  c:rect(6, 18, 5, 2, P.w)                                                 -- a bit of white cuff
+  c:hl(10, 13, 11, K.skin_d)                                               -- one soft crease
+  c:rect(6, 2, 3, 2, C"ffc9c4"); c:px(6, 2, C"fff0ec")                     -- nail
+  c:rect(6, 18, 7, 2, P.w)                                                 -- white cuff
   c:selout()
   return c
 end
@@ -231,8 +236,8 @@ if bath and lobby then
   put(a, art["Ui_Cover"].img, -4.6, 2.2)
   local b = Image(lobby)
   local elev, btn = loadImage("Daytime/Prop_Elevator.aseprite"), loadImage("Daytime/Jinx_Elevator_13.aseprite")
-  if elev then put(b, elev, 4.7, -1.4) end
-  if btn then put(b, btn, 3.2, -0.6) end
+  if elev then put(b, elev, 4.7, -1.15) end
+  if btn then put(b, btn, 3.2, -0.35) end
   put(b, art["Handle_Finger"].img, 3.2 - 1.5, -0.6)
   put(b, art["Ui_DropZone"].img, 3.2 + 1.5, -0.6)
   both:drawImage(a, Point(0, 0)); both:drawImage(b, Point(324, 0))

@@ -116,6 +116,7 @@ public class GameUI : MonoBehaviour
         {
             // Time-of-day icon at the chip's left; the text shifts right to make room (see SetSlot).
             slotIcon = MakeImage(slotChip.transform, Color.white);
+            slotIcon.enabled = false; // until SetSlot gives it a sprite: an empty Image draws a white square
             Place(slotIcon.rectTransform, new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(16 * IconPixel, 16 * IconPixel));
             slotText.rectTransform.anchoredPosition += new Vector2(SlotIconShift, 0);
         }
@@ -146,6 +147,8 @@ public class GameUI : MonoBehaviour
         luckFill.rectTransform.anchorMin = Vector2.zero;
         luckFill.rectTransform.anchorMax = new Vector2(0.5f, 1);
         luckFill.rectTransform.offsetMin = luckFill.rectTransform.offsetMax = Vector2.zero;
+
+        BuildFever(hud);
 
         // Centre-screen message on its own chip; the group fades both together.
         var message = (RectTransform)new GameObject("Message", typeof(RectTransform), typeof(CanvasGroup)).transform;
@@ -270,6 +273,105 @@ public class GameUI : MonoBehaviour
         }
     }
 
+    // ---------- Fever Time ----------
+
+    static readonly Color FeverInk = new Color(0.95f, 0.45f, 0.05f);
+    static readonly Color FeverGlow = new Color(1f, 0.82f, 0.25f, 0.55f);
+    GameObject feverLayer;
+    CanvasGroup feverGlow;
+    Image feverFill;
+
+    /// <summary>A golden glow around the screen edges and a time bar under the clock, hidden until a fever.</summary>
+    void BuildFever(RectTransform hud)
+    {
+        var layer = (RectTransform)new GameObject("Fever", typeof(RectTransform)).transform;
+        layer.SetParent(hud, false);
+        layer.SetAsFirstSibling(); // behind the HUD chips
+        Stretch(layer);
+        feverLayer = layer.gameObject;
+
+        var glow = (RectTransform)new GameObject("Glow", typeof(RectTransform), typeof(CanvasGroup)).transform;
+        glow.SetParent(layer, false);
+        Stretch(glow);
+        feverGlow = glow.GetComponent<CanvasGroup>();
+        feverGlow.blocksRaycasts = false;
+        // Two bands per edge: a wide faint one and a narrow bright one, for a soft glow without a gradient sprite.
+        foreach (var (thickness, alpha) in new[] { (56f, 0.35f), (20f, 1f) })
+        {
+            var c = FeverGlow;
+            c.a *= alpha;
+            Edge(glow, c, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -thickness), Vector2.zero);
+            Edge(glow, c, new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, thickness));
+            Edge(glow, c, new Vector2(0, 0), new Vector2(0, 1), Vector2.zero, new Vector2(thickness, 0));
+            Edge(glow, c, new Vector2(1, 0), new Vector2(1, 1), new Vector2(-thickness, 0), Vector2.zero);
+        }
+
+        // Time bar just under the clock chip.
+        var back = MakeFrame(layer, Art ? Art.bar : null, new Color(0, 0, 0, 0.45f));
+        if (Art && Art.bar) back.color = Color.white;
+        Place(back.rectTransform, new Vector2(0.5f, 1), new Vector2(0, -106), new Vector2(440, 6 * ArtPixel));
+        var inner = (RectTransform)new GameObject("Inner", typeof(RectTransform)).transform;
+        inner.SetParent(back.transform, false);
+        Stretch(inner);
+        if (Art && Art.bar) inner.offsetMin = new Vector2(2 * ArtPixel, 2 * ArtPixel);
+        if (Art && Art.bar) inner.offsetMax = -inner.offsetMin;
+        feverFill = Art && Art.barFill ? MakeFrame(inner, Art.barFill, FeverInk) : MakeImage(inner, FeverInk);
+        feverFill.rectTransform.anchorMin = Vector2.zero;
+        feverFill.rectTransform.anchorMax = Vector2.one;
+        feverFill.rectTransform.offsetMin = feverFill.rectTransform.offsetMax = Vector2.zero;
+
+        feverLayer.SetActive(false);
+    }
+
+    static void Edge(Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+    {
+        var rt = MakeImage(parent, color).rectTransform;
+        rt.anchorMin = anchorMin;
+        rt.anchorMax = anchorMax;
+        rt.offsetMin = offsetMin;
+        rt.offsetMax = offsetMax;
+    }
+
+    /// <summary>Fever Time begins: the screen edges glow and the clock chip turns into the fever timer.</summary>
+    public void ShowFever()
+    {
+        feverLayer.SetActive(true);
+        feverGlow.DOKill();
+        feverGlow.alpha = 0f;
+        feverGlow.DOFade(1f, 0.25f).SetLink(gameObject)
+            .OnComplete(() => feverGlow.DOFade(0.45f, 0.35f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject));
+
+        var rt = slotText.rectTransform;
+        rt.DOKill(true);
+        slotText.DOKill();
+        rt.localScale = Vector3.one;
+        slotText.color = FeverInk;
+        rt.DOScale(1.08f, 0.3f).SetLoops(-1, LoopType.Yoyo).SetEase(Ease.InOutSine).SetLink(gameObject);
+        slotChip.rectTransform.DOKill(true);
+        slotChip.rectTransform.DOPunchScale(Vector3.one * 0.15f, 0.35f, 6, 0.6f).SetLink(gameObject);
+    }
+
+    /// <summary>Called every frame during Fever Time.</summary>
+    public void SetFever(float secondsLeft, float total)
+    {
+        slotText.text = $"FEVER TIME!   {secondsLeft:0.0}";
+        FitWidth(slotChip, slotText, slotIcon && slotIcon.enabled ? 144f : 80f);
+        feverFill.rectTransform.anchorMax = new Vector2(total > 0f ? Mathf.Clamp01(secondsLeft / total) : 0f, 1f);
+    }
+
+    /// <summary>Fever Time is over: back to the slot clock (SetSlot redraws it on the next frame).</summary>
+    public void HideFever()
+    {
+        feverGlow.DOKill();
+        feverLayer.SetActive(false);
+        var rt = slotText.rectTransform;
+        rt.DOKill(true);
+        rt.localScale = Vector3.one;
+        slotText.color = Ink;
+        timerWarned = false;
+        shownSecond = -1;
+    }
+
     public void ShowMessage(string text, float seconds)
     {
         if (messageRoutine != null) StopCoroutine(messageRoutine);
@@ -355,22 +457,6 @@ public class GameUI : MonoBehaviour
             book.image.color = SecondaryButton;
             Place((RectTransform)book.transform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, -352), new Vector2(420, 96));
         }
-
-        var credit = MakeText(p, "Made for the Lucky Number jam", 26, TextAnchor.LowerRight, new Color(1f, 1f, 1f, 0.75f));
-        AddShadow(credit);
-        Place(credit.rectTransform, new Vector2(1, 0), new Vector2(-32, 26), new Vector2(900, 40));
-
-        // The music is CC BY 4.0: the licence requires this credit wherever the game is shown (see CREDITS.md).
-        // CC BY also asks for a link to the licence, so its address is on the bottom line.
-        // Bottom-left, under the bedroom art: the menu column is on the right. The box stops at 1300 px and
-        // wraps, so it stays clear of the jam credit in the bottom-right corner.
-        var music = MakeText(p,
-            "Teddy Bear Waltz, Investigations, Scheming Weasel, Carefree, Daily Beetle\n" +
-            "Music by Kevin MacLeod (incompetech.com)\n" +
-            "Licensed under CC BY 4.0 - creativecommons.org/licenses/by/4.0",
-            22, TextAnchor.LowerLeft, new Color(1f, 1f, 1f, 0.6f));
-        AddShadow(music);
-        Place(music.rectTransform, new Vector2(0, 0), new Vector2(32, 26), new Vector2(1300, 110));
 
         StaggerIn(p);
         logo.DOScale(1.025f, 1.5f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(logo.gameObject);
@@ -522,7 +608,11 @@ public class GameUI : MonoBehaviour
             .OnComplete(() => { Juice.Success(Vector3.zero); Sfx.Play("land", 0.9f, 0.7f, 0f); });
     }
 
-    public void ShowShop(GameManager gm, Action onContinue)
+    /// <summary>
+    /// The Fairy's Rest between time slots: the items on offer this visit (picked by GameManager), each bought with
+    /// clover, at most once per visit. A bought item stays in its row as OWNED / BOUGHT / UPGRADED until the shop closes.
+    /// </summary>
+    public void ShowShop(GameManager gm, IList<Upgrade> offers, Action onContinue)
     {
         var p = OpenPanel(new Vector2(1300, 980), 0);
         var heading = MakeText(p, "FAIRY'S REST", 84, TextAnchor.MiddleCenter, Mint);
@@ -531,26 +621,43 @@ public class GameUI : MonoBehaviour
         var wallet = MakeText(p, "", 44, TextAnchor.MiddleCenter, Color.white);
         Place(wallet.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, 310), new Vector2(1400, 60));
 
-        var buttons = new Button[gm.Upgrades.Count];
+        if (offers.Count == 0)
+        {
+            var empty = MakeText(p, "Nothing for sale right now.\nEvery upgrade is yours and your items are still working.",
+                34, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.7f));
+            Place(empty.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -20), new Vector2(1100, 160));
+        }
+
+        var buttons = new Button[offers.Count];
+        // One purchase per item per visit: a leveled upgrade bought here waits for the next rest to level again.
+        var boughtHere = new HashSet<Upgrade>();
         Action refresh = () =>
         {
             wallet.text = $"Clover: {gm.Clover}";
             for (int i = 0; i < buttons.Length; i++)
             {
-                var u = gm.Upgrades[i];
-                buttons[i].interactable = !u.owned && gm.Clover >= u.cost;
-                buttons[i].GetComponentInChildren<Text>().text =
-                    u.owned ? $"{u.name}  -  OWNED" : $"{u.name}  ({u.cost})  -  {u.description}";
+                var u = offers[i];
+                bool bought = u.owned || (u.consumable && gm.IsActive(u)) || boughtHere.Contains(u);
+                buttons[i].interactable = !bought && gm.Clover >= u.Price;
+                string label;
+                if (!bought)
+                    label = $"{(u.Leveled ? $"{u.name} Lv{u.level + 1}" : u.name)}  ({u.Price})  -  {u.description}";
+                else if (u.Leveled)
+                    label = $"{u.name} Lv{u.level}  -  {(u.owned ? "MAX" : "UPGRADED")}";
+                else
+                    label = $"{u.name}  -  {(u.consumable ? "BOUGHT" : "OWNED")}";
+                buttons[i].GetComponentInChildren<Text>().text = label;
             }
         };
 
         for (int i = 0; i < buttons.Length; i++)
         {
-            var u = gm.Upgrades[i];
+            var u = offers[i];
             int index = i;
             buttons[i] = MakeButton(p, "", () =>
             {
-                if (!gm.TryBuy(u)) return;
+                if (boughtHere.Contains(u) || !gm.TryBuy(u)) return;
+                boughtHere.Add(u);
                 Sfx.UI("buy");
                 refresh();
                 var rt = (RectTransform)buttons[index].transform;
@@ -560,19 +667,22 @@ public class GameUI : MonoBehaviour
                 wallet.rectTransform.DOKill(true);
                 wallet.rectTransform.DOPunchScale(Vector3.one * 0.2f, 0.25f, 6, 0.6f).SetLink(wallet.gameObject);
             });
+            // Up to three rows, centred between the wallet and CONTINUE.
             Place((RectTransform)buttons[i].transform, new Vector2(0.5f, 0.5f),
-                new Vector2(0, 190 - i * 115), new Vector2(1100, 100));
-            var upgradeIcon = Art ? Art.UpgradeIcon(u.id) : null;
-            if (upgradeIcon)
+                new Vector2(0, -20 + (buttons.Length - 1) * 65f - i * 130), new Vector2(1100, 110));
+            var upgradeIcon = u.icon ? u.icon : Art ? Art.UpgradeIcon(u.id) : null;
+            if (upgradeIcon && Art)
             {
                 // A dark icon slot at the button's left, centred on the face (clear of the bottom shade);
-                // the label moves right of it.
+                // the label moves right of it. Pictures larger than the UI icons are scaled down to fit.
                 var label = buttons[i].GetComponentInChildren<Text>().rectTransform;
                 var slot = MakeFrame(buttons[i].transform, Art.chip, new Color(0.24f, 0.22f, 0.32f));
                 Place(slot.rectTransform, new Vector2(0, 0.5f), new Vector2(16, ButtonShade / 2f), new Vector2(64, 64));
                 var icon = MakeImage(slot.transform, Color.white);
                 icon.sprite = upgradeIcon;
-                Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, upgradeIcon.rect.size * 3f);
+                icon.preserveAspect = true;
+                float scale = Mathf.Min(3f, 52f / Mathf.Max(upgradeIcon.rect.width, upgradeIcon.rect.height));
+                Place(icon.rectTransform, new Vector2(0.5f, 0.5f), Vector2.zero, upgradeIcon.rect.size * scale);
                 label.offsetMin = new Vector2(96, label.offsetMin.y);
             }
         }

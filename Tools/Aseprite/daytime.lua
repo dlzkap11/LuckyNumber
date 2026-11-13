@@ -302,8 +302,6 @@ local function exitDoor()
   c:inset(7, 10, 24, 30, P.wood, P.wood_l, P.wood_d)
   c:rect(10, 13, 18, 24, O.glass)                                          -- small window
   c:rect(28, 46, 4, 3, P.g); c:px(28, 46, P.g_l)                           -- handle
-  -- a green exit pictogram above the window
-  c:rect(11, 2, 16, 6, O.exit); c:rect(13, 3, 2, 2, P.w_l); c:line(15, 6, 17, 4, P.w_l); c:rect(19, 3, 6, 4, P.w_l)
   c:selout()
   return c
 end
@@ -451,8 +449,8 @@ local hero = loadImage(app.params["hero"])
 
 local layouts = {
   { "Room_Lobby", {
-    { "Prop_Elevator", 4.7, -1.4 }, { "Prop_Floor_Display", 4.7, 2.2 }, { "Prop_Plant", -7.2, -3.0 },
-    { "Jinx_Elevator_13", 3.2, -0.6 }, { "HERO", -2.5, -2.3 } } },
+    { "Prop_Elevator", 4.7, -1.15 }, { "Prop_Floor_Display", 4.7, 2.45 }, { "Prop_Plant", -7.2, -3.0 },
+    { "Jinx_Elevator_13", 3.2, -0.35 }, { "HERO", -2.5, -2.3 } } },
   { "Room_Office", {
     { "Prop_Office_Window", -5.5, 2.0 }, { "Prop_Shelf", 6.5, 1.3 }, { "Prop_Monitor", 3.0, -1.8 }, { "Prop_Desk", 2.6, -3.5 },
     { "Jinx_RedPen", 1.3, -2.0 }, { "Jinx_LuckyCat", 6.5, 2.2 }, { "HERO", -0.6, -2.3 } } },
@@ -460,7 +458,7 @@ local layouts = {
     { "Prop_Vending", 5.0, -1.0 }, { "Prop_Sofa", -3.2, -3.6 }, { "Prop_Coworker", -6.2, -2.75 },
     { "Jinx_Vending_666", 5.0, 0.2 }, { "Jinx_Sneeze", -6.2, -0.4 }, { "HERO", -1.5, -2.3 } } },
   { "Room_Meeting", {
-    { "Prop_Whiteboard", -4.6, 1.2 }, { "Prop_Meeting_Table", 2.4, -3.5 }, { "Prop_Exit_Door", 7.6, -1.4 },
+    { "Prop_Whiteboard", -4.6, 1.2 }, { "Prop_Meeting_Table", 2.4, -3.5 }, { "Prop_Exit_Door", 7.6, -1.15 },
     { "Jinx_Seats_13", 3.6, -1.9 }, { "Jinx_Sales_888", -4.6, 1.4 }, { "HERO", -1.4, -2.3 } } },
 }
 

@@ -4,13 +4,19 @@ using UnityEngine;
 /// <summary>What the protagonist is busy with while standing at a station.</summary>
 public enum StationAction { None, WakeUp, BrushTeeth, EatBread, PutOnShoes, Whistle, CheckWatch, WaitForBus, FixTie, Typing, SipCoffee, Presenting }
 
-/// <summary>A jinx that appears at a fixed spot in a station's room.</summary>
+/// <summary>
+/// A jinx that appears at one of a few spots in a station's room.
+/// Entries with the same <see cref="position"/> are variants of one object (the phone at 6:44 or 7:07):
+/// only one of them is out at a time, and which one shows up is drawn at random.
+/// </summary>
 [Serializable]
 public class StationJinx
 {
     public JinxData jinx;
-    [Tooltip("Position relative to the room centre.")]
+    [Tooltip("Home spot, relative to the room centre. Entries sharing it are variants of one object.")]
     public Vector2 position;
+    [Tooltip("Other spots it may show up at instead (e.g. elsewhere on the table). A free one is picked at random.")]
+    public Vector2[] extraSpots;
     [Tooltip("First day of the week (1 = Monday, 2 = Wednesday, 3 = Friday) this jinx can show up.")]
     public int fromDay = 1;
 }
@@ -51,7 +57,7 @@ public class Station
 
     public float duration = 20f;
     public float spawnInterval = 5f;
-    [Tooltip("Spawned in this order first, then at random.")]
+    [Tooltip("Each object shows up once in random order (today's new ones first), then at random.")]
     public StationJinx[] jinxes;
     public PropBox[] props;
 }
