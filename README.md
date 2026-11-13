@@ -1,4 +1,8 @@
 <p align="center">
+  <b>English</b> · <a href="README.ko.md">한국어</a>
+</p>
+
+<p align="center">
   <img src="Docs/images/cover.png" alt="Jinx Fairy" width="420">
 </p>
 
