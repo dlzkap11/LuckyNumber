@@ -231,6 +231,7 @@ public class GameManager : MonoBehaviour
         var first = slots[0].stations[0];
         rooms = RoomBuilder.Build(slots[0]);
         camRig.position = new Vector3(RoomBuilder.Origin(0).x, 0f, 0f);
+        hero.SetPajamas(first.pajamas);
         if (first.action == StationAction.WakeUp) hero.LieDown(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
         else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
     }
@@ -331,6 +332,7 @@ public class GameManager : MonoBehaviour
 
         var first = stations[0];
         camRig.position = new Vector3(RoomBuilder.Origin(0).x, 0f, 0f);
+        hero.SetPajamas(first.pajamas);
         if (first.action == StationAction.WakeUp) hero.LieDown(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
         else if (WalksIn(first)) hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.startSpot);
         else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
@@ -352,6 +354,12 @@ public class GameManager : MonoBehaviour
                 float time = Mathf.Abs(spot.x - hero.transform.position.x) / WalkSpeed;
                 var walk = hero.WalkTo(spot, WalkSpeed);
                 camRig.DOMoveX(origin.x, time).SetEase(Ease.InOutSine);
+                // Dressed for work halfway through the doorway (in a puff), or back into pajamas.
+                if (station.pajamas != hero.InPajamas)
+                {
+                    bool pajamas = station.pajamas;
+                    DOVirtual.DelayedCall(time * 0.5f, () => hero.SetPajamas(pajamas, true)).SetLink(hero.gameObject);
+                }
                 yield return walk.WaitForCompletion();
             }
             else if (WalksIn(station))
@@ -633,8 +641,12 @@ public class GameManager : MonoBehaviour
         bookTotal = all.Count;
         string book = $"Jinx book {Codex.CountFound(all)}/{bookTotal}"; // today's new entries are the card's tiles
 
+        // Each day's grade with its day in front ("MON A / WED B / FRI 13 S"), so they read without counting.
+        var weekGrades = new List<string>();
+        for (int i = 0; i < dayGrades.Count; i++)
+            weekGrades.Add(days != null && i < days.Length ? $"{days[i].shortName} {dayGrades[i]}" : dayGrades[i]);
         string stats = final
-            ? $"Week: {string.Join(" / ", dayGrades)}   Week luck {luck:0}%"
+            ? $"{string.Join(" / ", weekGrades)}   Week luck {luck:0}%"
             : $"{Today.name}   Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
 
         Sfx.Music(final ? "ending_week" : "ending", "ending");
