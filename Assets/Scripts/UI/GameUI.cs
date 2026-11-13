@@ -45,8 +45,13 @@ public class GameUI : MonoBehaviour
     /// <summary>True while a menu card (title, shop, ending) covers the screen; the fairy dims its halo then.</summary>
     public static bool MenuOpen { get; private set; }
 
-    /// <summary>True while a framed card (how-to, shop, ending) hides the world; world text should hold off.</summary>
-    public static bool CardOpen { get; private set; }
+    /// <summary>
+    /// True while a framed card (how-to, shop, ending) or the jinx book hides the world; world text should hold
+    /// off (it draws above the UI so snores can drift over the title screen).
+    /// </summary>
+    public static bool CardOpen { get => cardOpen || bookOpen; private set => cardOpen = value; }
+    static bool cardOpen;
+    static bool bookOpen;   // the jinx book is its own layer, over the title or a night card
 
     /// <summary>The jinx book's tabs (set by GameManager). The JINX BOOK buttons only appear when it has pages.</summary>
     public CodexPage[] CodexPages { get; set; }
@@ -846,6 +851,8 @@ public class GameUI : MonoBehaviour
         dim.raycastTarget = true; // block the menu underneath
         Stretch(dim.rectTransform);
         codexLayer = dim.gameObject;
+        bookOpen = true;
+        FloatingText.ClearAll(); // a snore already drifting up would cross the book
         var p = dim.rectTransform;
         if (framed)
         {
@@ -881,6 +888,7 @@ public class GameUI : MonoBehaviour
             Sfx.Play("page", 0.5f, 0.8f, 0.05f, Sfx.Bus.UI);
             if (codexLayer) Destroy(codexLayer);
             codexLayer = null;
+            bookOpen = false;
         });
         Place((RectTransform)close.transform, new Vector2(0.5f, 0.5f), new Vector2(0, -440), new Vector2(360, 90));
 
@@ -1069,11 +1077,16 @@ public class GameUI : MonoBehaviour
         panel = null;
         if (codexLayer) Destroy(codexLayer);
         codexLayer = null;
+        bookOpen = false;
         MenuOpen = CardOpen = false;
         hudGroup.SetActive(true);
     }
 
-    void OnDestroy() => MenuOpen = CardOpen = false;
+    void OnDestroy()
+    {
+        MenuOpen = CardOpen = false;
+        bookOpen = false;
+    }
 
     /// <summary>Children of a freshly opened panel drop in one after another.</summary>
     static void StaggerIn(RectTransform panelRoot, float duration = 0.4f, float step = 0.04f)

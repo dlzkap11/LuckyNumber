@@ -4,6 +4,13 @@ using UnityEngine;
 /// <summary>Short feedback text that pops in, drifts up and fades.</summary>
 public class FloatingText : MonoBehaviour
 {
+    /// <summary>Removes every floating text still on screen (e.g. when a full-screen layer opens over the world).</summary>
+    public static void ClearAll()
+    {
+        foreach (var text in FindObjectsByType<FloatingText>())
+            Destroy(text.gameObject);
+    }
+
     public static void Spawn(Vector3 pos, string text, Color color, float height = 0.45f)
     {
         var go = new GameObject("FloatingText");
