@@ -12,6 +12,12 @@ public class Upgrade
     public bool owned;       // permanent upgrades: bought once for the whole run
     public bool consumable;  // offered again once its effect is over (GameManager.IsActive)
     public Sprite icon;      // overrides UiArt.UpgradeIcon(id) when set
+
+    // Leveled upgrades (maxLevel > 0) can be bought again until maxed; each level costs costStep more.
+    public int level, maxLevel, costStep;
+    public bool Leveled => maxLevel > 0;
+    /// <summary>What the next purchase costs.</summary>
+    public int Price => cost + level * costStep;
 }
 
 /// <summary>One day of the week: how much harder it is than Monday.</summary>
@@ -91,6 +97,9 @@ public class GameManager : MonoBehaviour
         new Upgrade { id = "wings", name = "Swift Wings", description = "Gaze takes +0.5s to arrive", cost = 35 },
         new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline today", cost = 25, consumable = true },
         new Upgrade { id = "charm", name = "Clover Charm", description = "Auto-blocks 1 jinx per time slot", cost = 60 },
+        // Fever Time: leveled, one level per visit until maxed (descriptions filled in by RefreshFeverText).
+        new Upgrade { id = "hourglass", name = "Fever Hourglass", cost = 30, costStep = 15, maxLevel = 3 },
+        new Upgrade { id = "goldstar", name = "Star Magnet", cost = 25, costStep = 15, maxLevel = 3 },
         // Consumables: hidden from the shop while their effect is still running.
         new Upgrade { id = "coffee", name = "Morning Coffee", description = "Gaze 15% slower for the rest of today", cost = 15, consumable = true },
         new Upgrade { id = "sparecharm", name = "Spare Charm", description = "Auto-blocks 1 more jinx, kept until used", cost = 20, consumable = true },
@@ -103,6 +112,18 @@ public class GameManager : MonoBehaviour
     public float coffeeSlowdown = 0.15f;
     [Tooltip("Lucky Ticket: luck points added to that night's draw.")]
     public float ticketLuck = 5f;
+
+    [Header("Fever Time")]
+    [Tooltip("Base length of Fever Time in seconds. The slot clock, jinx spawns and every gaze stop meanwhile.")]
+    public float feverDuration = 10f;
+    [Tooltip("Fever Hourglass: seconds added per level.")]
+    public float feverTimeStep = 3f;
+    [Tooltip("Chance that a sparkle spawns as a golden Fever Star instead (per sparkle).")]
+    [Range(0f, 0.2f)] public float feverStarChance = 0.012f;
+    [Tooltip("Star Magnet: Fever Star chance multiplier added per level (0.5 = x1.5, x2, x2.5).")]
+    public float feverChanceStep = 0.5f;
+    [Tooltip("No new Fever Star for this long after a fever ends.")]
+    public float feverCooldown = 8f;
 
     // Six spawn cells to the right of the protagonist; each leaves room for drag handles and drop zones.
     static readonly Vector3[] Anchors =
@@ -153,6 +174,25 @@ public class GameManager : MonoBehaviour
     float WeekLuck => (weekGood + 2f) / (weekTotal + 4f) * 100f;
 
     bool Owns(string id) => Upgrades.Exists(u => u.id == id && u.owned);
+    int Level(string id) => Upgrades.Find(u => u.id == id)?.level ?? 0;
+
+    // ---------- Fever Time ----------
+
+    float feverLeft, feverTotal, feverRest;
+    int feverClover;
+
+    /// <summary>Fever Time is running: the slot clock, jinx spawns and gazes are stopped, sparkles pour out.</summary>
+    public bool InFever => feverLeft > 0f;
+
+    /// <summary>True while game time is stopped for Fever Time (jinx timers check this).</summary>
+    public static bool TimeStopped => I && I.InFever;
+
+    public float FeverDuration => feverDuration + feverTimeStep * Level("hourglass");
+    float FeverMultiplier(int level) => 1f + feverChanceStep * level;
+    public float FeverStarChance => feverStarChance * FeverMultiplier(Level("goldstar"));
+
+    /// <summary>Whether a sparkle may spawn as a Fever Star right now.</summary>
+    public bool CanSpawnFeverStar => clockRunning && !InFever && feverRest <= 0f && !GameUI.MenuOpen;
 
     /// <summary>Whether a consumable's effect is still running (so the shop does not offer it again yet).</summary>
     public bool IsActive(Upgrade item)
@@ -218,7 +258,10 @@ public class GameManager : MonoBehaviour
             {
                 if (j.name == "Jinx_Coffee") Upgrades.Find(u => u.id == "coffee").icon = j.sprite;
                 if (j.name == "Jinx_Vending_777") Upgrades.Find(u => u.id == "ticket").icon = j.sprite;
+                if (j.name == "Jinx_Clock_711") Upgrades.Find(u => u.id == "hourglass").icon = j.sprite;
             }
+        if (effectArt && effectArt.sparkle) Upgrades.Find(u => u.id == "goldstar").icon = effectArt.sparkle;
+        RefreshFeverText();
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
         StageTitle();
@@ -309,6 +352,16 @@ public class GameManager : MonoBehaviour
 
     void Update()
     {
+        if (InFever)
+        {
+            // Game time is stopped: only the fever's own timer runs.
+            feverLeft -= Time.deltaTime;
+            ui.SetFever(Mathf.Max(0f, feverLeft), feverTotal);
+            if (feverLeft <= 0f) EndFever();
+            return;
+        }
+        if (feverRest > 0f) feverRest -= Time.deltaTime;
+
         if (!clockRunning) return;
         clockLeft -= Time.deltaTime;
         ui.SetSlot(clockSlot, clockIcon, clockPlace, clockLeft);
@@ -329,12 +382,13 @@ public class GameManager : MonoBehaviour
     {
         ApplyBackground(slot);
         charmAvailable = Owns("charm");
+        feverRest = 0f;
         sparkles.enabled = true;
 
         if (slot.IsScripted) yield return RunStations(slot);
         else yield return RunFree(slot);
 
-        yield return new WaitUntil(() => active.Count == 0);
+        yield return new WaitUntil(() => active.Count == 0 && !InFever);
         clockRunning = false;
         sparkles.enabled = false;
         sparkles.Clear();
@@ -353,7 +407,7 @@ public class GameManager : MonoBehaviour
         int spawned = 0;
         while (clockLeft > 0f)
         {
-            spawnTimer -= Time.deltaTime;
+            if (!InFever) spawnTimer -= Time.deltaTime;
             if (spawnTimer <= 0f)
             {
                 bool ok = active.Count < MaxOnScreen(slot) && SpawnFree(slot, spawned);
@@ -445,7 +499,7 @@ public class GameManager : MonoBehaviour
             // (a room with nothing to show today must not hold the day up forever).
             while (planned - clockLeft < deadlines[i] || (spawned == 0 && entries.Length > 0))
             {
-                spawnTimer -= Time.deltaTime;
+                if (!InFever) spawnTimer -= Time.deltaTime;
                 if (spawnTimer <= 0f)
                 {
                     bool ok = active.Count < MaxOnScreen(slot) && SpawnStation(entries, origin, spawned);
@@ -662,15 +716,60 @@ public class GameManager : MonoBehaviour
     public void CollectSparkle(Vector3 pos)
     {
         Clover += cloverPerSparkle;
+        if (InFever) feverClover += cloverPerSparkle;
         FloatingText.Spawn(pos, $"+{cloverPerSparkle}", new Color(0.2f, 0.6f, 0.2f), 0.32f);
         RefreshHud();
     }
 
+    /// <summary>A Fever Star was caught: stop game time and let the sparkles pour out.</summary>
+    public void StartFever(Vector3 at)
+    {
+        if (InFever || !clockRunning) return;
+        feverTotal = feverLeft = FeverDuration;
+        feverClover = 0;
+
+        var gold = new Color(1f, 0.8f, 0.25f);
+        Juice.Ring(at, new Color(1f, 0.85f, 0.3f, 0.9f), 6f);
+        Juice.Burst(at, gold, 24, 3f, 0.3f);
+        Juice.Big();
+        Sfx.Play("jackpot", 0.7f, 1f, 0f);
+        Sfx.MusicPitch(1.12f);
+        ui.ShowFever();
+        ui.ShowMessage("FEVER TIME!  Time stops - grab every sparkle!", 2f);
+        hero.React(Protagonist.Happy, false);
+        fairy.React(FairyMood.Happy);
+    }
+
+    void EndFever()
+    {
+        feverLeft = 0f;
+        feverRest = feverCooldown;
+        ui.HideFever();
+        Sfx.MusicPitch(1f);
+        Sfx.Play("lucky", 0.6f, 1.2f, 0f);
+        ui.ShowMessage(feverClover > 0 ? $"Fever over!  +{feverClover} clover" : "Fever over!", 1.6f);
+    }
+
+    /// <summary>The leveled Fever items describe what their next level does.</summary>
+    void RefreshFeverText()
+    {
+        var hourglass = Upgrades.Find(u => u.id == "hourglass");
+        hourglass.description = $"Fever Time {FeverDuration:0}s -> {FeverDuration + feverTimeStep:0}s";
+        var star = Upgrades.Find(u => u.id == "goldstar");
+        star.description = $"Fever Stars x{FeverMultiplier(star.level):0.#} -> x{FeverMultiplier(star.level + 1):0.#} as often";
+    }
+
     public bool TryBuy(Upgrade upgrade)
     {
-        if (upgrade.owned || IsActive(upgrade) || Clover < upgrade.cost) return false;
-        Clover -= upgrade.cost;
-        if (!upgrade.consumable) upgrade.owned = true;
+        if (upgrade.owned || IsActive(upgrade) || Clover < upgrade.Price) return false;
+        Clover -= upgrade.Price;
+        if (upgrade.Leveled)
+        {
+            upgrade.level++;
+            upgrade.owned = upgrade.level >= upgrade.maxLevel;
+            RefreshFeverText();
+        }
+        else if (!upgrade.consumable) upgrade.owned = true;
         else switch (upgrade.id)
         {
             case "coffee": coffeeDay = day; break;

@@ -138,6 +138,12 @@ public class Sfx : MonoBehaviour
         if (clip) I.music.Play();
     }
 
+    /// <summary>Speeds the music up (Fever Time) or back to normal with 1.</summary>
+    public static void MusicPitch(float pitch)
+    {
+        if (I) I.music.pitch = I.musicOld.pitch = pitch;
+    }
+
     /// <summary>Lower the music for a moment so a big sound cuts through.</summary>
     public static void Duck(float seconds)
     {
