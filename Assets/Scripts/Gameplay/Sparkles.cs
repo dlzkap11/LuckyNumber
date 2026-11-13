@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -22,6 +23,8 @@ public class SparkleSpawner : MonoBehaviour
 
     float timer;
     Sparkle star;   // the Fever Star on screen, if any (one at a time)
+    /// <summary>Reused by <see cref="ClearCovered"/>, which may run every frame while a jinx moves.</summary>
+    readonly List<Collider2D> overlaps = new List<Collider2D>();
 
     void OnEnable() => timer = 1f;
 
@@ -98,9 +101,6 @@ public class SparkleSpawner : MonoBehaviour
             }
         }
     }
-
-    /// <summary>Reused by <see cref="ClearCovered"/>, which may run every frame while a jinx moves.</summary>
-    readonly System.Collections.Generic.List<Collider2D> overlaps = new System.Collections.Generic.List<Collider2D>();
 }
 
 public class Sparkle : MonoBehaviour, IPointerDownHandler
@@ -192,19 +192,28 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
     /// <summary>Shrinks away uncollected (e.g. a Fever Star when the slot's time runs out).</summary>
     public void Dismiss()
     {
-        if (collected) return;
+        if (TakeOffBoard()) ShrinkAway(0.3f);
+    }
+
+    /// <summary>
+    /// Ends the sparkle's life on the board: no more clicks (its collider is off at once) and no fade of its own.
+    /// False when it was already taken.
+    /// </summary>
+    bool TakeOffBoard()
+    {
+        if (collected) return false;
         collected = true;
         GetComponent<Collider2D>().enabled = false;
         life.Kill();
-        transform.DOScale(0f, 0.3f).SetEase(Ease.InBack).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
+        return true;
     }
+
+    void ShrinkAway(float seconds) =>
+        transform.DOScale(0f, seconds).SetEase(Ease.InBack).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
 
     public void OnPointerDown(PointerEventData e)
     {
-        if (collected) return;
-        collected = true;
-        GetComponent<Collider2D>().enabled = false;
-        life.Kill();
+        if (!TakeOffBoard()) return;
         var gm = GameManager.I;
 
         if (golden)
@@ -212,7 +221,7 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
             // The star bursts and Fever Time begins.
             foreach (Transform child in transform) child.DOKill();
             gm.StartFever(transform.position);
-            transform.DOScale(0f, 0.2f).SetEase(Ease.InBack).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
+            ShrinkAway(0.2f);
             return;
         }
 

@@ -61,4 +61,15 @@ public class CodexPage
 {
     public string title;
     public List<JinxData> entries = new List<JinxData>();
+
+    /// <summary>Every jinx in <paramref name="pages"/>, once each (the magpie is in two rooms' worth of pages).</summary>
+    public static List<JinxData> AllEntries(IEnumerable<CodexPage> pages)
+    {
+        var all = new List<JinxData>();
+        if (pages == null) return all;
+        foreach (var page in pages)
+            foreach (var jinx in page.entries)
+                if (!all.Contains(jinx)) all.Add(jinx);
+        return all;
+    }
 }

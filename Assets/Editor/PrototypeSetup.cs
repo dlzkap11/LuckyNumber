@@ -52,17 +52,7 @@ public static class PrototypeSetup
         EnsureFolder(SlotDir);
         EnsureFolder("Assets/Scenes");
 
-        var morning = BuildMorning();
-        var commute = BuildCommute();
-
-        var daytime = BuildDaytime();
-
-        var slots = new[]
-        {
-            morning,
-            commute,
-            daytime,
-        };
+        var slots = new[] { BuildMorning(), BuildCommute(), BuildDaytime() };
 
         var savedSlots = CommitAssets();
         for (int i = 0; i < slots.Length; i++) slots[i] = savedSlots[slots[i]];
@@ -522,16 +512,9 @@ public static class PrototypeSetup
 
     static Vector2 V(float x, float y) => new Vector2(x, y);
 
-    static PropBox Prop(string label, float x, float y, float w, float h, Color color) =>
-        new PropBox { label = label, position = new Vector2(x, y), size = new Vector2(w, h), color = color };
-
     /// <summary>A prop with slot art; falls back to the placeholder box if the art is missing.</summary>
-    static PropBox Prop(string label, float x, float y, float w, float h, Color color, string artName)
-    {
-        var prop = Prop(label, x, y, w, h, color);
-        prop.sprite = SlotArt(artName);
-        return prop;
-    }
+    static PropBox Prop(string label, float x, float y, float w, float h, Color color, string artName) =>
+        new PropBox { label = label, position = new Vector2(x, y), size = new Vector2(w, h), color = color, sprite = SlotArt(artName) };
 
     /// <summary>A sprite from the current slot's art folder (see <see cref="artFolder"/>).</summary>
     static Sprite SlotArt(string name) => LoadSprite(ArtRoot + artFolder + "/" + name + ".aseprite");
@@ -559,10 +542,6 @@ public static class PrototypeSetup
         pending.Add((j, $"{JinxDir}/Jinx_{file}.asset"));
         return j;
     }
-
-    static TimeSlotData Slot(string file, string name, string place, Color background, float interval,
-        int concurrent, string monologue, params JinxData[] jinxes)
-        => Slot(file, name, place, background, interval, concurrent, monologue, null, jinxes);
 
     static TimeSlotData Slot(string file, string name, string place, Color background, float interval,
         int concurrent, string monologue, Station[] stations, JinxData[] jinxes)
@@ -704,12 +683,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the protagonist's sprite set (Tools/Aseprite/protagonist.lua).</summary>
     static ProtagonistArt BuildHeroArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<ProtagonistArt>(HeroArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<ProtagonistArt>();
-            AssetDatabase.CreateAsset(art, HeroArtAssetPath);
-        }
+        var art = LoadOrCreate<ProtagonistArt>(HeroArtAssetPath);
 
         Sprite Hero(string name) => LoadSprite(HeroArtDir + "Hero_" + name + ".aseprite");
         art.body = Hero("Base");
@@ -738,12 +712,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the fairy cursor's sprite set (Tools/Aseprite/fairy.lua).</summary>
     static FairyArt BuildFairyArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<FairyArt>(FairyArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<FairyArt>();
-            AssetDatabase.CreateAsset(art, FairyArtAssetPath);
-        }
+        var art = LoadOrCreate<FairyArt>(FairyArtAssetPath);
 
         Sprite Fairy(string name) => LoadSprite(FairyArtDir + "Fairy_" + name + ".aseprite");
         art.wingsUp = Fairy("Up");
@@ -773,12 +742,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the interaction sprites (Tools/Aseprite/interaction.lua).</summary>
     static InteractionArt BuildInteractionArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<InteractionArt>(InteractionArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<InteractionArt>();
-            AssetDatabase.CreateAsset(art, InteractionArtAssetPath);
-        }
+        var art = LoadOrCreate<InteractionArt>(InteractionArtAssetPath);
 
         Sprite Load(string name) => LoadSprite(InteractionArtDir + name + ".aseprite");
         art.cover = Load("Ui_Cover");
@@ -797,12 +761,7 @@ public static class PrototypeSetup
     /// <summary>Creates or updates the effect sprites (Tools/Aseprite/effects.lua).</summary>
     static EffectArt BuildEffectArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<EffectArt>(EffectArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<EffectArt>();
-            AssetDatabase.CreateAsset(art, EffectArtAssetPath);
-        }
+        var art = LoadOrCreate<EffectArt>(EffectArtAssetPath);
 
         Sprite Load(string name) => LoadSprite(EffectArtDir + name + ".aseprite");
         art.sparkle = Load("Fx_Sparkle");
@@ -819,12 +778,7 @@ public static class PrototypeSetup
     /// </summary>
     public static UiArt BuildUiArt()
     {
-        var art = AssetDatabase.LoadAssetAtPath<UiArt>(UiArtAssetPath);
-        if (!art)
-        {
-            art = ScriptableObject.CreateInstance<UiArt>();
-            AssetDatabase.CreateAsset(art, UiArtAssetPath);
-        }
+        var art = LoadOrCreate<UiArt>(UiArtAssetPath);
 
         // Raster glyphs at their native size: crisp font pixels instead of anti-aliased blur.
         if (AssetImporter.GetAtPath(UiFontPath) is TrueTypeFontImporter fontImporter
@@ -863,6 +817,16 @@ public static class PrototypeSetup
         EditorUtility.SetDirty(art);
         AssetDatabase.SaveAssets();
         return art;
+    }
+
+    /// <summary>The asset at <paramref name="path"/>, created empty the first time.</summary>
+    static T LoadOrCreate<T>(string path) where T : ScriptableObject
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+        if (asset) return asset;
+        asset = ScriptableObject.CreateInstance<T>();
+        AssetDatabase.CreateAsset(asset, path);
+        return asset;
     }
 
     /// <summary>First sprite generated from an asset (the Aseprite importer names it after the frame).</summary>

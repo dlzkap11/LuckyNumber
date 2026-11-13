@@ -63,20 +63,20 @@ public class UiArt : ScriptableObject
         }
     }
 
-    /// <summary>Icon for a Fairy's Rest upgrade id; null when there is none.</summary>
+    /// <summary>Icon for a Fairy's Rest item (an <see cref="UpgradeId"/>); null when there is none.</summary>
     public Sprite UpgradeIcon(string id)
     {
         switch (id)
         {
-            case "bighand": return upBigHand;
-            case "wings": return upWings;
-            case "eye": return upEye;
-            case "charm": return upCharm;
-            case "sparecharm": return upCharm;   // the same charm, one more use
-            case "pouch": return upPouch;
-            case "streak": return upStreak;
-            case "horseshoe": return upHorseshoe;
-            case "palm": return upPalm;
+            case UpgradeId.BigHand: return upBigHand;
+            case UpgradeId.Wings: return upWings;
+            case UpgradeId.Eye: return upEye;
+            case UpgradeId.Charm: return upCharm;
+            case UpgradeId.SpareCharm: return upCharm;   // the same charm, one more use
+            case UpgradeId.Pouch: return upPouch;
+            case UpgradeId.Streak: return upStreak;
+            case UpgradeId.Horseshoe: return upHorseshoe;
+            case UpgradeId.Palm: return upPalm;
             default: return null;
         }
     }

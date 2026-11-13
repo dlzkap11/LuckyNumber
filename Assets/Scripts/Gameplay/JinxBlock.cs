@@ -126,7 +126,8 @@ public abstract partial class JinxBlock : MonoBehaviour
         hint.SetText($"<color=#{ColorUtility.ToHtmlStringRGB(VerbColor(Data.interaction))}>{verb}</color>{rest}");
     }
 
-    static Color VerbColor(InteractionType type)
+    /// <summary>The colour of an interaction's verb, on the hints and on the rules card.</summary>
+    public static Color VerbColor(InteractionType type)
     {
         switch (type)
         {
