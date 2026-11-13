@@ -15,8 +15,8 @@ public class GameUI : MonoBehaviour
     static readonly Color Mint = new Color(0.8f, 1f, 0.6f);
     static readonly Color Danger = new Color(0.85f, 0.25f, 0.2f);
     static readonly Color ListInk = new Color(0.9f, 0.9f, 0.95f);   // the night card's summary line
-    const int NewPerRow = 8;         // night card: new jinx book entries per row
-    const int NewMaxCards = 16;      // night card: two rows; more than this shows "+N more"
+    const int NewPerRow = 7;         // night card: new jinx book entries per row (230 px each: the longest names fit on one line)
+    const int NewMaxCards = 14;      // night card: two rows; more than this shows "+N more"
     static readonly Color ChipColor = new Color(1f, 0.97f, 0.88f);
     static readonly Color ButtonColor = new Color(0.85f, 0.95f, 0.7f);
     static readonly Color Dim = new Color(0.07f, 0.06f, 0.1f, 0.72f);
@@ -627,14 +627,16 @@ public class GameUI : MonoBehaviour
         int newCount = fresh != null ? fresh.Count : 0;
         var newHeading = MakeText(p, newCount > 0 ? $"NEW IN THE JINX BOOK  {newCount}" : "Nothing new for the jinx book today.",
             39, TextAnchor.MiddleCenter, newCount > 0 ? Gold : new Color(1f, 1f, 1f, 0.6f));
-        float newTop = 95 + lowerShift, newBottom = -340f;
-        const float HeadingH = 55f;
+        // Bottom kept clear of the stats and the summary line; the buttons sit higher than they used to, so the
+        // card has as much room under them as above the ticket.
+        float newTop = 110 + lowerShift, newBottom = -305f;
+        const float HeadingH = 50f;
         Place(newHeading.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, (newTop + newBottom) / 2f), new Vector2(1600, 50));
 
         var newCards = new List<RectTransform>();   // shown one by one in Reveal
         if (newCount > 0)
         {
-            // Up to two rows of eight; past that the last card says how many more are in the book.
+            // Up to two rows of seven; past that the last card says how many more are in the book.
             int shown = Mathf.Min(newCount, NewMaxCards);
             bool overflow = newCount > NewMaxCards;
             if (overflow) shown = NewMaxCards - 1;
@@ -643,8 +645,8 @@ public class GameUI : MonoBehaviour
             int perRow = Mathf.CeilToInt(cells / (float)rows);
             float cellW = Mathf.Min(230f, 1700f / perRow);
             float cellH = (newTop - HeadingH - newBottom) / rows;
-            float icon = Mathf.Min(130f, cellH - 66f, cellW - 40f);
-            cellH = Mathf.Min(cellH, icon + 84f);   // no taller than a tile needs
+            float icon = Mathf.Min(130f, cellH - 50f, cellW - 40f);
+            cellH = Mathf.Min(cellH, icon + 60f);   // no taller than a tile needs
 
             // The heading and the tiles as one block, centred in the space between the stats and the buttons.
             float blockTop = (newTop + newBottom) / 2f + (HeadingH + rows * cellH) / 2f;
@@ -667,7 +669,7 @@ public class GameUI : MonoBehaviour
                          $"<color=#FF8C80>{jinxMet} jinx{(jinxMet == 1 ? "" : "es")}</color>";
         if (!string.IsNullOrEmpty(bookLine)) summary += $"   -   {bookLine}";
         var summaryText = MakeText(p, summary, 26, TextAnchor.MiddleCenter, ListInk);
-        Place(summaryText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -372), new Vector2(1600, 40));
+        Place(summaryText.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, -338), new Vector2(1600, 40));
         newHeading.color = new Color(newHeading.color.r, newHeading.color.g, newHeading.color.b, 0f);
         summaryText.color = new Color(summaryText.color.r, summaryText.color.g, summaryText.color.b, 0f);
 
@@ -680,14 +682,14 @@ public class GameUI : MonoBehaviour
             onButton();
         });
         float buttonX = HasCodex ? 230f : 0f;
-        Place((RectTransform)restart.transform, new Vector2(0.5f, 0.5f), new Vector2(buttonX, -450), new Vector2(420, 90));
+        Place((RectTransform)restart.transform, new Vector2(0.5f, 0.5f), new Vector2(buttonX, -412), new Vector2(420, 90));
         restart.gameObject.SetActive(false);
         Button book = null;
         if (HasCodex)
         {
             book = MakeButton(p, "JINX BOOK", ShowCodex);
             book.image.color = SecondaryButton;
-            Place((RectTransform)book.transform, new Vector2(0.5f, 0.5f), new Vector2(-buttonX, -450), new Vector2(420, 90));
+            Place((RectTransform)book.transform, new Vector2(0.5f, 0.5f), new Vector2(-buttonX, -412), new Vector2(420, 90));
             book.gameObject.SetActive(false);
         }
 
@@ -938,11 +940,11 @@ public class GameUI : MonoBehaviour
         return tile;
     }
 
-    /// <summary>A tile's name under its picture: up to two lines, shrinking only if a long name needs it.</summary>
+    /// <summary>A tile's name under its picture: one line, shrinking only if a long name would wrap.</summary>
     static void CardName(RectTransform tile, string name, Color color, Vector2 cell, float icon)
     {
         var label = MakeText(tile, name, 26, TextAnchor.UpperCenter, color);
-        Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cell.y / 2f - icon - 12f - 30f), new Vector2(cell.x - 10f, 60f));
+        Place(label.rectTransform, new Vector2(0.5f, 0.5f), new Vector2(0, cell.y / 2f - 4f - icon - 8f - 18f), new Vector2(cell.x - 10f, 36f));
         label.resizeTextForBestFit = true;
         label.resizeTextMaxSize = label.fontSize;
         label.resizeTextMinSize = Placeholder.PixelFont ? Placeholder.FontPixel : 14;
