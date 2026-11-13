@@ -101,12 +101,21 @@ local function matRoll()
 end
 
 local function finger()
+  -- A pointing hand like a hand cursor: the index finger stands up on the LEFT of the fist, the other
+  -- three fingers fold over as knuckle bumps along the top right, the thumb tucks in on the left.
+  -- (A lone finger up from the middle of the fist reads as a rude gesture.)
   local c = canvas(16, 20)
-  c:capsule(8, 2, 8, 10, 2, K.skin)                                        -- index finger pointing up
-  c:ell(8, 13, 6, 5, K.skin)                                               -- fist
+  c:capsule(5, 2, 5, 10, 1.9, K.skin)                                      -- index finger, left of centre
+  c:ell(9, 14, 5.2, 4.2, K.skin)                                           -- palm / fist
+  for _, k in ipairs({ { 8.4, 9.6 }, { 10.9, 9.6 }, { 13.2, 10.6 } }) do    -- folded fingers' knuckles
+    c:ell(k[1], k[2], 1.5, 1.7, K.skin)
+  end
+  c:ell(3.1, 13.8, 1.5, 1.9, K.skin)                                       -- short thumb tucked on the left
   c:shape(function(x, y) return c:opaque(x, y) and (not c:opaque(x + 1, y) or not c:opaque(x, y + 1)) end, K.skin_d)
-  c:hl(4, 7, 12, K.skin_d); c:hl(4, 7, 15, K.skin_d)                       -- curled fingers
-  c:rect(6, 18, 5, 2, P.w)                                                 -- a bit of white cuff
+  c:vl(9, 8, 11, K.skin_d); c:vl(12, 9, 11, K.skin_d)                      -- gaps between the knuckles
+  c:hl(7, 13, 12, K.skin_d)                                                -- folded fingertips' line
+  c:px(4, 13, K.skin_d)                                                    -- where the thumb joins
+  c:rect(6, 18, 6, 2, P.w)                                                 -- a bit of white cuff
   c:selout()
   return c
 end
