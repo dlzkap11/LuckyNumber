@@ -4,11 +4,14 @@ using DG.Tweening;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>An item at the Fairy's Rest: a permanent upgrade, or a consumable that can be bought again.</summary>
 public class Upgrade
 {
     public string id, name, description;
     public int cost;
-    public bool owned;
+    public bool owned;       // permanent upgrades: bought once for the whole run
+    public bool consumable;  // offered again once its effect is over (GameManager.IsActive)
+    public Sprite icon;      // overrides UiArt.UpgradeIcon(id) when set
 }
 
 /// <summary>One day of the week: how much harder it is than Monday.</summary>
@@ -88,7 +91,18 @@ public class GameManager : MonoBehaviour
         new Upgrade { id = "wings", name = "Swift Wings", description = "Gaze takes +0.5s to arrive", cost = 35 },
         new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline", cost = 45 },
         new Upgrade { id = "charm", name = "Clover Charm", description = "Auto-blocks 1 jinx per time slot", cost = 60 },
+        // Consumables: hidden from the shop while their effect is still running.
+        new Upgrade { id = "coffee", name = "Morning Coffee", description = "Gaze 15% slower for the rest of today", cost = 15, consumable = true },
+        new Upgrade { id = "sparecharm", name = "Spare Charm", description = "Auto-blocks 1 more jinx, kept until used", cost = 20, consumable = true },
+        new Upgrade { id = "ticket", name = "Lucky Ticket", description = "+5% luck in tonight's draw", cost = 40, consumable = true },
     };
+
+    [Tooltip("How many items the Fairy's Rest offers at a time, picked at random from what is still for sale.")]
+    public int shopOffers = 3;
+    [Tooltip("Morning Coffee: extra share of each jinx's time limit for the rest of the day.")]
+    public float coffeeSlowdown = 0.15f;
+    [Tooltip("Lucky Ticket: luck points added to that night's draw.")]
+    public float ticketLuck = 5f;
 
     // Six spawn cells to the right of the protagonist; each leaves room for drag handles and drop zones.
     static readonly Vector3[] Anchors =
@@ -119,6 +133,9 @@ public class GameManager : MonoBehaviour
     int day;                                       // index into days
     bool charmAvailable;
     bool shopOpen;
+    int coffeeDay = -1;   // day the Morning Coffee was bought: slower gaze for the rest of that day
+    int ticketDay = -1;   // day the Lucky Ticket was bought: luck bonus in that night's draw
+    int spareCharms;      // Spare Charm auto-blocks not used yet
 
     DayRule Today => days != null && days.Length > 0 ? days[Mathf.Clamp(day, 0, days.Length - 1)] : new DayRule { name = "", shortName = "" };
     bool LastDay => days == null || day >= days.Length - 1;
@@ -135,6 +152,34 @@ public class GameManager : MonoBehaviour
     float WeekLuck => (weekGood + 2f) / (weekTotal + 4f) * 100f;
 
     bool Owns(string id) => Upgrades.Exists(u => u.id == id && u.owned);
+
+    /// <summary>Whether a consumable's effect is still running (so the shop does not offer it again yet).</summary>
+    public bool IsActive(Upgrade item)
+    {
+        switch (item.id)
+        {
+            case "coffee": return coffeeDay == day;
+            case "sparecharm": return spareCharms > 0;
+            case "ticket": return ticketDay == day;
+            default: return false;
+        }
+    }
+
+    /// <summary>
+    /// The items one visit to the Fairy's Rest offers: up to <see cref="shopOffers"/>, picked at random from the
+    /// upgrades not owned yet and the consumables whose effect is over.
+    /// </summary>
+    List<Upgrade> PickShopOffers()
+    {
+        var forSale = Upgrades.FindAll(u => u.consumable ? !IsActive(u) : !u.owned);
+        for (int i = forSale.Count - 1; i > 0; i--)
+        {
+            int j = Random.Range(0, i + 1);
+            (forSale[i], forSale[j]) = (forSale[j], forSale[i]);
+        }
+        if (forSale.Count > shopOffers) forSale.RemoveRange(shopOffers, forSale.Count - shopOffers);
+        return forSale;
+    }
 
     void Awake()
     {
@@ -164,6 +209,14 @@ public class GameManager : MonoBehaviour
     {
         Codex.BeginRun();
         ui.CodexPages = BuildCodexPages();
+        // Shop icons for the consumables that have no UI art of their own, borrowed from jinx entries:
+        // the coffee cup, and the triple-seven price display for the Lucky Ticket.
+        foreach (var page in ui.CodexPages)
+            foreach (var j in page.entries)
+            {
+                if (j.name == "Jinx_Coffee") Upgrades.Find(u => u.id == "coffee").icon = j.sprite;
+                if (j.name == "Jinx_Vending_777") Upgrades.Find(u => u.id == "ticket").icon = j.sprite;
+            }
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
         StageTitle();
@@ -246,7 +299,7 @@ public class GameManager : MonoBehaviour
             if (i < slots.Length - 1)
             {
                 shopOpen = true;
-                ui.ShowShop(this, () => shopOpen = false);
+                ui.ShowShop(this, PickShopOffers(), () => shopOpen = false);
                 yield return new WaitUntil(() => !shopOpen);
             }
         }
@@ -487,7 +540,8 @@ public class GameManager : MonoBehaviour
             default: block = go.AddComponent<ClickBlock>(); break;
         }
 
-        float limit = data.timeLimit * Today.gazeScale + (Owns("wings") ? swiftWingsBonus : 0f);
+        float limit = data.timeLimit * Today.gazeScale * (coffeeDay == day ? 1f + coffeeSlowdown : 1f)
+                      + (Owns("wings") ? swiftWingsBonus : 0f);
         block.AnchorIndex = anchor;
         block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), Owns("eye"));
         block.Resolved += OnResolved;
@@ -536,12 +590,15 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            if (!blockedByPlayer && charmAvailable)
+            // The Clover Charm's per-slot block goes first; a Spare Charm is kept for when it is spent.
+            if (!blockedByPlayer && (charmAvailable || spareCharms > 0))
             {
-                charmAvailable = false;
+                bool spare = !charmAvailable;
+                if (spare) spareCharms--;
+                else charmAvailable = false;
                 blockedByPlayer = true;
                 block.MarkBlocked(); // leave with the "blocked" pop, not the red jinxed shake
-                ui.ShowMessage("Clover Charm saved the day!", 1.5f);
+                ui.ShowMessage(spare ? "Spare Charm saved the day!" : "Clover Charm saved the day!", 1.5f);
             }
 
             if (blockedByPlayer)
@@ -592,9 +649,15 @@ public class GameManager : MonoBehaviour
 
     public bool TryBuy(Upgrade upgrade)
     {
-        if (upgrade.owned || Clover < upgrade.cost) return false;
+        if (upgrade.owned || IsActive(upgrade) || Clover < upgrade.cost) return false;
         Clover -= upgrade.cost;
-        upgrade.owned = true;
+        if (!upgrade.consumable) upgrade.owned = true;
+        else switch (upgrade.id)
+        {
+            case "coffee": coffeeDay = day; break;
+            case "sparecharm": spareCharms++; break;
+            case "ticket": ticketDay = day; break;
+        }
         RefreshHud();
         return true;
     }
@@ -614,12 +677,14 @@ public class GameManager : MonoBehaviour
         weekGood += good;
         weekTotal += total;
 
-        float dayLuck = Luck;
+        // A Lucky Ticket bought today adds to tonight's draw (today's grade, and the week's on Friday).
+        float ticket = ticketDay == day ? ticketLuck : 0f;
+        float dayLuck = Mathf.Min(100f, Luck + ticket);
         string dayGrade = GradeFor(dayLuck);
         dayGrades.Add(dayGrade);
 
         bool final = LastDay;
-        float luck = final ? WeekLuck : dayLuck;
+        float luck = final ? Mathf.Min(100f, WeekLuck + ticket) : dayLuck;
         string grade = final ? GradeFor(luck) : dayGrade;
         string numbers, line;
         switch (grade)
@@ -645,9 +710,10 @@ public class GameManager : MonoBehaviour
         var weekGrades = new List<string>();
         for (int i = 0; i < dayGrades.Count; i++)
             weekGrades.Add(days != null && i < days.Length ? $"{days[i].shortName} {dayGrades[i]}" : dayGrades[i]);
+        string ticketNote = ticket > 0f ? $" (+{ticket:0} ticket)" : "";
         string stats = final
-            ? $"{string.Join(" / ", weekGrades)}   Week luck {luck:0}%"
-            : $"{Today.name}   Grade {grade}   Luck {luck:0}%   Blocked {blocked}   Missed {missed}";
+            ? $"{string.Join(" / ", weekGrades)}   Week luck {luck:0}%{ticketNote}"
+            : $"{Today.name}   Grade {grade}   Luck {luck:0}%{ticketNote}   Blocked {blocked}   Missed {missed}";
 
         Sfx.Music(final ? "ending_week" : "ending", "ending");
         string button;
