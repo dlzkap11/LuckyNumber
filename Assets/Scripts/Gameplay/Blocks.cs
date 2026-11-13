@@ -45,6 +45,12 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
     bool holding;
     bool looking;
     float lookLeft;
+
+    /// <summary>
+    /// Steady Palm: a jinx already covered when the gaze arrives counts as blocked at once, without holding
+    /// through the look. Lucky signs are unaffected (covering one is still a mistake).
+    /// </summary>
+    public bool PreCoverBlocks { get; set; }
     SpriteRenderer cover;
     Vector3 coverScale;
 
@@ -92,6 +98,11 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
 
     protected override void OnGazeArrived()
     {
+        if (!looking && holding && PreCoverBlocks && !Data.isLucky)
+        {
+            Resolve(true);
+            return;
+        }
         if (!looking)
         {
             looking = true;

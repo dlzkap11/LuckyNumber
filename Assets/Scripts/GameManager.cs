@@ -98,13 +98,17 @@ public class GameManager : MonoBehaviour
         new Upgrade { id = "wings", name = "Swift Wings", cost = 35 },
         new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline today", cost = 25, consumable = true },
         new Upgrade { id = "charm", name = "Clover Charm", description = "Auto-blocks 1 jinx per time slot", cost = 60 },
-        // Fever Time: leveled, one level per visit until maxed.
+        new Upgrade { id = "palm", name = "Steady Palm", description = "HOLD covered before the gaze = blocked at once", cost = 50 },
+        new Upgrade { id = "streak", name = "Lucky Streak", cost = 45 },
+        // Leveled: one level per visit until maxed.
         new Upgrade { id = "hourglass", name = "Fever Hourglass", cost = 30, costStep = 15, maxLevel = 3 },
         new Upgrade { id = "goldstar", name = "Star Magnet", cost = 25, costStep = 15, maxLevel = 3 },
+        new Upgrade { id = "pouch", name = "Clover Pouch", cost = 45, costStep = 25, maxLevel = 3 },
         // Consumables: hidden from the shop while their effect is still running.
         new Upgrade { id = "coffee", name = "Morning Coffee", cost = 15, consumable = true },
         new Upgrade { id = "sparecharm", name = "Spare Charm", description = "Auto-blocks 1 more jinx, kept until used", cost = 20, consumable = true },
         new Upgrade { id = "ticket", name = "Lucky Ticket", cost = 40, consumable = true },
+        new Upgrade { id = "horseshoe", name = "Horseshoe", description = "Forgives 1 covered lucky sign today", cost = 30, consumable = true },
     };
 
     [Tooltip("How many items the Fairy's Rest offers at a time, picked at random from what is still for sale.")]
@@ -113,6 +117,12 @@ public class GameManager : MonoBehaviour
     public float coffeeSlowdown = 0.15f;
     [Tooltip("Lucky Ticket: luck points added to that night's draw.")]
     public float ticketLuck = 5f;
+    [Tooltip("Clover Pouch: extra clover per sparkle, per level.")]
+    public int pouchClover = 1;
+    [Tooltip("Lucky Streak: jinxes blocked in a row for each bonus.")]
+    public int streakLength = 3;
+    [Tooltip("Lucky Streak: clover paid out for each full streak.")]
+    public int streakClover = 5;
 
     [Header("Fever Time")]
     [Tooltip("Base length of Fever Time in seconds. The slot clock, jinx spawns and every gaze stop meanwhile.")]
@@ -159,6 +169,12 @@ public class GameManager : MonoBehaviour
     int ticketDay = -1;   // day the Lucky Ticket was bought: luck bonus in that night's draw
     int eyeDay = -1;      // day the Lucky Eye was bought: lucky signs outlined for the rest of that day
     int spareCharms;      // Spare Charm auto-blocks not used yet
+    int horseshoeDay = -1;  // day the Horseshoe was bought: forgives one covered lucky sign that day
+    bool horseshoeReady;    // the Horseshoe bought today has not been used yet
+    int streak;           // jinxes blocked in a row today (Lucky Streak)
+
+    /// <summary>Clover a sparkle gives, with the Clover Pouch.</summary>
+    int SparkleClover => cloverPerSparkle + pouchClover * Level("pouch");
 
     DayRule Today => days != null && days.Length > 0 ? days[Mathf.Clamp(day, 0, days.Length - 1)] : new DayRule { name = "", shortName = "" };
     bool LastDay => days == null || day >= days.Length - 1;
@@ -210,6 +226,7 @@ public class GameManager : MonoBehaviour
             case "sparecharm": return spareCharms > 0;
             case "ticket": return ticketDay == day;
             case "eye": return eyeDay == day;
+            case "horseshoe": return horseshoeDay == day;
             default: return false;
         }
     }
@@ -266,8 +283,12 @@ public class GameManager : MonoBehaviour
                 if (j.name == "Jinx_Coffee") Upgrades.Find(u => u.id == "coffee").icon = j.sprite;
                 if (j.name == "Jinx_Vending_777") Upgrades.Find(u => u.id == "ticket").icon = j.sprite;
                 if (j.name == "Jinx_Clock_711") Upgrades.Find(u => u.id == "hourglass").icon = j.sprite;
+                if (j.name == "Jinx_FourLeafClover") Upgrades.Find(u => u.id == "pouch").icon = j.sprite;
+                if (j.name == "Jinx_LuckyCat") Upgrades.Find(u => u.id == "streak").icon = j.sprite;
+                if (j.name == "Jinx_Horseshoe_Up") Upgrades.Find(u => u.id == "horseshoe").icon = j.sprite;
             }
         if (effectArt && effectArt.sparkle) Upgrades.Find(u => u.id == "goldstar").icon = effectArt.sparkle;
+        if (interactionArt && interactionArt.cover) Upgrades.Find(u => u.id == "palm").icon = interactionArt.cover;
         RefreshShopText();
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
@@ -312,7 +333,7 @@ public class GameManager : MonoBehaviour
                 yield return new WaitUntil(() => go);
             }
 
-            good = total = blocked = missed = 0;
+            good = total = blocked = missed = streak = 0;
             encountered.Clear();
             int bookBefore = Codex.NewThisRun.Count;
             RefreshHud();
@@ -713,6 +734,7 @@ public class GameManager : MonoBehaviour
                       + (Owns("wings") ? swiftWingsBonus : 0f);
         block.AnchorIndex = anchor;
         block.Init(data, limit, hero.Eye, hero.Shoulder, Owns("bighand"), eyeDay == day);
+        if (block is HoldBlock hold) hold.PreCoverBlocks = Owns("palm");
         block.Resolved += OnResolved;
 
         active.Add(block);
@@ -746,8 +768,19 @@ public class GameManager : MonoBehaviour
 
         if (block.Data.isLucky)
         {
-            if (blockedByPlayer)
+            if (blockedByPlayer && horseshoeReady && horseshoeDay == day)
             {
+                // The Horseshoe takes the blame: this one is left out of today's luck, and the streak goes on.
+                horseshoeReady = false;
+                total--;
+                FloatingText.Spawn(pos, "Horseshoe! No harm done", new Color(0.55f, 0.55f, 0.7f));
+                ui.ShowMessage("The Horseshoe caught that one!", 1.5f);
+                Sfx.Play("cover", 0.6f, 0.8f);
+                fairy.React(FairyMood.Oops);
+            }
+            else if (blockedByPlayer)
+            {
+                streak = 0;
                 FloatingText.Spawn(pos, "That was LUCKY...", new Color(0.9f, 0.5f, 0.1f));
                 hero.React(Protagonist.Calm, false);
                 Juice.Fail(block.transform.position);
@@ -790,10 +823,12 @@ public class GameManager : MonoBehaviour
                 Juice.Success(block.transform.position);
                 Sfx.Play("block", 0.8f);
                 fairy.React(FairyMood.Happy);
+                CountStreak(block.transform.position);
             }
             else
             {
                 missed++;
+                streak = 0;
                 FloatingText.Spawn(pos, "JINXED!", new Color(0.8f, 0.15f, 0.15f), 0.6f);
                 hero.React(Protagonist.Shocked, true);
                 Juice.Fail(block.transform.position);
@@ -802,6 +837,20 @@ public class GameManager : MonoBehaviour
             }
         }
         RefreshHud();
+    }
+
+    /// <summary>
+    /// A jinx was blocked: one more in today's streak. With Lucky Streak, every <see cref="streakLength"/> in a row
+    /// pays out <see cref="streakClover"/>. A jinx that gets through, or a covered lucky sign, resets it.
+    /// </summary>
+    void CountStreak(Vector3 at)
+    {
+        streak++;
+        if (!Owns("streak") || streakLength <= 0 || streak % streakLength != 0) return;
+        Clover += streakClover;
+        FloatingText.Spawn(at + Vector3.up * 1.6f, $"STREAK x{streak}! +{streakClover}", new Color(0.85f, 0.6f, 0.1f), 0.4f);
+        FlyClovers(at, streakClover);
+        Sfx.Play("lucky", 0.6f, 1.25f, 0f);
     }
 
     /// <summary>World position of the HUD clover counter (flying clovers land here).</summary>
@@ -821,9 +870,10 @@ public class GameManager : MonoBehaviour
 
     public void CollectSparkle(Vector3 pos)
     {
-        Clover += cloverPerSparkle;
-        if (InFever) feverClover += cloverPerSparkle;
-        FloatingText.Spawn(pos, $"+{cloverPerSparkle}", new Color(0.2f, 0.6f, 0.2f), 0.32f);
+        int clover = SparkleClover;
+        Clover += clover;
+        if (InFever) feverClover += clover;
+        FloatingText.Spawn(pos, $"+{clover}", new Color(0.2f, 0.6f, 0.2f), 0.32f);
         ui.SetClover(Clover); // sparkles never change luck: leave the luck meter alone
     }
 
@@ -865,6 +915,8 @@ public class GameManager : MonoBehaviour
         Upgrades.Find(u => u.id == "wings").description = $"Gaze takes +{swiftWingsBonus:0.##}s to arrive";
         Upgrades.Find(u => u.id == "coffee").description = $"Gaze {coffeeSlowdown * 100f:0}% slower for the rest of today";
         Upgrades.Find(u => u.id == "ticket").description = $"+{ticketLuck:0.#}% luck in tonight's draw";
+        Upgrades.Find(u => u.id == "streak").description = $"Every {streakLength} jinxes blocked in a row: +{streakClover} clover";
+        Upgrades.Find(u => u.id == "pouch").description = $"Sparkles give +{SparkleClover} -> +{SparkleClover + pouchClover} clover";
 
         var hourglass = Upgrades.Find(u => u.id == "hourglass");
         hourglass.description = $"Fever Time {FeverDuration:0}s -> {FeverDuration + feverTimeStep:0}s";
@@ -889,6 +941,7 @@ public class GameManager : MonoBehaviour
             case "sparecharm": spareCharms++; break;
             case "ticket": ticketDay = day; break;
             case "eye": eyeDay = day; break;
+            case "horseshoe": horseshoeDay = day; horseshoeReady = true; break;
         }
         RefreshHud();
         return true;
