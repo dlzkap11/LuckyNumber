@@ -356,14 +356,9 @@ public class GameUI : MonoBehaviour
             Place((RectTransform)book.transform, new Vector2(0.5f, 0.5f), new Vector2(TitleColumnX, -352), new Vector2(420, 96));
         }
 
-        var credit = MakeText(p, "Made for the Lucky Number jam", 26, TextAnchor.LowerRight, new Color(1f, 1f, 1f, 0.75f));
-        AddShadow(credit);
-        Place(credit.rectTransform, new Vector2(1, 0), new Vector2(-32, 26), new Vector2(900, 40));
-
         // The music is CC BY 4.0: the licence requires this credit wherever the game is shown (see CREDITS.md).
         // CC BY also asks for a link to the licence, so its address is on the bottom line.
-        // Bottom-left, under the bedroom art: the menu column is on the right. The box stops at 1300 px and
-        // wraps, so it stays clear of the jam credit in the bottom-right corner.
+        // Bottom-left, under the bedroom art: the menu column is on the right. The box stops at 1300 px and wraps.
         var music = MakeText(p,
             "Teddy Bear Waltz, Investigations, Scheming Weasel, Carefree, Daily Beetle\n" +
             "Music by Kevin MacLeod (incompetech.com)\n" +
