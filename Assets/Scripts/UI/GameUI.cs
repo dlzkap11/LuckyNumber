@@ -116,6 +116,7 @@ public class GameUI : MonoBehaviour
         {
             // Time-of-day icon at the chip's left; the text shifts right to make room (see SetSlot).
             slotIcon = MakeImage(slotChip.transform, Color.white);
+            slotIcon.enabled = false; // until SetSlot gives it a sprite: an empty Image draws a white square
             Place(slotIcon.rectTransform, new Vector2(0, 0.5f), new Vector2(24, 0), new Vector2(16 * IconPixel, 16 * IconPixel));
             slotText.rectTransform.anchoredPosition += new Vector2(SlotIconShift, 0);
         }

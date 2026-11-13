@@ -314,13 +314,15 @@ public class GameManager : MonoBehaviour
         ui.SetSlot(clockSlot, clockIcon, clockPlace, clockLeft);
     }
 
-    void StartClock(TimeSlotData slot, string place, float seconds)
+    /// <summary>Sets the HUD slot clock and shows it at once; with <paramref name="running"/> false it waits, full.</summary>
+    void StartClock(TimeSlotData slot, string place, float seconds, bool running = true)
     {
         clockSlot = $"{Today.shortName} {slot.displayName}".Trim();
         clockIcon = slot.displayName; // the HUD icon is picked by the slot alone, without the day in front
         clockPlace = place;
         clockLeft = seconds;
-        clockRunning = true;
+        clockRunning = running;
+        ui.SetSlot(clockSlot, clockIcon, clockPlace, clockLeft);
     }
 
     IEnumerator RunSlot(TimeSlotData slot)
@@ -393,8 +395,11 @@ public class GameManager : MonoBehaviour
         else hero.ResetPose(RoomBuilder.Origin(0) + (Vector3)first.heroSpot);
 
         ui.ShowMessage($"{Today.name} - {slot.displayName}".TrimStart(' ', '-'), 2f);
+        // The HUD is already up: fill the slot chip now (it was blank until the clock started) and start
+        // counting once the slot's title has had a moment on screen.
+        StartClock(slot, first.name, planned, running: false);
         yield return new WaitForSeconds(1.2f);
-        StartClock(slot, first.name, planned);
+        clockRunning = true;
 
         for (int i = 0; i < stations.Length; i++)
         {
