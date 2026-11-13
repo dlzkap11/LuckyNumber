@@ -101,24 +101,17 @@ local function matRoll()
 end
 
 local function finger()
-  -- A pointing hand seen from the BACK (like a hand cursor): the index finger stands on the left with its
-  -- nail showing, the other three fingers fold away so only their knuckles show as bumps along the top,
-  -- and the thumb wraps round on the left. (A lone finger up from the middle reads as a rude gesture.)
+  -- A cute, chunky pointing hand seen from the back: a thick round index finger with a little nail on the
+  -- LEFT of a round fist, a small thumb bump, and one soft crease for the folded fingers. Kept simple.
+  -- (A lone finger up from the middle of the fist reads as a rude gesture, so the finger sits off-centre.)
   local c = canvas(16, 20)
-  local nail, nail_l, shine = C"ffc4c0", C"fff0ec", C"fff4ea"
-  c:capsule(5, 2, 5, 10, 1.9, K.skin)                                      -- index finger, left of centre
-  c:ell(9, 14, 5.2, 4.2, K.skin)                                           -- back of the hand
-  for _, k in ipairs({ { 8.4, 9.6 }, { 10.9, 9.6 }, { 13.2, 10.6 } }) do    -- knuckles of the folded fingers
-    c:ell(k[1], k[2], 1.5, 1.7, K.skin)
-  end
-  c:ell(3.1, 13.8, 1.5, 1.9, K.skin)                                       -- thumb wrapping round on the left
+  c:capsule(5.5, 3, 5.5, 10, 2.4, K.skin)                                  -- thick index finger
+  c:ell(9.5, 13.5, 5.6, 4.6, K.skin)                                       -- round fist
+  c:ell(3.4, 14.2, 1.7, 1.8, K.skin)                                       -- little thumb
   c:shape(function(x, y) return c:opaque(x, y) and (not c:opaque(x + 1, y) or not c:opaque(x, y + 1)) end, K.skin_d)
-  c:vl(9, 8, 9, K.skin_d); c:vl(12, 9, 10, K.skin_d)                       -- dips between the knuckles
-  for _, p in ipairs({ { 7, 9 }, { 10, 9 }, { 12, 11 } }) do c:px(p[1], p[2], shine) end   -- knuckle shine
-  c:rect(4, 2, 2, 2, nail); c:px(4, 2, nail_l)                             -- fingernail
-  c:hl(4, 5, 7, K.skin_d)                                                  -- finger joint wrinkle
-  c:px(4, 13, K.skin_d)                                                    -- where the thumb meets the hand
-  c:rect(6, 18, 6, 2, P.w)                                                 -- a bit of white cuff
+  c:hl(9, 12, 11, K.skin_d)                                                -- one soft crease
+  c:rect(4, 2, 3, 2, C"ffc9c4"); c:px(4, 2, C"fff0ec")                     -- nail
+  c:rect(6, 18, 7, 2, P.w)                                                 -- white cuff
   c:selout()
   return c
 end
