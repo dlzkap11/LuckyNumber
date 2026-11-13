@@ -94,16 +94,17 @@ public class GameManager : MonoBehaviour
     public readonly List<Upgrade> Upgrades = new List<Upgrade>
     {
         new Upgrade { id = "bighand", name = "Big Hand", description = "Click area on jinxes and handles +30%", cost = 20 },
-        new Upgrade { id = "wings", name = "Swift Wings", description = "Gaze takes +0.5s to arrive", cost = 35 },
+        // Descriptions of items whose numbers are tunable below are written by RefreshShopText.
+        new Upgrade { id = "wings", name = "Swift Wings", cost = 35 },
         new Upgrade { id = "eye", name = "Lucky Eye", description = "Lucky signs get a green outline today", cost = 25, consumable = true },
         new Upgrade { id = "charm", name = "Clover Charm", description = "Auto-blocks 1 jinx per time slot", cost = 60 },
-        // Fever Time: leveled, one level per visit until maxed (descriptions filled in by RefreshFeverText).
+        // Fever Time: leveled, one level per visit until maxed.
         new Upgrade { id = "hourglass", name = "Fever Hourglass", cost = 30, costStep = 15, maxLevel = 3 },
         new Upgrade { id = "goldstar", name = "Star Magnet", cost = 25, costStep = 15, maxLevel = 3 },
         // Consumables: hidden from the shop while their effect is still running.
-        new Upgrade { id = "coffee", name = "Morning Coffee", description = "Gaze 15% slower for the rest of today", cost = 15, consumable = true },
+        new Upgrade { id = "coffee", name = "Morning Coffee", cost = 15, consumable = true },
         new Upgrade { id = "sparecharm", name = "Spare Charm", description = "Auto-blocks 1 more jinx, kept until used", cost = 20, consumable = true },
-        new Upgrade { id = "ticket", name = "Lucky Ticket", description = "+5% luck in tonight's draw", cost = 40, consumable = true },
+        new Upgrade { id = "ticket", name = "Lucky Ticket", cost = 40, consumable = true },
     };
 
     [Tooltip("How many items the Fairy's Rest offers at a time, picked at random from what is still for sale.")]
@@ -191,8 +192,14 @@ public class GameManager : MonoBehaviour
     float FeverMultiplier(int level) => 1f + feverChanceStep * level;
     public float FeverStarChance => feverStarChance * FeverMultiplier(Level("goldstar"));
 
+    /// <summary>
+    /// The slot clock is running and has time left. After 0:00 the slot is only waiting for the last jinxes to
+    /// leave, so Fever Time must not start (it would hold the slot open for its whole length).
+    /// </summary>
+    public bool SlotTimeLeft => clockRunning && clockLeft > 0f;
+
     /// <summary>Whether a sparkle may spawn as a Fever Star right now.</summary>
-    public bool CanSpawnFeverStar => clockRunning && !InFever && feverRest <= 0f && !GameUI.MenuOpen;
+    public bool CanSpawnFeverStar => SlotTimeLeft && !InFever && feverRest <= 0f && !GameUI.MenuOpen;
 
     /// <summary>Whether a consumable's effect is still running (so the shop does not offer it again yet).</summary>
     public bool IsActive(Upgrade item)
@@ -261,7 +268,7 @@ public class GameManager : MonoBehaviour
                 if (j.name == "Jinx_Clock_711") Upgrades.Find(u => u.id == "hourglass").icon = j.sprite;
             }
         if (effectArt && effectArt.sparkle) Upgrades.Find(u => u.id == "goldstar").icon = effectArt.sparkle;
-        RefreshFeverText();
+        RefreshShopText();
         RefreshHud();
         if (slots != null && slots.Length > 0) ApplyBackground(slots[0]);
         StageTitle();
@@ -466,8 +473,9 @@ public class GameManager : MonoBehaviour
             if (i > 0)
             {
                 // Walk into the next room; the camera pans along.
-                float time = Mathf.Abs(spot.x - hero.transform.position.x) / WalkSpeed;
+                // The pan takes as long as the walk itself (which covers any height change too).
                 var walk = hero.WalkTo(spot, WalkSpeed);
+                float time = walk.Duration();
                 camRig.DOMoveX(origin.x, time).SetEase(Ease.InOutSine);
                 // Dressed for work halfway through the doorway (in a puff), or back into pajamas.
                 if (station.pajamas != hero.InPajamas)
@@ -654,19 +662,21 @@ public class GameManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>A random spot of the entry's (home or extra) that no jinx on screen overlaps.</summary>
+    /// <summary>
+    /// A random spot of the entry's (home or extra) where neither the new jinx nor its drag handle would overlap a
+    /// jinx on screen or its handle (a handle on top of a body takes the clicks meant for it).
+    /// </summary>
     bool PickSpot(StationJinx entry, Vector3 origin, out Vector3 pos)
     {
         var spots = new List<Vector2> { entry.position };
         if (entry.extraSpots != null) spots.AddRange(entry.extraSpots);
         Shuffle(spots);
 
-        var size = JinxBlock.BodySize;
         foreach (var s in spots)
         {
             var p = origin + (Vector3)s;
-            if (!active.Exists(a => Mathf.Abs(a.transform.position.x - p.x) < size.x &&
-                                    Mathf.Abs(a.transform.position.y - p.y) < size.y))
+            var newHandle = DragBlock.HandleSpot(entry.jinx, p);
+            if (!active.Exists(a => Overlaps(a, p) || (newHandle.HasValue && Overlaps(a, newHandle.Value))))
             {
                 pos = p;
                 return true;
@@ -674,6 +684,15 @@ public class GameManager : MonoBehaviour
         }
         pos = default;
         return false;
+    }
+
+    /// <summary>Whether something at <paramref name="p"/> would sit on <paramref name="jinx"/>'s body or its drag handle.</summary>
+    static bool Overlaps(JinxBlock jinx, Vector3 p)
+    {
+        var size = JinxBlock.BodySize;
+        bool Near(Vector3 q) => Mathf.Abs(q.x - p.x) < size.x && Mathf.Abs(q.y - p.y) < size.y;
+        var handle = jinx.HandlePosition;
+        return Near(jinx.transform.position) || (handle.HasValue && Near(handle.Value));
     }
 
     /// <param name="anchor">Free-mode anchor index to release when resolved, or -1.</param>
@@ -805,13 +824,13 @@ public class GameManager : MonoBehaviour
         Clover += cloverPerSparkle;
         if (InFever) feverClover += cloverPerSparkle;
         FloatingText.Spawn(pos, $"+{cloverPerSparkle}", new Color(0.2f, 0.6f, 0.2f), 0.32f);
-        RefreshHud();
+        ui.SetClover(Clover); // sparkles never change luck: leave the luck meter alone
     }
 
     /// <summary>A Fever Star was caught: stop game time and let the sparkles pour out.</summary>
     public void StartFever(Vector3 at)
     {
-        if (InFever || !clockRunning) return;
+        if (InFever || !SlotTimeLeft) return;
         feverTotal = feverLeft = FeverDuration;
         feverClover = 0;
 
@@ -837,9 +856,16 @@ public class GameManager : MonoBehaviour
         ui.ShowMessage(feverClover > 0 ? $"Fever over!  +{feverClover} clover" : "Fever over!", 1.6f);
     }
 
-    /// <summary>The leveled Fever items describe what their next level does.</summary>
-    void RefreshFeverText()
+    /// <summary>
+    /// Shop descriptions built from the tuning values (so Inspector changes show in the shop), and the leveled
+    /// Fever items describe what their next level does.
+    /// </summary>
+    void RefreshShopText()
     {
+        Upgrades.Find(u => u.id == "wings").description = $"Gaze takes +{swiftWingsBonus:0.##}s to arrive";
+        Upgrades.Find(u => u.id == "coffee").description = $"Gaze {coffeeSlowdown * 100f:0}% slower for the rest of today";
+        Upgrades.Find(u => u.id == "ticket").description = $"+{ticketLuck:0.#}% luck in tonight's draw";
+
         var hourglass = Upgrades.Find(u => u.id == "hourglass");
         hourglass.description = $"Fever Time {FeverDuration:0}s -> {FeverDuration + feverTimeStep:0}s";
         var star = Upgrades.Find(u => u.id == "goldstar");
@@ -854,7 +880,7 @@ public class GameManager : MonoBehaviour
         {
             upgrade.level++;
             upgrade.owned = upgrade.level >= upgrade.maxLevel;
-            RefreshFeverText();
+            RefreshShopText();
         }
         else if (!upgrade.consumable) upgrade.owned = true;
         else switch (upgrade.id)

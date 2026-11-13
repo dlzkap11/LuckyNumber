@@ -134,6 +134,14 @@ public class DragBlock : JinxBlock
     Vector3 dropPoint;
     bool hovering;
 
+    /// <summary>Where a jinx placed at <paramref name="at"/> puts its separate drag handle, or null if it has none.</summary>
+    public static Vector3? HandleSpot(JinxData data, Vector3 at) =>
+        data && data.interaction == InteractionType.Drag && !string.IsNullOrEmpty(data.dragLabel)
+            ? at + Vector3.left * Offset
+            : (Vector3?)null;
+
+    public override Vector3? HandlePosition => handle && handle != transform ? handle.position : (Vector3?)null;
+
     protected override void OnInit()
     {
         bool separateHandle = !string.IsNullOrEmpty(Data.dragLabel);
@@ -141,7 +149,7 @@ public class DragBlock : JinxBlock
         if (separateHandle)
         {
             var go = new GameObject("DragHandle");
-            go.transform.position = transform.position + Vector3.left * Offset;
+            go.transform.position = HandleSpot(Data, transform.position).Value;
             var art = new GameObject("Art").transform;
             art.SetParent(go.transform, false);
             var handleArt = InteractionArt.Current ? InteractionArt.Current.Handle(Data.dragLabel) : null;
@@ -225,6 +233,8 @@ public class DragBlock : JinxBlock
         foreach (var go in extras)
         {
             if (!go) continue;
+            // Not children of the jinx, so Resolve did not switch these off: a shrinking handle must not take clicks.
+            foreach (var c in go.GetComponentsInChildren<Collider2D>()) c.enabled = false;
             go.transform.DOKill();
             go.transform.DOScale(0f, 0.2f).SetEase(Ease.InBack).SetLink(go);
         }

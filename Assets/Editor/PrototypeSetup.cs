@@ -43,6 +43,9 @@ public static class PrototypeSetup
     [MenuItem("LuckyNumber/Rebuild Prototype Data and Scene")]
     public static void Build()
     {
+        // The scene is replaced at the end: let the user save (or cancel) unsaved edits in the open scene first.
+        if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+
         pending.Clear();
         EnsureFolder("Assets/Data");
         EnsureFolder(JinxDir);
@@ -564,7 +567,7 @@ public static class PrototypeSetup
     /// Assets are written only after every field is set (fallDistance, dragLabel, stations ...).
     /// An existing asset is updated in place (same GUID, so .meta files and references stay stable);
     /// a new one is created. Jinxes go first and the time slots are re-pointed at the saved jinx
-    /// assets. Finally any generated asset that wasn't produced this run is deleted.
+    /// assets. Finally any asset in those folders that wasn't produced this run is offered for deletion.
     /// </remarks>
     /// <returns>Each time slot instance mapped to the asset it was saved as.</returns>
     static Dictionary<TimeSlotData, TimeSlotData> CommitAssets()
@@ -607,13 +610,39 @@ public static class PrototypeSetup
             return asset;
         }
 
+        DeleteStaleAssets(keep);
+        pending.Clear();
+        return savedSlots;
+    }
+
+    /// <summary>
+    /// Assets in the jinx and slot folders that this rebuild did not produce (renamed or removed entries, or
+    /// ones made by hand). They are deleted only after the user confirms; batch mode keeps them and warns.
+    /// </summary>
+    static void DeleteStaleAssets(HashSet<string> keep)
+    {
+        var stale = new List<string>();
         foreach (var guid in AssetDatabase.FindAssets("", new[] { JinxDir, SlotDir }))
         {
             var path = AssetDatabase.GUIDToAssetPath(guid);
-            if (!keep.Contains(path) && !AssetDatabase.IsValidFolder(path)) AssetDatabase.DeleteAsset(path);
+            if (!keep.Contains(path) && !AssetDatabase.IsValidFolder(path)) stale.Add(path);
         }
-        pending.Clear();
-        return savedSlots;
+        if (stale.Count == 0) return;
+
+        const int Listed = 10;
+        string list = string.Join("\n", stale.GetRange(0, Mathf.Min(Listed, stale.Count)));
+        if (stale.Count > Listed) list += $"\n... and {stale.Count - Listed} more";
+
+        if (Application.isBatchMode)
+        {
+            Debug.LogWarning($"[PrototypeSetup] Kept {stale.Count} asset(s) this rebuild did not produce:\n{list}");
+            return;
+        }
+        if (!EditorUtility.DisplayDialog("Delete unused data assets?",
+                $"These assets were not produced by this rebuild (renamed, removed or made by hand):\n\n{list}",
+                "Delete", "Keep"))
+            return;
+        foreach (var path in stale) AssetDatabase.DeleteAsset(path);
     }
 
     static void BuildScene(TimeSlotData[] slots)

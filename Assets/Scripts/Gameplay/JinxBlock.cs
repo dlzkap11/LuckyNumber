@@ -14,10 +14,11 @@ public abstract class JinxBlock : MonoBehaviour
     public JinxData Data { get; private set; }
     public int AnchorIndex { get; set; }
 
+    /// <summary>A clickable drag handle apart from the body, if this jinx has one (see <see cref="DragBlock"/>).</summary>
+    public virtual Vector3? HandlePosition => null;
+
     /// <summary>bool = the player blocked it before the protagonist saw it.</summary>
     public event Action<JinxBlock, bool> Resolved;
-    public event Action<JinxBlock> OnSuccess;
-    public event Action<JinxBlock> OnFail;
 
     protected float timeLimit;
     protected float elapsed;
@@ -163,7 +164,6 @@ public abstract class JinxBlock : MonoBehaviour
         foreach (var c in GetComponentsInChildren<Collider2D>()) c.enabled = false;
 
         exitBlocked = blocked;
-        (blocked ? OnSuccess : OnFail)?.Invoke(this);
         Resolved?.Invoke(this, blocked); // a listener may still save it: see MarkBlocked
         OnResolved(exitBlocked);
         PlayExit(exitBlocked);

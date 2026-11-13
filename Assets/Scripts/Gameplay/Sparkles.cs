@@ -31,6 +31,13 @@ public class SparkleSpawner : MonoBehaviour
         bool fever = gm && gm.InFever;
         if (fever) timer = Mathf.Min(timer, feverMaxInterval); // the flood starts at once
 
+        // Time's up: a Fever Star still waiting could no longer start a fever, so it fades away.
+        if (star && !star.Collected && gm && !gm.SlotTimeLeft)
+        {
+            star.Dismiss();
+            star = null;
+        }
+
         timer -= Time.deltaTime;
         if (timer > 0f) return;
         timer = fever ? Random.Range(feverMinInterval, feverMaxInterval) : Random.Range(minInterval, maxInterval);
@@ -176,6 +183,16 @@ public class Sparkle : MonoBehaviour, IPointerDownHandler
         var baseScale = halo.transform.localScale;
         halo.transform.DOScale(baseScale * 1.25f, 0.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
         halo.DOFade(0.25f, 0.4f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(gameObject);
+    }
+
+    /// <summary>Shrinks away uncollected (e.g. a Fever Star when the slot's time runs out).</summary>
+    public void Dismiss()
+    {
+        if (collected) return;
+        collected = true;
+        GetComponent<Collider2D>().enabled = false;
+        life.Kill();
+        transform.DOScale(0f, 0.3f).SetEase(Ease.InBack).SetLink(gameObject).OnComplete(() => Destroy(gameObject));
     }
 
     public void OnPointerDown(PointerEventData e)
