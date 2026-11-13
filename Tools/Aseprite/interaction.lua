@@ -107,7 +107,7 @@ local function finger()
   local c = canvas(16, 20)
   c:capsule(7.5, 3.5, 7.5, 10, 1.9, K.skin)                                -- index finger, a little left of centre
   c:ell(9.5, 13.5, 5.6, 4.6, K.skin)                                       -- round fist
-  c:ell(3.4, 14.2, 1.7, 1.8, K.skin)                                       -- little thumb
+  c:ell(4.7, 13.6, 1.8, 1.8, K.skin)                                       -- little round thumb, tucked in
   c:shape(function(x, y) return c:opaque(x, y) and (not c:opaque(x + 1, y) or not c:opaque(x, y + 1)) end, K.skin_d)
   c:hl(10, 13, 11, K.skin_d)                                               -- one soft crease
   c:rect(6, 2, 3, 2, C"ffc9c4"); c:px(6, 2, C"fff0ec")                     -- nail
