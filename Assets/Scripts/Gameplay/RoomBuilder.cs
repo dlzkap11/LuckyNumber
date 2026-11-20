@@ -60,6 +60,21 @@ public static class RoomBuilder
                 label.transform.localPosition = prop.position;
             }
         }
+        if (slot.parallax != null)
+        {
+            foreach (var layer in slot.parallax)
+            {
+                if (layer == null || !layer.sprite) continue;
+                var sr = new GameObject("Parallax_" + layer.sprite.name).AddComponent<SpriteRenderer>();
+                sr.transform.SetParent(root, false);
+                sr.sprite = layer.sprite;
+                sr.sortingOrder = layer.order;
+                var p = sr.gameObject.AddComponent<Parallax>();
+                p.anchor = Origin(0).x + layer.anchor;
+                p.follow = layer.follow;
+                sr.transform.position = new Vector3(p.anchor, 0f, 0f);
+            }
+        }
         return root;
     }
 }

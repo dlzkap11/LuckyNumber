@@ -358,8 +358,18 @@ public static class PrototypeSetup
             },
         };
 
-        return Slot("2_Commute", "COMMUTE", "STREET", sky, 5f, 1,
+        var slot = Slot("2_Commute", "COMMUTE", "STREET", sky, 5f, 1,
             "Weird... today's going strangely well.", stations, new JinxData[0]);
+        // One sky and city for the whole walk: anchored halfway along it (x 30) so they cover the screen at both
+        // ends. The lamp posts sweep past the two seams where the street changes (alley/sidewalk, bus stop/plaza).
+        slot.parallax = new[]
+        {
+            new ParallaxLayer { sprite = SlotArt("Sky_Far"), anchor = 30f, follow = 0.85f, order = -120 },
+            new ParallaxLayer { sprite = SlotArt("Sky_Near"), anchor = 30f, follow = 0.6f, order = -110 },
+            new ParallaxLayer { sprite = SlotArt("Fore_Lamp"), anchor = 10f, follow = -0.4f, order = 60 },
+            new ParallaxLayer { sprite = SlotArt("Fore_Lamp"), anchor = 50f, follow = -0.4f, order = 60 },
+        };
+        return slot;
     }
 
     /// <summary>

@@ -75,6 +75,9 @@ public class TimeSlotData : ScriptableObject
     [Header("Scripted mode (used when stations are set)")]
     [Tooltip("The protagonist goes through these in order; each has its own jinxes.")]
     public Station[] stations;
+    [Tooltip("Layers spanning all the rooms that move at their own share of the camera's pan (e.g. one sky over the " +
+             "whole commute, so it does not change from room to room; a foreground lamp post that sweeps past a seam).")]
+    public ParallaxLayer[] parallax;
 
     [Header("Free mode (used when there are no stations)")]
     [Tooltip("Jinxes and lucky signs that can appear. The first pass spawns them in this order.")]

@@ -108,7 +108,7 @@ ScriptedImporter:
   animatedSpriteImportData:
   - name: Room_BusStop
     originalName: 
-    pivot: {x: 0.5, y: 0.5}
+    pivot: {x: 0.5, y: 3.7826087}
     alignment: 9
     border: {x: 0, y: 0, z: 0, w: 0}
     customData: 
@@ -117,7 +117,7 @@ ScriptedImporter:
       x: 4
       y: 4
       width: 320
-      height: 174
+      height: 23
     spriteID: 979e6b0b05d2ed74199b737a73306ab5
     spriteBone: []
     spriteOutline: []
@@ -171,5 +171,5 @@ ScriptedImporter:
     androidETC2FallbackOverride: 0
   generatePhysicsShape: 0
   secondarySpriteTextures: []
-  previousTextureSize: {x: 512, y: 256}
+  previousTextureSize: {x: 512, y: 32}
   canvasSize: {x: 320, y: 174}

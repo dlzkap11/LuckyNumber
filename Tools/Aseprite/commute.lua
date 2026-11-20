@@ -2,7 +2,10 @@
 -- their props and jinxes. Same house style as morning.lua: 16 px per unit, flat colours with one light and
 -- one dark tone, selective outline on everything in front of the background, no gradients or dithering.
 -- Props are drawn at their placeholder box size (+1 px outline each side); backgrounds are 320 x 174 and
--- contain the sky, the street and the power lines; jinxes fit in 22 x 22.
+-- contain the street, the alley wall and a power line, with a clear sky: the sky and the city behind come
+-- from two wide parallax layers shared by all four spots (Sky_Far, Sky_Near), so they run on unbroken while
+-- the camera pans from spot to spot (RoomBuilder). Fore_Lamp is a dark lamp post in the foreground that sweeps
+-- past the seams where the street itself changes. Jinxes fit in 22 x 22.
 --
 -- Usage:
 --   Aseprite.exe -b --script-param out=<dir for .aseprite files> [--script-param preview=<dir for PNG previews>] --script commute.lua
@@ -37,10 +40,6 @@ local function add(name, c) art[name] = c; order[#order + 1] = name end
 -- ---------------------------------------------------------------- backgrounds (320 x 174, no outline)
 local RW, RH, GROUND = 320, 174, 151
 
-local function skyBands(c, bottom)
-  for y = 0, bottom do c:hl(0, RW - 1, y, y < bottom * 0.55 and S.sky or (y < bottom * 0.85 and S.sky_l or S.sky_h)) end
-end
-
 local function cloud(c, x, y, w)
   c:ell(x, y, w, w * 0.45, P.w_l); c:ell(x - w * 0.45, y + 1, w * 0.55, w * 0.35, P.w_l); c:ell(x + w * 0.5, y + 1, w * 0.5, w * 0.32, P.w_l)
 end
@@ -73,19 +72,22 @@ local function sidewalkAndRoad(c, roadFrom)
   end
 end
 
--- A power line sagging across the whole spot (between poles off-screen).
-local function powerLine(c, y)
-  for x = 0, RW - 1 do
-    local t = (x - RW / 2) / (RW / 2)
+-- A power line sagging between x0 and x1 (default: across the whole spot, between poles off-screen).
+local function powerLine(c, y, x0, x1)
+  x0, x1 = x0 or 0, x1 or RW - 1
+  local mid, half = (x0 + x1) / 2, (x1 - x0) / 2
+  for x = x0, x1 do
+    local t = (x - mid) / half
     c:px(x, math.floor(y + 4 - t * t * 4 + 0.5), S.wire)
   end
 end
 
+-- Every spot's street meets the next one's at the same height: the road starts at this row.
+local ROAD_Y = 160
+
 local function alley()
   local c = canvas(RW, RH, 0)
-  skyBands(c, 40)
-  cloud(c, 60, 14, 12); cloud(c, 230, 22, 9)
-  -- back wall of the alley: stucco with windows, a drainpipe and an AC unit
+  -- back wall of the alley: stucco with windows, a drainpipe and an AC unit; the sky above it is the parallax sky
   c:rect(0, 34, RW, GROUND - 34, S.stucco)
   c:hl(0, RW - 1, 34, S.stucco_d); c:rect(0, 35, RW, 3, mix(S.stucco, S.stucco_d, 0.5))
   for _, x in ipairs({ 120, 176, 232 }) do
@@ -95,50 +97,86 @@ local function alley()
   c:rect(204, 98, 26, 16, P.m_l); c:hl(204, 229, 113, P.m); for x = 207, 227, 3 do c:vl(x, 101, 110, P.m) end
   c:rect(300, 38, 4, GROUND - 38, P.m); c:vl(303, 38, GROUND - 1, P.m_d)
   for y = 120, GROUND - 1 do c:hl(0, RW - 1, y, y < 122 and S.stucco_d or mix(S.stucco, S.stucco_d, 0.5)) end
-  powerLine(c, 58)
-  sidewalkAndRoad(c, RH)
-  for y = GROUND + 1, RH - 1 do c:hl(0, RW - 1, y, S.asphalt) end
-  c:hl(0, RW - 1, GROUND, S.asphalt_l)
+  -- the building's corner at the right edge, where the alley opens onto the street and the city shows
+  c:rect(RW - 6, 34, 6, GROUND - 34, S.stucco_d); c:vl(RW - 6, 34, GROUND - 1, mix(S.stucco_d, S.wire, 0.25))
+  powerLine(c, 58, 0, 280)                       -- ends at the pole (Prop_Pole, x 7.5)
+  -- asphalt in the alley, then the street's sidewalk and road from the curb on
+  local curb = 288
+  sidewalkAndRoad(c, ROAD_Y)
+  for y = GROUND + 1, RH - 1 do c:hl(0, curb - 1, y, S.asphalt) end
+  c:hl(0, curb - 1, GROUND, S.asphalt_l)
+  c:vl(curb, GROUND, RH - 1, S.curb); c:vl(curb + 1, GROUND, RH - 1, S.walk_d)
   c:line(40, 160, 52, 166, S.asphalt_d); c:line(52, 166, 60, 163, S.asphalt_d)
   c:ell(200, 165, 12, 3, S.asphalt_d); c:ell(200, 164.5, 10, 2, mix(S.asphalt, S.asphalt_d, 0.5))
   return c
 end
 
-local function cityBack(c, seed)
-  skyBands(c, 70)
-  c:rect(0, 71, RW, GROUND - 71, S.sky_h)        -- the sky continues behind the gaps between buildings
-  cloud(c, 50 + seed, 16, 13); cloud(c, 210 - seed, 26, 10)
-  skyline(c, { { -4, 46, 70 }, { 40, 36, 52 }, { 74, 52, 80 }, { 124, 40, 46 }, { 162, 58, 66 }, { 218, 38, 40 }, { 254, 70, 74 } }, S.far, S.far_d, nil)
-  skyline(c, {
-    { 6 + seed, 54, 96, }, { 66 + seed, 40, 84 }, { 112 + seed, 60, 104 }, { 178 + seed, 44, 90 }, { 228 + seed, 62, 100 },
-  }, mix(S.far, P.b_l, 0.35), mix(S.far_d, P.b, 0.3), mix(S.glass, P.w_l, 0.3))
-end
-
 local function sidewalkSpot()
   local c = canvas(RW, RH, 0)
-  cityBack(c, 0)
-  sidewalkAndRoad(c, 162)
+  sidewalkAndRoad(c, ROAD_Y)
   return c
 end
 
 local function busStopSpot()
   local c = canvas(RW, RH, 0)
-  cityBack(c, -14)
-  powerLine(c, 58)
-  sidewalkAndRoad(c, 160)
+  sidewalkAndRoad(c, ROAD_Y)
   return c
 end
 
 local function officePlaza()
   local c = canvas(RW, RH, 0)
-  skyBands(c, GROUND - 1)
-  cloud(c, 80, 18, 12); cloud(c, 290, 30, 9)
-  skyline(c, { { 150, 40, 70 }, { 280, 44, 60 } }, S.far, S.far_d, nil)
-  skyline(c, { { -6, 60, 30 }, { 50, 44, 18 }, { 90, 60, 40 }, { 296, 30, 96 } }, mix(S.far, P.b_l, 0.3), S.far_d, mix(S.glass, P.w_l, 0.3))
+  -- the street carries on for a few steps, then the plaza's paving starts at a kerb
+  local edge = 40
+  sidewalkAndRoad(c, ROAD_Y)
   for y = GROUND, RH - 1 do
-    for x = 0, RW - 1 do c:px(x, y, (((x // 16) + ((y - GROUND) // 8)) % 2 == 0) and C"e7dcc6" or C"d8caae") end
+    for x = edge, RW - 1 do c:px(x, y, (((x // 16) + ((y - GROUND) // 8)) % 2 == 0) and C"e7dcc6" or C"d8caae") end
   end
-  c:hl(0, RW - 1, GROUND, C"f2ead8")
+  c:hl(edge, RW - 1, GROUND, C"f2ead8")
+  c:vl(edge, GROUND, RH - 1, C"b8ab90")
+  return c
+end
+
+-- ---------------------------------------------------------------- parallax layers
+-- Wider than a spot, drawn behind all four and moved by RoomBuilder at a fraction of the camera's speed.
+-- Both stop above the street (GROUND), which belongs to the spots.
+
+-- Sky, clouds and the far, pale towers. 480 px: enough for the slow drift over the whole commute.
+local FAR_W, NEAR_W = 480, 720
+local function skyFar()
+  local c = canvas(FAR_W, RH, 0)
+  for y = 0, GROUND - 1 do
+    c:hl(0, FAR_W - 1, y, y < 70 * 0.55 and S.sky or (y < 70 * 0.85 and S.sky_l or S.sky_h))
+  end
+  for _, k in ipairs({ { 50, 16, 13 }, { 210, 26, 10 }, { 330, 14, 12 }, { 440, 24, 9 } }) do cloud(c, k[1], k[2], k[3]) end
+  local far = { { -4, 46, 70 }, { 40, 36, 52 }, { 74, 52, 80 }, { 124, 40, 46 }, { 162, 58, 66 }, { 218, 38, 40 }, { 254, 70, 74 } }
+  local blocks = {}
+  for _, off in ipairs({ 0, 320 }) do for _, b in ipairs(far) do blocks[#blocks + 1] = { b[1] + off, b[2], b[3] } end end
+  skyline(c, blocks, S.far, S.far_d, nil)
+  return c
+end
+
+-- The nearer city blocks with lit windows, transparent above them. 720 px.
+local function skyNear()
+  local c = canvas(NEAR_W, RH, 0)
+  local near = { { 6, 54, 96 }, { 66, 40, 84 }, { 112, 60, 104 }, { 178, 44, 90 }, { 228, 62, 100 } }
+  local blocks = {}
+  for _, off in ipairs({ 0, 300, 600 }) do for _, b in ipairs(near) do blocks[#blocks + 1] = { b[1] + off, b[2], b[3] } end end
+  skyline(c, blocks, mix(S.far, P.b_l, 0.35), mix(S.far_d, P.b, 0.3), mix(S.glass, P.w_l, 0.3))
+  return c
+end
+
+-- A street lamp right in front of the camera, nearly a silhouette. It sweeps past the seams where the street
+-- itself changes (alley -> sidewalk, bus stop -> plaza), so the change happens behind it.
+local function foreLamp()
+  local w = 34
+  local c = canvas(w, RH, 0)
+  local dark, edge = C"3b3846", C"57536a"
+  local px = 12                                  -- the post: x 12..19
+  c:rect(px, 22, 8, RH - 22, dark); c:vl(px, 22, RH - 1, edge)
+  c:rect(px - 3, RH - 14, 14, 14, dark); c:hl(px - 3, px + 10, RH - 14, edge)  -- base
+  c:rect(px - 1, 60, 10, 3, dark)                -- collar
+  c:rect(px + 2, 14, 18, 4, dark); c:hl(px + 2, px + 19, 14, edge)            -- arm
+  c:rect(px + 14, 18, 10, 5, dark); c:hl(px + 15, px + 22, 22, C"fff2c4")     -- lamp head with a lit edge
   return c
 end
 
@@ -420,6 +458,9 @@ add("Room_Alley", alley())
 add("Room_Sidewalk", sidewalkSpot())
 add("Room_BusStop", busStopSpot())
 add("Room_OfficePlaza", officePlaza())
+add("Sky_Far", skyFar())
+add("Sky_Near", skyNear())
+add("Fore_Lamp", foreLamp())
 
 add("Prop_Pole", pole())
 add("Prop_Brick_Wall", brickWall())
@@ -491,7 +532,7 @@ for _, l in ipairs(layouts) do
 end
 
 local items = {}
-for _, name in ipairs(order) do if not name:find("^Room_") then items[#items + 1] = name end end
+for _, name in ipairs(order) do if not name:find("^Room_") and not name:find("^Sky_") then items[#items + 1] = name end end
 local SW, pad = 420, 4
 local x, y, rowH, placed = pad, pad, 0, {}
 for _, name in ipairs(items) do

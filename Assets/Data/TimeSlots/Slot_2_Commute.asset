@@ -114,6 +114,7 @@ MonoBehaviour:
     jinxes:
     - jinx: {fileID: 11400000, guid: 835c99f22931dc84a886f7723fab161d, type: 2}
       position: {x: 4.8, y: -1.3}
+      extraSpots: []
       fromDay: 1
     - jinx: {fileID: 11400000, guid: cec93503e117e0b4281b7890475bbd7e, type: 2}
       position: {x: -6.5, y: 2.4}
@@ -122,6 +123,7 @@ MonoBehaviour:
       fromDay: 2
     - jinx: {fileID: 11400000, guid: bf9674ea45daa774c894ac75371dd178, type: 2}
       position: {x: 4.8, y: -1.3}
+      extraSpots: []
       fromDay: 1
     props:
     - label: BUS
@@ -182,6 +184,23 @@ MonoBehaviour:
       size: {x: 2.4, y: 1.2}
       color: {r: 0.5, g: 0.35, b: 0.25, a: 1}
       sprite: {fileID: 1478880447584770209, guid: 19d4fe39c64e24ffb1dee8c2a64ed21c, type: 3}
+  parallax:
+  - sprite: {fileID: 647240093369671938, guid: a3a93da29de64e30815dcb59b205301f, type: 3}
+    anchor: 30
+    follow: 0.85
+    order: -120
+  - sprite: {fileID: -8709282599713856475, guid: 78ab819f91944b9686a8cd32873036fd, type: 3}
+    anchor: 30
+    follow: 0.6
+    order: -110
+  - sprite: {fileID: 2804924953337205928, guid: 19da6b14466241eeaffbeb1e045dba83, type: 3}
+    anchor: 10
+    follow: -0.4
+    order: 60
+  - sprite: {fileID: 2804924953337205928, guid: 19da6b14466241eeaffbeb1e045dba83, type: 3}
+    anchor: 50
+    follow: -0.4
+    order: 60
   jinxes: []
   spawnInterval: 5
   duration: 90

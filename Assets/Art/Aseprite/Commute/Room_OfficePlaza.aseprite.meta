@@ -108,7 +108,7 @@ ScriptedImporter:
   animatedSpriteImportData:
   - name: Room_OfficePlaza
     originalName: 
-    pivot: {x: 0.5, y: 0.5}
+    pivot: {x: 0.5, y: 3.7826087}
     alignment: 9
     border: {x: 0, y: 0, z: 0, w: 0}
     customData: 
@@ -117,7 +117,7 @@ ScriptedImporter:
       x: 4
       y: 4
       width: 320
-      height: 174
+      height: 23
     spriteID: 4d4e754edf857864fa7d2a332678a38d
     spriteBone: []
     spriteOutline: []
@@ -171,5 +171,5 @@ ScriptedImporter:
     androidETC2FallbackOverride: 0
   generatePhysicsShape: 0
   secondarySpriteTextures: []
-  previousTextureSize: {x: 512, y: 256}
+  previousTextureSize: {x: 512, y: 32}
   canvasSize: {x: 320, y: 174}
