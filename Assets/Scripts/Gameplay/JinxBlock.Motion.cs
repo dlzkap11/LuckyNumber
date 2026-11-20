@@ -162,7 +162,7 @@ public abstract partial class JinxBlock
             {
                 if (resolved) return;
                 peekedOut = true;
-                SetHint(Data.hint);
+                SetHint(Loc.T(Data.hint));
             });
     }
 

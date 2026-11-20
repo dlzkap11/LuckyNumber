@@ -32,11 +32,11 @@ public class MashBlock : JinxBlock, IPointerDownHandler
         Punch();
         Sfx.Play("knock", Sfx.Level.Feedback, 1f + 0.05f * count);
         Refresh();
-        FloatingText.Spawn(transform.position + new Vector3(Random.Range(-0.5f, 0.5f), 0.6f), "KNOCK!", new Color(0.45f, 0.28f, 0.12f), 0.3f);
+        FloatingText.Spawn(transform.position + new Vector3(Random.Range(-0.5f, 0.5f), 0.6f), Loc.T("KNOCK!"), new Color(0.45f, 0.28f, 0.12f), 0.3f);
         if (count >= Data.mashCount) Resolve(true);
     }
 
-    void Refresh() => SetHint($"{Data.hint}  {count}/{Data.mashCount}");
+    void Refresh() => SetHint($"{Loc.T(Data.hint)}  {count}/{Data.mashCount}");
 }
 
 /// <summary>Keep the object covered for as long as the protagonist is looking at it.</summary>
@@ -65,7 +65,7 @@ public class HoldBlock : JinxBlock, IPointerDownHandler, IPointerUpHandler, IPoi
         else
         {
             cover = Placeholder.Box(Visual, "Cover", BodySize * 1.08f, new Color(0.98f, 0.85f, 0.45f), 12);
-            var t = Placeholder.Label(cover.transform, "COVERED", 0.26f, new Color(0.3f, 0.2f, 0.05f), 13);
+            var t = Placeholder.Label(cover.transform, Loc.T("COVERED"), 0.26f, new Color(0.3f, 0.2f, 0.05f), 13);
             t.transform.localScale = new Vector3(1f / cover.transform.localScale.x, 1f / cover.transform.localScale.y, 1);
         }
         coverScale = cover.transform.localScale;
@@ -190,7 +190,7 @@ public class DragBlock : JinxBlock
             else
             {
                 Placeholder.Dot(art, "Body", 0.85f, new Color(0.95f, 0.75f, 0.2f), 20);
-                Placeholder.Label(art, Data.dragLabel, 0.2f, new Color(0.2f, 0.15f, 0.05f), 21);
+                Placeholder.Label(art, Loc.T(Data.dragLabel), 0.2f, new Color(0.2f, 0.15f, 0.05f), 21);
             }
             go.AddComponent<CircleCollider2D>().radius = 0.5f * reach;
             go.AddComponent<DragHandle>().Owner = this;
@@ -228,7 +228,7 @@ public class DragBlock : JinxBlock
                 ? Placeholder.Shape(zoneVisual, "Outline", zoneArt, Vector2.one, Color.white, 5)
                 : Placeholder.Box(zoneVisual, "Outline", new Vector2(1.1f, 1.1f), new Color(1f, 1f, 1f, 0.35f), 5);
             if (!string.IsNullOrEmpty(Data.dropLabel))
-                LabelChip.Create(zoneVisual, Data.dropLabel, 0.2f, new Color(0.17f, 0.14f, 0.2f), new Color(0.85f, 0.95f, 0.7f), 6);
+                LabelChip.Create(zoneVisual, Loc.T(Data.dropLabel), 0.2f, new Color(0.17f, 0.14f, 0.2f), new Color(0.85f, 0.95f, 0.7f), 6);
             outline.DOFade(zoneArt ? 0.45f : 0.12f, 0.5f).SetLoops(-1, LoopType.Yoyo).SetLink(zone);
             extras.Add(zone);
         }

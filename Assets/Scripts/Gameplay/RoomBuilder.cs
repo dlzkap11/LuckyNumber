@@ -56,7 +56,7 @@ public static class RoomBuilder
                     continue;
                 }
                 if (string.IsNullOrEmpty(prop.label)) continue;
-                var label = Placeholder.Label(room, prop.label, 0.26f, Color.Lerp(prop.color, Color.black, 0.55f), order + 1);
+                var label = Placeholder.Label(room, Loc.T(prop.label), 0.26f, Color.Lerp(prop.color, Color.black, 0.55f), order + 1);
                 label.transform.localPosition = prop.position;
             }
         }

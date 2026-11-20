@@ -45,6 +45,7 @@
 - **요정의 쉼터(Fairy's Rest)**: 반짝이를 모아 얻은 클로버로 편자, 행운의 눈, 클로버 부적 같은 아이템을 삽니다.
 - **피버 타임**: 드물게 나타나는 황금 별을 잡으면 시간이 멈추고, 그동안 반짝이를 마음껏 모을 수 있습니다.
 - 픽셀 아트, 칩튠 음악, 8비트 효과음은 모두 이 게임을 위해 만들었습니다.
+- **한국어와 영어**로 플레이할 수 있습니다. 타이틀 화면 오른쪽 위 버튼으로 바꿉니다.
 
 <p align="center">
   <img src="Docs/images/shop.png" alt="요정의 쉼터 상점" width="49%">
@@ -92,7 +93,7 @@
 **Ceiling_Paper** 1인 개발: 기획, 코드, 아트, 오디오.
 
 - More Mountains의 **Feel**, Demigiant의 **DOTween**
-- Typodermic Fonts(Ray Larabie)의 **Orange Kid** 폰트
+- Typodermic Fonts(Ray Larabie)의 **Orange Kid** 폰트, 이민서(quiple)의 **갈무리** 폰트(SIL OFL 1.1)
 - 음악과 효과음은 이 게임을 위해 직접 만들었습니다. 자세한 내용은 [CREDITS.md](CREDITS.md)에 있습니다.
 
 ### 생성형 AI 사용

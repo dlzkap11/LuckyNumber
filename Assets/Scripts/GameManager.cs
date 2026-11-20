@@ -213,7 +213,7 @@ public partial class GameManager : MonoBehaviour
                 StageTitle();
                 Sfx.Music("title");
                 bool go = false;
-                ui.ShowDayIntro(day + 1, dayCount, Today.name, Today.intro, () => go = true);
+                ui.ShowDayIntro(day + 1, dayCount, Loc.T(Today.name), Loc.T(Today.intro), () => go = true);
                 yield return new WaitUntil(() => go);
             }
 
@@ -293,9 +293,9 @@ public partial class GameManager : MonoBehaviour
     /// <summary>Sets the HUD slot clock and shows it at once; with <paramref name="running"/> false it waits, full.</summary>
     void StartClock(TimeSlotData slot, string place, float seconds, bool running = true)
     {
-        clockSlot = $"{Today.shortName} {slot.displayName}".Trim();
+        clockSlot = $"{Loc.T(Today.shortName)} {Loc.T(slot.displayName)}".Trim();
         clockIcon = slot.displayName; // the HUD icon is picked by the slot alone, without the day in front
-        clockPlace = place;
+        clockPlace = Loc.T(place);
         clockLeft = seconds;
         clockRunning = running;
         ui.SetSlot(clockSlot, clockIcon, clockPlace, clockLeft);
@@ -315,13 +315,13 @@ public partial class GameManager : MonoBehaviour
         clockRunning = false;
         sparkles.enabled = false;
         sparkles.Clear();
-        ui.ShowMessage($"\"{slot.monologue}\"", 3f);
+        ui.ShowMessage($"\"{Loc.T(slot.monologue)}\"", 3f);
         yield return new WaitForSeconds(3f);
         ResetStage();
     }
 
     /// <summary>The message a slot opens with, e.g. "MONDAY - MORNING" (just the slot when the day has no name).</summary>
-    string SlotTitle(TimeSlotData slot) => $"{Today.name} - {slot.displayName}".TrimStart(' ', '-');
+    string SlotTitle(TimeSlotData slot) => $"{Loc.T(Today.name)} - {Loc.T(slot.displayName)}".TrimStart(' ', '-');
 
     /// <summary>Free mode: jinxes from the slot's list appear at random spots on one screen.</summary>
     IEnumerator RunFree(TimeSlotData slot)
@@ -383,7 +383,7 @@ public partial class GameManager : MonoBehaviour
             var station = stations[i];
             var origin = RoomBuilder.Origin(i);
             var spot = origin + (Vector3)station.heroSpot;
-            clockPlace = station.name;
+            clockPlace = Loc.T(station.name);
 
             if (i > 0)
             {
@@ -406,7 +406,7 @@ public partial class GameManager : MonoBehaviour
                 yield return hero.WalkTo(spot, WalkSpeed).WaitForCompletion();
             }
 
-            ui.ShowMessage(station.name, 1.5f);
+            ui.ShowMessage(Loc.T(station.name), 1.5f);
             if (station.action == StationAction.WakeUp)
                 yield return hero.WakeUp(spot).WaitForCompletion();
             hero.SetBusy(station.action);
@@ -492,7 +492,7 @@ public partial class GameManager : MonoBehaviour
         if (!covered)
         {
             good++;
-            FloatingText.Spawn(textAt, "Lucky sign!", new Color(0.2f, 0.7f, 0.25f));
+            FloatingText.Spawn(textAt, Loc.T("Lucky sign!"), new Color(0.2f, 0.7f, 0.25f));
             hero.React(Protagonist.Happy, false);
             Juice.Ring(at, new Color(0.4f, 0.95f, 0.45f, 0.8f), 3f);
             Juice.Burst(at, new Color(0.4f, 0.95f, 0.45f), 12, 1.6f);
@@ -504,15 +504,15 @@ public partial class GameManager : MonoBehaviour
         {
             // The Horseshoe takes the blame: this one is left out of today's luck, and the streak goes on.
             total--;
-            FloatingText.Spawn(textAt, "Horseshoe! No harm done", new Color(0.55f, 0.55f, 0.7f));
-            ui.ShowMessage("The Horseshoe caught that one!", 1.5f);
+            FloatingText.Spawn(textAt, Loc.T("Horseshoe! No harm done"), new Color(0.55f, 0.55f, 0.7f));
+            ui.ShowMessage(Loc.T("The Horseshoe caught that one!"), 1.5f);
             Sfx.Play("cover", Sfx.Level.Feedback, 0.8f);
             fairy.React(FairyMood.Oops);
         }
         else
         {
             streak = 0;
-            FloatingText.Spawn(textAt, block.ScaredAway ? "Scared it off..." : "That was LUCKY...", new Color(0.9f, 0.5f, 0.1f));
+            FloatingText.Spawn(textAt, Loc.T(block.ScaredAway ? "Scared it off..." : "That was LUCKY..."), new Color(0.9f, 0.5f, 0.1f));
             hero.React(Protagonist.Calm, false);
             Juice.Fail(at);
             Sfx.Play("oops", Sfx.Level.Event);
@@ -528,7 +528,7 @@ public partial class GameManager : MonoBehaviour
         if (charm != null)
         {
             block.MarkBlocked(); // leave with the "blocked" pop, not the red jinxed shake
-            ui.ShowMessage($"{charm} saved the day!", 1.5f);
+            ui.ShowMessage(Loc.F("{0} saved the day!", Loc.T(charm)), 1.5f);
         }
 
         if (blockedByPlayer || charm != null)
@@ -536,7 +536,7 @@ public partial class GameManager : MonoBehaviour
             good++;
             blocked++;
             Clover += cloverPerBlock;
-            FloatingText.Spawn(textAt, $"BLOCKED! +{cloverPerBlock}", new Color(0.15f, 0.55f, 0.2f));
+            FloatingText.Spawn(textAt, Loc.F("BLOCKED! +{0}", cloverPerBlock), new Color(0.15f, 0.55f, 0.2f));
             FlyClovers(at, cloverPerBlock);
             Juice.Ring(at, new Color(1f, 1f, 0.6f, 0.8f));
             Juice.Burst(at, new Color(1f, 0.9f, 0.35f));
@@ -549,7 +549,7 @@ public partial class GameManager : MonoBehaviour
         {
             missed++;
             streak = 0;
-            FloatingText.Spawn(textAt, "JINXED!", new Color(0.8f, 0.15f, 0.15f), 0.6f);
+            FloatingText.Spawn(textAt, Loc.T("JINXED!"), new Color(0.8f, 0.15f, 0.15f), 0.6f);
             hero.React(Protagonist.Shocked, true);
             Juice.Fail(at);
             Sfx.Play("jinxed", Sfx.Level.Event);
@@ -566,7 +566,7 @@ public partial class GameManager : MonoBehaviour
         streak++;
         if (!Owns(UpgradeId.Streak) || streakLength <= 0 || streak % streakLength != 0) return;
         Clover += streakClover;
-        FloatingText.Spawn(at + Vector3.up * 1.6f, $"STREAK x{streak}! +{streakClover}", new Color(0.85f, 0.6f, 0.1f), 0.4f);
+        FloatingText.Spawn(at + Vector3.up * 1.6f, Loc.F("STREAK x{0}! +{1}", streak, streakClover), new Color(0.85f, 0.6f, 0.1f), 0.4f);
         FlyClovers(at, streakClover);
         Sfx.Play("lucky", Sfx.Level.Event, 1.25f, 0f);
     }
@@ -628,23 +628,24 @@ public partial class GameManager : MonoBehaviour
             case Grade.B: card.numbers = "295"; card.resultLine = final ? "Nothing. \"Still, I made it through Friday the 13th.\"" : "Nothing. \"Not a bad day, though.\""; break;
             default: card.numbers = "666"; card.resultLine = final ? "...what a week." : "...oh no."; break;
         }
+        card.resultLine = Loc.T(card.resultLine);
 
         // The entries that joined the book today are the last ones Codex recorded: they are the card's tiles.
         int newCount = Mathf.Clamp(newInBook, 0, Codex.NewThisRun.Count);
         card.fresh = Codex.NewThisRun.GetRange(Codex.NewThisRun.Count - newCount, newCount);
         var book = CodexPage.AllEntries(ui.CodexPages);
-        card.bookLine = $"Jinx book {Codex.CountFound(book)}/{book.Count}";
+        card.bookLine = Loc.F("Jinx book {0}/{1}", Codex.CountFound(book), book.Count);
 
-        string ticketNote = ticket > 0f ? $" (+{ticket:0} ticket)" : "";
+        string ticketNote = ticket > 0f ? " " + Loc.F("(+{0:0} ticket)", ticket) : "";
         if (final)
         {
             // Each day's grade with its day in front ("MON A / WED B / FRI 13 S"), so they read without counting.
             var weekGrades = new List<string>();
             for (int i = 0; i < dayGrades.Count; i++)
-                weekGrades.Add(days != null && i < days.Length ? $"{days[i].shortName} {dayGrades[i]}" : dayGrades[i].ToString());
-            card.heading = "THIS WEEK'S BIG DRAW";
-            card.stats = $"{string.Join(" / ", weekGrades)}   Week luck {luck:0}%{ticketNote}";
-            card.buttonLabel = "PLAY AGAIN";
+                weekGrades.Add(days != null && i < days.Length ? $"{Loc.T(days[i].shortName)} {dayGrades[i]}" : dayGrades[i].ToString());
+            card.heading = Loc.T("THIS WEEK'S BIG DRAW");
+            card.stats = Loc.F("{0}   Week luck {1:0}%{2}", string.Join(" / ", weekGrades), luck, ticketNote);
+            card.buttonLabel = Loc.T("PLAY AGAIN");
             card.onButton = () =>
             {
                 DOTween.KillAll();
@@ -653,9 +654,9 @@ public partial class GameManager : MonoBehaviour
         }
         else
         {
-            card.heading = $"{Today.name} NIGHT'S DRAW";
-            card.stats = $"{Today.name}   Grade {card.grade}   Luck {luck:0}%{ticketNote}   Blocked {blocked}   Missed {missed}";
-            card.buttonLabel = $"ON TO {days[day + 1].name.Split(' ')[0]}";
+            card.heading = Loc.F("{0} NIGHT'S DRAW", Loc.T(Today.name));
+            card.stats = Loc.F("{0}   Grade {1}   Luck {2:0}%{3}   Blocked {4}   Missed {5}", Loc.T(Today.name), card.grade, luck, ticketNote, blocked, missed);
+            card.buttonLabel = Loc.T($"ON TO {days[day + 1].name.Split(' ')[0]}");
             card.onButton = onNextDay;
         }
 

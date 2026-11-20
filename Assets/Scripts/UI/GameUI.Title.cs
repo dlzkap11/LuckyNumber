@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using DG.Tweening;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Random = UnityEngine.Random;
 
@@ -30,17 +31,17 @@ public partial class GameUI
         var logo = TitleLogo(p);
         if (Art && Art.titleFairy) TitleCharacter(p, Art.titleFairy, new Vector2(TitleColumnX - 330, 380), 6f, 0f);
 
-        var tagline = MakeText(p, "Keep your human lucky, all day long.", 40, TextAnchor.MiddleCenter, Color.white);
+        var tagline = MakeText(p, Loc.T("Keep your human lucky, all day long."), 40, TextAnchor.MiddleCenter, Color.white);
         AddShadow(tagline);
         Place(tagline.rectTransform, Centre, new Vector2(TitleColumnX, 20), new Vector2(900, 60));
 
         bool started = false;
-        Button start = null, howTo = null, book = null;
-        start = MakeButton(p, "START THE DAY", () =>
+        Button start = null, howTo = null, book = null, language = null;
+        start = MakeButton(p, Loc.T("START THE DAY"), () =>
         {
             if (started) return;
             started = true;
-            start.interactable = howTo.interactable = false;
+            start.interactable = howTo.interactable = language.interactable = false;
             if (book) book.interactable = false;
             Sfx.UI("start", Sfx.Level.Event);
             // Fade the title away over the bedroom, then the human wakes up in it.
@@ -52,20 +53,54 @@ public partial class GameUI
         start.GetComponentInChildren<Text>().fontSize = Placeholder.SnapFontSize(48);
         start.transform.DOScale(1.04f, 0.8f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(start.gameObject);
 
-        howTo = MakeButton(p, "HOW TO PLAY", () => ShowHowTo(onStart));
+        howTo = MakeButton(p, Loc.T("HOW TO PLAY"), () => ShowHowTo(onStart));
         howTo.image.color = SecondaryButton;
         Place((RectTransform)howTo.transform, Centre, new Vector2(TitleColumnX, -240), new Vector2(420, 96));
 
         if (HasCodex)
         {
-            book = MakeButton(p, "JINX BOOK", ShowCodex);
+            book = MakeButton(p, Loc.T("JINX BOOK"), ShowCodex);
             book.image.color = SecondaryButton;
             Place((RectTransform)book.transform, Centre, new Vector2(TitleColumnX, -352), new Vector2(420, 96));
         }
 
+        language = LanguageButton(p, () => started);
+
         StaggerIn(p);
         logo.DOScale(1.025f, 1.5f).SetEase(Ease.InOutSine).SetLoops(-1, LoopType.Yoyo).SetLink(logo.gameObject);
         StartCoroutine(DriftClovers(drift));
+    }
+
+    /// <summary>
+    /// The title's top-right button that switches between English and Korean. It names the other language in
+    /// that language's own font ("한국어" while the game is in English), then reloads the scene so every piece of
+    /// UI is built again in the new language and font.
+    /// </summary>
+    Button LanguageButton(RectTransform panelRoot, Func<bool> started)
+    {
+        var other = Loc.Korean ? Language.English : Language.Korean;
+        bool switching = false;
+        var button = MakeButton(panelRoot, other == Language.Korean ? "한국어" : "ENGLISH", () =>
+        {
+            if (switching || started()) return;
+            switching = true;
+            Loc.Set(other);
+            DOTween.KillAll();
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        });
+        button.image.color = SecondaryButton;
+        Place((RectTransform)button.transform, new Vector2(1, 1), new Vector2(-32, -28), new Vector2(280, 88));
+
+        var font = Art ? (other == Language.Korean ? Art.koreanFont : Art.font) : null;
+        if (font)
+        {
+            var label = button.GetComponentInChildren<Text>();
+            int pixel = Mathf.Max(1, other == Language.Korean ? Art.koreanPixelSize : Art.pixelSize);
+            Placeholder.UsePointFiltering(font);
+            label.font = font;
+            label.fontSize = pixel * 3;
+        }
+        return button;
     }
 
     /// <summary>The pixel logo (or a text fallback), gently tilting inside a holder the stagger-in can move.</summary>
@@ -123,21 +158,21 @@ public partial class GameUI
     void ShowHowTo(Action onStart)
     {
         var p = OpenPanel(new Vector2(1500, 940), 0);
-        var heading = MakeText(p, "HOW TO PLAY", 78, TextAnchor.MiddleCenter, Mint);
+        var heading = MakeText(p, Loc.T("HOW TO PLAY"), 78, TextAnchor.MiddleCenter, Mint);
         AddShadow(heading);
         Place(heading.rectTransform, Centre, new Vector2(0, 375), new Vector2(1200, 100));
 
         HowToRow(p, 240, Art ? Art.titleFairy : null,
-            "You are the luck fairy: the cursor. Your human has no idea you exist.");
+            Loc.T("You are the luck fairy: the cursor. Your human has no idea you exist."));
         var gazeRow = HowToRow(p, 100, Art ? Art.titleHero : null,
-            "A dotted line shows where they are about to look.\nBlock the JINX before the line gets there:");
+            Loc.T("A dotted line shows where they are about to look.\nBlock the JINX before the line gets there:"));
         VerbChips(p, new Vector2(gazeRow.x, 8));
         HowToRow(p, -125, cloverArt,
-            "Let LUCKY signs be seen - never block them.\nClick sparkles for clover and spend it at the Fairy's Rest.");
+            Loc.T("Let LUCKY signs be seen - never block them.\nClick sparkles for clover and spend it at the Fairy's Rest."));
         HowToRow(p, -262, Art ? Art.iconLuck : null,
-            "The luckier their day, the better tonight's lottery ticket.");
+            Loc.T("The luckier their day, the better tonight's lottery ticket."));
 
-        var back = MakeButton(p, "GOT IT", () => ShowTitle(onStart));
+        var back = MakeButton(p, Loc.T("GOT IT"), () => ShowTitle(onStart));
         Place((RectTransform)back.transform, Centre, new Vector2(0, -385), new Vector2(360, 100));
         // The rules card has ~20 pieces: a quicker cascade so the last row lands in about half a second.
         StaggerIn(p, 0.25f, 0.015f);
@@ -169,7 +204,7 @@ public partial class GameUI
         {
             var chip = MakeFrame(panelRoot, Art ? Art.chip : null, ChipColor);
             Place(chip.rectTransform, Centre, new Vector2(left.x + 90f + i * 200f, left.y), new Vector2(180, 64));
-            var t = MakeText(chip.transform, verbs[i].ToString().ToUpperInvariant(), 39, TextAnchor.MiddleCenter,
+            var t = MakeText(chip.transform, Loc.T(verbs[i].ToString().ToUpperInvariant()), 39, TextAnchor.MiddleCenter,
                 JinxBlock.VerbColor(verbs[i]));
             Stretch(t.rectTransform);
         }
@@ -199,7 +234,7 @@ public partial class GameUI
     {
         var p = OpenPanel(new Vector2(1300, 760), 0);
 
-        var counter = MakeText(p, $"DAY {dayNumber} OF {dayCount}", 39, TextAnchor.MiddleCenter, Gold);
+        var counter = MakeText(p, Loc.F("DAY {0} OF {1}", dayNumber, dayCount), 39, TextAnchor.MiddleCenter, Gold);
         Place(counter.rectTransform, Centre, new Vector2(0, 270), new Vector2(1100, 60));
 
         bool unlucky = dayName.Contains("13");
@@ -211,7 +246,7 @@ public partial class GameUI
         Place(body.rectTransform, Centre, new Vector2(0, -15), new Vector2(1150, 220));
 
         bool started = false;
-        var start = MakeButton(p, "START THE DAY", () =>
+        var start = MakeButton(p, Loc.T("START THE DAY"), () =>
         {
             if (started) return;
             started = true;

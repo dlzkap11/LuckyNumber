@@ -194,7 +194,7 @@ public class Protagonist : MonoBehaviour
             .AppendCallback(() =>
             {
                 SetFace(Chewing);
-                FloatingText.Spawn(transform.position + new Vector3(0, 1.4f), "*yaaawn*", new Color(0.35f, 0.35f, 0.5f), 0.32f);
+                FloatingText.Spawn(transform.position + new Vector3(0, 1.4f), Loc.T("*yaaawn*"), new Color(0.35f, 0.35f, 0.5f), 0.32f);
             })
             .Append(rig.DOPunchRotation(new Vector3(0, 0, 8f), 0.6f, 4, 0.5f))
             .Append(transform.DOJump(standSpot, 1.0f, 1, 0.5f))
@@ -260,7 +260,7 @@ public class Protagonist : MonoBehaviour
                     .AppendCallback(() =>
                     {
                         SetFace(Chewing);
-                        FloatingText.Spawn(transform.position + new Vector3(0.9f, 1.2f), "nom", new Color(0.45f, 0.3f, 0.15f), 0.28f);
+                        FloatingText.Spawn(transform.position + new Vector3(0.9f, 1.2f), Loc.T("nom"), new Color(0.45f, 0.3f, 0.15f), 0.28f);
                     })
                     .Append(bread.DOLocalMove(new Vector3(0.75f, -1.1f), 0.15f))
                     .AppendInterval(0.3f)
@@ -281,7 +281,7 @@ public class Protagonist : MonoBehaviour
                 busy = DOTween.Sequence()
                     .Append(rig.DOLocalRotate(new Vector3(0, 0, 4f), 0.5f).SetEase(Ease.InOutSine))
                     .AppendCallback(() =>
-                        FloatingText.Spawn(transform.position + new Vector3(Random.Range(0.5f, 1.2f), 1.3f), "~ la ~",
+                        FloatingText.Spawn(transform.position + new Vector3(Random.Range(0.5f, 1.2f), 1.3f), Loc.T("~ la ~"),
                             new Color(0.3f, 0.35f, 0.6f), 0.3f))
                     .Append(rig.DOLocalRotate(new Vector3(0, 0, -4f), 0.5f).SetEase(Ease.InOutSine))
                     .SetLoops(-1)
@@ -329,7 +329,7 @@ public class Protagonist : MonoBehaviour
                     .AppendCallback(() =>
                     {
                         if (Random.value < 0.35f)
-                            FloatingText.Spawn(transform.position + new Vector3(1.2f, -0.6f), "clack", new Color(0.4f, 0.4f, 0.5f), 0.26f);
+                            FloatingText.Spawn(transform.position + new Vector3(1.2f, -0.6f), Loc.T("clack"), new Color(0.4f, 0.4f, 0.5f), 0.26f);
                     })
                     .AppendInterval(0.15f)
                     .SetLoops(-1)
@@ -350,7 +350,7 @@ public class Protagonist : MonoBehaviour
                     .AppendCallback(() =>
                     {
                         SetFace(Content);
-                        FloatingText.Spawn(transform.position + new Vector3(0.9f, 1.2f), "ahh", new Color(0.45f, 0.3f, 0.15f), 0.28f);
+                        FloatingText.Spawn(transform.position + new Vector3(0.9f, 1.2f), Loc.T("ahh"), new Color(0.45f, 0.3f, 0.15f), 0.28f);
                     })
                     .Append(mug.DOLocalMove(new Vector3(0.75f, -1.05f), 0.25f))
                     .Join(mug.DOLocalRotate(Vector3.zero, 0.25f))

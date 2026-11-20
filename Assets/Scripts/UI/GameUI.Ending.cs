@@ -88,7 +88,7 @@ public partial class GameUI
         // Only what joined the jinx book today, each with its picture and name. Everything met today is
         // summed up in one line; the full list and what each one means are in the book.
         int newCount = fresh != null ? fresh.Count : 0;
-        var newHeading = MakeText(p, newCount > 0 ? $"NEW IN THE JINX BOOK  {newCount}" : "Nothing new for the jinx book today.",
+        var newHeading = MakeText(p, newCount > 0 ? Loc.F("NEW IN THE JINX BOOK  {0}", newCount) : Loc.T("Nothing new for the jinx book today."),
             39, TextAnchor.MiddleCenter, newCount > 0 ? Gold : new Color(1f, 1f, 1f, 0.6f));
         // Bottom kept clear of the stats and the summary line; the buttons sit higher than they used to, so the
         // card has as much room under them as above the ticket.
@@ -130,8 +130,8 @@ public partial class GameUI
         if (card.met != null)
             foreach (var j in card.met)
                 if (j) { if (j.isLucky) luckyMet++; else jinxMet++; }
-        string summary = $"Today: <color=#FFE659>{luckyMet} lucky sign{(luckyMet == 1 ? "" : "s")}</color>, " +
-                         $"<color=#FF8C80>{jinxMet} jinx{(jinxMet == 1 ? "" : "es")}</color>";
+        string summary = $"{Loc.T("Today:")} <color=#FFE659>{Loc.F(luckyMet == 1 ? "{0} lucky sign" : "{0} lucky signs", luckyMet)}</color>, " +
+                         $"<color=#FF8C80>{Loc.F(jinxMet == 1 ? "{0} jinx" : "{0} jinxes", jinxMet)}</color>";
         if (!string.IsNullOrEmpty(card.bookLine)) summary += $"   -   {card.bookLine}";
         var summaryText = MakeText(p, summary, 26, TextAnchor.MiddleCenter, ListInk);
         Place(summaryText.rectTransform, Centre, new Vector2(0, -338), new Vector2(1600, 40));
@@ -152,7 +152,7 @@ public partial class GameUI
         Button book = null;
         if (HasCodex)
         {
-            book = MakeButton(p, "JINX BOOK", ShowCodex);
+            book = MakeButton(p, Loc.T("JINX BOOK"), ShowCodex);
             book.image.color = SecondaryButton;
             Place((RectTransform)book.transform, Centre, new Vector2(-buttonX, -412), new Vector2(420, 90));
             book.gameObject.SetActive(false);
@@ -276,7 +276,7 @@ public partial class GameUI
         var plate = jinx.isLucky ? new Color(0.24f, 0.34f, 0.26f) : new Color(0.36f, 0.22f, 0.26f);
         var slot = MakeIconSlot(tile, plate, TileIconSpot(cell, icon), icon, jinx.sprite, Color.white, 16f);
         if (!jinx.sprite) SlotMark(slot, "!", Gold);
-        CardName(tile, jinx.displayName, jinx.isLucky ? Gold : new Color(1f, 0.55f, 0.5f), cell, icon);
+        CardName(tile, Loc.T(jinx.displayName), jinx.isLucky ? Gold : new Color(1f, 0.55f, 0.5f), cell, icon);
         return tile;
     }
 
@@ -285,7 +285,7 @@ public partial class GameUI
     {
         var tile = CardTile(parent, at, cell);
         SlotMark(MakeIconSlot(tile, IconSlot, TileIconSpot(cell, icon), icon, null, Color.white, 0f), $"+{more}", Gold);
-        CardName(tile, "more in the JINX BOOK", ListInk, cell, icon);
+        CardName(tile, Loc.T("more in the JINX BOOK"), ListInk, cell, icon);
         return tile;
     }
 

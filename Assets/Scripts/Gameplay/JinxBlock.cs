@@ -78,12 +78,12 @@ public abstract partial class JinxBlock : MonoBehaviour
 
         // A big text label only stands in for missing art.
         if (!data.sprite && !string.IsNullOrEmpty(data.label))
-            Placeholder.Label(visual, data.label, 0.4f, Color.white, 11);
+            Placeholder.Label(visual, Loc.T(data.label), 0.4f, Color.white, 11);
 
         // "HOLD to cover" on a plate above the object, the verb coloured by interaction type.
         hint = LabelChip.Create(visual, "", 0.26f, HintInk, HintPlate, HintOrder);
         hint.transform.localPosition = new Vector3(0, BodySize.y / 2 + 0.42f, 0);
-        SetHint(data.hint);
+        SetHint(Loc.T(data.hint));
 
         var col = gameObject.AddComponent<BoxCollider2D>();
         col.size = BodySize * reach;

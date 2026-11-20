@@ -47,6 +47,7 @@ whole week.
 - **The Fairy's Rest**: spend clover from sparkles on charms such as the Horseshoe, Lucky Eye or Clover Charm.
 - **Fever Time**: catch the rare golden star to stop time and grab every sparkle.
 - Pixel art, chiptune music and 8-bit sound effects, all made for this game.
+- Playable in **English and Korean**: switch with the button at the top right of the title screen.
 
 <p align="center">
   <img src="Docs/images/shop.png" alt="The Fairy's Rest shop" width="49%">
@@ -95,7 +96,7 @@ Each jinx shows its verb on a small chip above it.
 Solo project by **Ceiling_Paper**: design, code, art and audio.
 
 - **Feel** by More Mountains, **DOTween** by Demigiant
-- **Orange Kid** font by Typodermic Fonts (Ray Larabie)
+- **Orange Kid** font by Typodermic Fonts (Ray Larabie), **Galmuri** font by Lee Minseo (SIL OFL 1.1)
 - Music and sound effects are original and made for this game. Details are in [CREDITS.md](CREDITS.md).
 
 ### Generative AI

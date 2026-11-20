@@ -48,16 +48,20 @@ public static class Placeholder
         }
     }
 
-    /// <summary>The pixel font from <see cref="UiArt"/>, or Unity's built-in font when none is assigned.</summary>
+    /// <summary>
+    /// The pixel font for the current language from <see cref="UiArt"/>, or Unity's built-in font when none is
+    /// assigned.
+    /// </summary>
     public static Font Font
     {
         get
         {
             var art = UiArt.Current;
-            if (art && art.font)
+            var pixel = art ? art.CurrentFont : null;
+            if (pixel)
             {
-                if (art.font != pixelFont) UsePointFiltering(art.font);
-                return art.font;
+                UsePointFiltering(pixel);
+                return pixel;
             }
             if (!font) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             return font;
@@ -65,22 +69,23 @@ public static class Placeholder
     }
 
     /// <summary>True when text uses the pixel font, whose sizes should snap to <see cref="FontPixel"/>.</summary>
-    public static bool PixelFont => UiArt.Current && UiArt.Current.font;
+    public static bool PixelFont => UiArt.Current && UiArt.Current.CurrentFont;
 
     /// <summary>Native pixel height of the pixel font.</summary>
-    public static int FontPixel => UiArt.Current ? Mathf.Max(1, UiArt.Current.pixelSize) : 1;
+    public static int FontPixel => UiArt.Current ? Mathf.Max(1, UiArt.Current.CurrentPixelSize) : 1;
 
     // World labels draw one font pixel as half an art pixel (16 PPU), so text is readable next to the
     // objects without being as chunky as the props themselves.
     const float WorldFontPixel = 1f / 32f;
 
-    static Font pixelFont;
+    static readonly System.Collections.Generic.HashSet<Font> pixelFonts = new System.Collections.Generic.HashSet<Font>();
 
     // The dynamic font texture is regenerated whenever new glyphs are requested; keep it crisp each time.
-    static void UsePointFiltering(Font f)
+    public static void UsePointFiltering(Font f)
     {
-        if (!pixelFont) Font.textureRebuilt += rebuilt => { if (rebuilt == pixelFont) PointFilter(rebuilt); };
-        pixelFont = f;
+        if (!f || pixelFonts.Contains(f)) return;
+        if (pixelFonts.Count == 0) Font.textureRebuilt += rebuilt => { if (pixelFonts.Contains(rebuilt)) PointFilter(rebuilt); };
+        pixelFonts.Add(f);
         PointFilter(f);
     }
 
@@ -150,6 +155,7 @@ public static class Placeholder
     }
 
     static readonly Regex Tags = new Regex("<.*?>");
+    const float KoreanLineAdvance = 16f / 12f;
 
     /// <summary>World size of a label's text, measured from the glyph advances (rich-text tags ignored).</summary>
     public static Vector2 TextSize(TextMesh tm)
@@ -169,6 +175,10 @@ public static class Placeholder
 
         float unit = tm.characterSize * 0.1f;
         int size = tm.fontSize > 0 ? tm.fontSize : f.fontSize;
+        // Galmuri11 advances 16 px per 12 px line (ascent 12, descent 2, gap 2): a second line starts a third
+        // of a line further down than with Orange Kid, so the plate has to grow by that much per extra line.
+        if (UiArt.Current && f == UiArt.Current.koreanFont)
+            return new Vector2(widest * unit, (size + (lines - 1) * size * KoreanLineAdvance * tm.lineSpacing) * unit);
         return new Vector2(widest * unit, lines * size * tm.lineSpacing * unit);
     }
 }

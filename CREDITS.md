@@ -18,6 +18,7 @@ No third-party material, no attribution required. Details: Assets/Audio/SOUNDS.m
 | Feel (incl. MMTools, Nice Vibrations) | More Mountains | Game-feel feedbacks | Unity Asset Store licence (built into the game, not redistributed) |
 | DOTween | Demigiant (Daniele Giardini) | Tweens and UI animation | Free DOTween licence |
 | Orange Kid font | Typodermic Fonts (Ray Larabie) | Pixel UI font (ships inside Feel's MMAchievements) | Bundled with Feel; Typodermic free font licence |
+| Galmuri11 font | Lee Minseo (quiple), [github.com/quiple/galmuri](https://github.com/quiple/galmuri) | Pixel font for the Korean version, cut down to Latin + Hangul by Tools/Fonts/subset_galmuri.py | SIL Open Font License 1.1 (Assets/Art/Fonts/Galmuri-OFL.txt) |
 
 Assets/Imports holds these and is kept out of git, so the source repository does not redistribute them.
 

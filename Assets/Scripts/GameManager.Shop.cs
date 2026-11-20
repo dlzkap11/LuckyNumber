@@ -160,13 +160,14 @@ public partial class GameManager
     /// </summary>
     void RefreshShopText()
     {
-        Item(UpgradeId.Wings).description = $"Gaze takes +{swiftWingsBonus:0.##}s to arrive";
-        Item(UpgradeId.Coffee).description = $"Gaze {coffeeSlowdown * 100f:0}% slower for the rest of today";
-        Item(UpgradeId.Ticket).description = $"+{ticketLuck:0.#}% luck in tonight's draw";
-        Item(UpgradeId.Streak).description = $"Every {streakLength} jinxes blocked in a row: +{streakClover} clover";
-        Item(UpgradeId.Pouch).description = $"Sparkles give +{SparkleClover} -> +{SparkleClover + pouchClover} clover";
-        Item(UpgradeId.Hourglass).description = $"Fever Time {FeverDuration:0}s -> {FeverDuration + feverTimeStep:0}s";
+        // Already in the game's language (the shop translates the fixed descriptions as it shows them).
+        Item(UpgradeId.Wings).description = Loc.F("Gaze takes +{0:0.##}s to arrive", swiftWingsBonus);
+        Item(UpgradeId.Coffee).description = Loc.F("Gaze {0:0}% slower for the rest of today", coffeeSlowdown * 100f);
+        Item(UpgradeId.Ticket).description = Loc.F("+{0:0.#}% luck in tonight's draw", ticketLuck);
+        Item(UpgradeId.Streak).description = Loc.F("Every {0} jinxes blocked in a row: +{1} clover", streakLength, streakClover);
+        Item(UpgradeId.Pouch).description = Loc.F("Sparkles give +{0} -> +{1} clover", SparkleClover, SparkleClover + pouchClover);
+        Item(UpgradeId.Hourglass).description = Loc.F("Fever Time {0:0}s -> {1:0}s", FeverDuration, FeverDuration + feverTimeStep);
         var star = Item(UpgradeId.GoldStar);
-        star.description = $"Fever Stars x{FeverMultiplier(star.level):0.#} -> x{FeverMultiplier(star.level + 1):0.#} as often";
+        star.description = Loc.F("Fever Stars x{0:0.#} -> x{1:0.#} as often", FeverMultiplier(star.level), FeverMultiplier(star.level + 1));
     }
 }

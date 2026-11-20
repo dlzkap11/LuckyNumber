@@ -36,7 +36,7 @@ public partial class GameManager
         Sfx.Play("jackpot", Sfx.Level.Big, 1f, 0f);
         Sfx.MusicPitch(1.12f);
         ui.ShowFever();
-        ui.ShowMessage("FEVER TIME!  Time stops - grab every sparkle!", 2f);
+        ui.ShowMessage(Loc.T("FEVER TIME!  Time stops - grab every sparkle!"), 2f);
         hero.React(Protagonist.Happy, false);
         fairy.React(FairyMood.Happy);
     }
@@ -65,6 +65,6 @@ public partial class GameManager
         ui.HideFever();
         Sfx.MusicPitch(1f);
         Sfx.Play("lucky", Sfx.Level.Event, 1.2f, 0f);
-        ui.ShowMessage(feverClover > 0 ? $"Fever over!  +{feverClover} clover" : "Fever over!", 1.6f);
+        ui.ShowMessage(feverClover > 0 ? Loc.F("Fever over!  +{0} clover", feverClover) : Loc.T("Fever over!"), 1.6f);
     }
 }

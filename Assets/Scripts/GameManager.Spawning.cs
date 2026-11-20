@@ -179,7 +179,7 @@ public partial class GameManager
         if (!encountered.Contains(data)) encountered.Add(data);
         if (Codex.Discover(data))
         {
-            FloatingText.Spawn(position + Vector3.up * 1.9f, "NEW in the jinx book!", new Color(0.85f, 0.65f, 0.1f), 0.3f);
+            FloatingText.Spawn(position + Vector3.up * 1.9f, Loc.T("NEW in the jinx book!"), new Color(0.85f, 0.65f, 0.1f), 0.3f);
             Sfx.Play("discover", Sfx.Level.Event, 1f, 0f);
         }
     }

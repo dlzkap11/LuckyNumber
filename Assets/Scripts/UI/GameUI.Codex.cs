@@ -41,7 +41,7 @@ public partial class GameUI
 
         // Heading with the overall count.
         var all = CodexPage.AllEntries(CodexPages);
-        var heading = MakeText(p, $"JINX BOOK   {Codex.CountFound(all)} / {all.Count}", 78, TextAnchor.MiddleCenter, Mint);
+        var heading = MakeText(p, Loc.F("JINX BOOK   {0} / {1}", Codex.CountFound(all), all.Count), 78, TextAnchor.MiddleCenter, Mint);
         AddShadow(heading);
         Place(heading.rectTransform, Centre, new Vector2(0, 425), new Vector2(1600, 100));
 
@@ -50,7 +50,7 @@ public partial class GameUI
         for (int i = 0; i < CodexPages.Length; i++)
         {
             int index = i;
-            var tab = MakeButton(p, $"{CodexPages[i].title}  {Codex.CountFound(CodexPages[i].entries)}/{CodexPages[i].entries.Count}",
+            var tab = MakeButton(p, $"{Loc.T(CodexPages[i].title)}  {Codex.CountFound(CodexPages[i].entries)}/{CodexPages[i].entries.Count}",
                 () => ShowCodexPage(index));
             // The open tab is made non-interactable; keep it looking the same instead of greyed out.
             var colors = tab.colors;
@@ -61,7 +61,7 @@ public partial class GameUI
             codexTabs[i] = tab;
         }
 
-        var close = MakeButton(p, "CLOSE", () =>
+        var close = MakeButton(p, Loc.T("CLOSE"), () =>
         {
             Sfx.Play("page", Sfx.Level.Feedback, 0.8f, 0.05f, Sfx.Bus.UI);
             if (codexLayer) Destroy(codexLayer);
@@ -132,14 +132,16 @@ public partial class GameUI
 
         float textX = left.x + iconSize + 18f;
         const float TextWidth = 740f;
-        string name = found ? jinx.displayName : "???";
+        // Hangul fills more of its line than Orange Kid: part the name and the line below it a little more.
+        float split = Loc.Korean ? 4f : 0f;
+        string name = found ? Loc.T(jinx.displayName) : "???";
         var nameColor = !found ? new Color(1f, 1f, 1f, 0.5f) : jinx.isLucky ? Gold : Color.white;
-        var title = MakeText(parent, found && jinx.isLucky ? $"{name}  (LUCKY)" : name, 30, TextAnchor.LowerLeft, nameColor);
-        Place(title.rectTransform, Centre, new Vector2(textX + TextWidth / 2f, left.y + height * 0.2f), new Vector2(TextWidth, height * 0.42f));
+        var title = MakeText(parent, found && jinx.isLucky ? Loc.F("{0}  (LUCKY)", name) : name, 30, TextAnchor.LowerLeft, nameColor);
+        Place(title.rectTransform, Centre, new Vector2(textX + TextWidth / 2f, left.y + height * 0.2f + split), new Vector2(TextWidth, height * 0.42f));
 
-        var detail = MakeText(parent, found ? $"{jinx.origin} - {jinx.codexLine}" : "Not met yet.", 26, TextAnchor.UpperLeft,
+        var detail = MakeText(parent, found ? $"{Loc.T(jinx.origin)} - {Loc.T(jinx.codexLine)}" : Loc.T("Not met yet."), 26, TextAnchor.UpperLeft,
             new Color(0.88f, 0.88f, 0.94f, found ? 1f : 0.45f));
-        Place(detail.rectTransform, Centre, new Vector2(textX + TextWidth / 2f, left.y - height * 0.22f), new Vector2(TextWidth, height * 0.5f));
+        Place(detail.rectTransform, Centre, new Vector2(textX + TextWidth / 2f, left.y - height * 0.22f - split), new Vector2(TextWidth, height * 0.5f));
         ShrinkToFit(detail);
     }
 }

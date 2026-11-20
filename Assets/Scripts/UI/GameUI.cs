@@ -180,7 +180,7 @@ public partial class GameUI : MonoBehaviour
         if (gained) rt.DOPunchScale(Vector3.one * 0.18f, 0.25f, 6, 0.6f).SetLink(gameObject);
     }
 
-    string CloverLabel(int value) => cloverIcon ? value.ToString() : $"CLOVER  {value}";
+    string CloverLabel(int value) => cloverIcon ? value.ToString() : Loc.F("CLOVER  {0}", value);
 
     void SetCloverText(int value)
     {
@@ -214,7 +214,7 @@ public partial class GameUI : MonoBehaviour
 
     public void SetLuck(float percent)
     {
-        luckText.text = $"LUCK  {percent:0}%";
+        luckText.text = Loc.F("LUCK  {0}%", percent.ToString("0"));
         var target = Mathf.Clamp01(percent / 100f);
         var color = percent >= 70 ? new Color(0.3f, 0.8f, 0.35f) : percent >= 40 ? LuckGold : Danger;
 
@@ -347,7 +347,7 @@ public partial class GameUI : MonoBehaviour
         int tenths = Mathf.RoundToInt(secondsLeft * 10f);
         if (tenths == shownFeverTenths) return;
         shownFeverTenths = tenths;
-        slotText.text = $"FEVER TIME!   {tenths / 10}.{tenths % 10}";
+        slotText.text = Loc.F("FEVER TIME!   {0}.{1}", tenths / 10, tenths % 10);
         FitWidth(slotChip, slotText, SlotChipPadding);
     }
 

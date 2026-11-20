@@ -14,6 +14,16 @@ public class UiArt : ScriptableObject
     public Font font;
     [Tooltip("Native pixel height of the font (Orange Kid: 13).")]
     public int pixelSize = 13;
+    [Tooltip("Pixel font used for everything while the game is in Korean (Galmuri11, a Latin + Hangul subset).")]
+    public Font koreanFont;
+    [Tooltip("Native pixel size of the Korean font (Galmuri11: 12).")]
+    public int koreanPixelSize = 12;
+
+    /// <summary>The pixel font for the current language (null when none is assigned).</summary>
+    public Font CurrentFont => Loc.Korean && koreanFont ? koreanFont : font;
+
+    /// <summary>Native pixel size of <see cref="CurrentFont"/>.</summary>
+    public int CurrentPixelSize => Loc.Korean && koreanFont ? koreanPixelSize : pixelSize;
 
     [Header("9-slice frames (16 PPU)")]
     [Tooltip("Gold-framed card behind the title, shop and ending. Used untinted.")]

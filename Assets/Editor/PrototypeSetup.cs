@@ -39,6 +39,8 @@ public static class PrototypeSetup
     const string UiArtDir = "Assets/Art/UI/";
     const string UiArtAssetPath = "Assets/Data/UiArt.asset";
     const string UiFontPath = "Assets/Imports/Feel/MMTools/Foundation/MMAchievements/Fonts/orange kid.ttf";
+    // Galmuri11 (SIL OFL), cut down to Latin + Hangul by Tools/Fonts/subset_galmuri.py.
+    const string KoreanFontPath = "Assets/Art/Fonts/Galmuri11.ttf";
 
     [MenuItem("LuckyNumber/Rebuild Prototype Data and Scene")]
     public static void Build()
@@ -781,14 +783,19 @@ public static class PrototypeSetup
         var art = LoadOrCreate<UiArt>(UiArtAssetPath);
 
         // Raster glyphs at their native size: crisp font pixels instead of anti-aliased blur.
-        if (AssetImporter.GetAtPath(UiFontPath) is TrueTypeFontImporter fontImporter
-            && fontImporter.fontRenderingMode != FontRenderingMode.HintedRaster)
+        foreach (var path in new[] { UiFontPath, KoreanFontPath })
         {
-            fontImporter.fontRenderingMode = FontRenderingMode.HintedRaster;
-            fontImporter.SaveAndReimport();
+            if (AssetImporter.GetAtPath(path) is TrueTypeFontImporter fontImporter
+                && fontImporter.fontRenderingMode != FontRenderingMode.HintedRaster)
+            {
+                fontImporter.fontRenderingMode = FontRenderingMode.HintedRaster;
+                fontImporter.SaveAndReimport();
+            }
         }
         art.font = AssetDatabase.LoadAssetAtPath<Font>(UiFontPath);
         art.pixelSize = 13;
+        art.koreanFont = AssetDatabase.LoadAssetAtPath<Font>(KoreanFontPath);
+        art.koreanPixelSize = 12;
 
         Sprite Ui(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(UiArtDir + name + ".png");
         art.card = Ui("UI_Card");

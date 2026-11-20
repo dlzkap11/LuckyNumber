@@ -14,7 +14,7 @@ public partial class GameUI
     public void ShowShop(GameManager gm, IList<Upgrade> offers, Action onContinue)
     {
         var p = OpenPanel(new Vector2(1300, 980), 0);
-        var heading = MakeText(p, "FAIRY'S REST", 84, TextAnchor.MiddleCenter, Mint);
+        var heading = MakeText(p, Loc.T("FAIRY'S REST"), 84, TextAnchor.MiddleCenter, Mint);
         AddShadow(heading);
         Place(heading.rectTransform, Centre, new Vector2(0, 400), new Vector2(1200, 110));
         var wallet = MakeText(p, "", 44, TextAnchor.MiddleCenter, Color.white);
@@ -22,7 +22,7 @@ public partial class GameUI
 
         if (offers.Count == 0)
         {
-            var empty = MakeText(p, "Nothing for sale right now.\nEvery upgrade is yours and your items are still working.",
+            var empty = MakeText(p, Loc.T("Nothing for sale right now.\nEvery upgrade is yours and your items are still working."),
                 34, TextAnchor.MiddleCenter, new Color(1f, 1f, 1f, 0.7f));
             Place(empty.rectTransform, Centre, new Vector2(0, -20), new Vector2(1100, 160));
         }
@@ -32,19 +32,19 @@ public partial class GameUI
         var boughtHere = new HashSet<Upgrade>();
         Action refresh = () =>
         {
-            wallet.text = $"Clover: {gm.Clover}";
+            wallet.text = Loc.F("Clover: {0}", gm.Clover);
             for (int i = 0; i < buttons.Length; i++)
             {
                 var u = offers[i];
                 bool bought = u.owned || (u.consumable && gm.IsActive(u)) || boughtHere.Contains(u);
                 buttons[i].interactable = !bought && gm.Clover >= u.Price;
-                string label;
+                string name = Loc.T(u.name), label;
                 if (!bought)
-                    label = $"{(u.Leveled ? $"{u.name} Lv{u.level + 1}" : u.name)}  ({u.Price})  -  {u.description}";
+                    label = $"{(u.Leveled ? $"{name} Lv{u.level + 1}" : name)}  ({u.Price})  -  {Loc.T(u.description)}";
                 else if (u.Leveled)
-                    label = $"{u.name} Lv{u.level}  -  {(u.owned ? "MAX" : "UPGRADED")}";
+                    label = $"{name} Lv{u.level}  -  {Loc.T(u.owned ? "MAX" : "UPGRADED")}";
                 else
-                    label = $"{u.name}  -  {(u.consumable ? "BOUGHT" : "OWNED")}";
+                    label = $"{name}  -  {Loc.T(u.consumable ? "BOUGHT" : "OWNED")}";
                 buttons[i].GetComponentInChildren<Text>().text = label;
             }
         };
@@ -87,7 +87,7 @@ public partial class GameUI
         }
         refresh();
 
-        Place((RectTransform)MakeButton(p, "CONTINUE", () => { ClosePanel(); onContinue(); }).transform,
+        Place((RectTransform)MakeButton(p, Loc.T("CONTINUE"), () => { ClosePanel(); onContinue(); }).transform,
             Centre, new Vector2(0, -400), new Vector2(400, 100));
 
         StaggerIn(p);
