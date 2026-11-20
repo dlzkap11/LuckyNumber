@@ -102,6 +102,8 @@ public partial class GameManager : MonoBehaviour
     public float feverCooldown = 8f;
 
     static readonly Vector3 HeroHome = new Vector3(-7.2f, -2.3f, 0);
+    /// <summary>From the protagonist's feet to about their face, where the iris wipe centres.</summary>
+    static readonly Vector3 IrisHeight = new Vector3(0f, 1.2f, 0f);
     const float WalkSpeed = 6.5f;
     static readonly DayRule NoDay = new DayRule { name = "", shortName = "" };
 
@@ -209,8 +211,9 @@ public partial class GameManager : MonoBehaviour
         {
             if (day > 0)
             {
-                // A new morning: the human is back in bed behind the day's card.
+                // A new morning: the human is back in bed behind the day's card, and the night's iris opens on them.
                 StageTitle();
+                ui.OpenIris(hero.transform.position);
                 Sfx.Music("title");
                 bool go = false;
                 ui.ShowDayIntro(day + 1, dayCount, Loc.T(Today.name), Loc.T(Today.intro), () => go = true);
@@ -317,6 +320,9 @@ public partial class GameManager : MonoBehaviour
         sparkles.Clear();
         ui.ShowMessage($"\"{Loc.T(slot.monologue)}\"", 3f);
         yield return new WaitForSeconds(3f);
+        // Close on where the human left, then swap the stage behind the dark screen. The next place (or the
+        // lottery night and the next morning) opens it again.
+        yield return ui.CloseIris(hero.transform.position + IrisHeight).WaitForCompletion();
         ResetStage();
     }
 
@@ -326,6 +332,7 @@ public partial class GameManager : MonoBehaviour
     /// <summary>Free mode: jinxes from the slot's list appear at random spots on one screen.</summary>
     IEnumerator RunFree(TimeSlotData slot)
     {
+        ui.OpenIris(hero.transform.position + IrisHeight);
         ui.ShowMessage(SlotTitle(slot), 2f);
         StartClock(slot, slot.place, slot.duration);
 
@@ -370,6 +377,8 @@ public partial class GameManager : MonoBehaviour
 
         var first = stations[0];
         StageFirstStation(first, walkIn: true);
+        // The iris opens on the spot the human is about to walk to (they come in from off-screen).
+        ui.OpenIris(RoomBuilder.Origin(0) + (Vector3)first.heroSpot + IrisHeight);
 
         ui.ShowMessage(SlotTitle(slot), 2f);
         // The HUD is already up: fill the slot chip now (it was blank until the clock started) and start

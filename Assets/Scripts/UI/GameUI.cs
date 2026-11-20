@@ -143,6 +143,8 @@ public partial class GameUI : MonoBehaviour
         messageChip.rectTransform.anchorMin = messageChip.rectTransform.anchorMax = Centre;
         messageText = MakeText(message, "", 52, TextAnchor.MiddleCenter, Ink);
         Stretch(messageText.rectTransform);
+
+        BuildIris();
     }
 
     static UiArt Art => UiArt.Current;
